@@ -126,7 +126,7 @@ export default function MobileFullScreenMenu({
     hrhub: "Business Hubs", digitalMarketing: "Business Hubs",
    security: "Security & Monitoring", observability: "Security & Monitoring", cnapp: "Security & Monitoring",
   };
-  const CAREER_GROUPS = ["Career Tracks", "Personal Growth", "Life Skills", "Assessments", "Legal"];
+    const CAREER_GROUPS = ["Career Tracks", "Personal Growth", "Life Skills", "Assessments", "Legal", "Development & Engineering", "Artificial Intelligence", "Customer Experience", "Contact Center Solutions"];
 
   const AccordionSection = ({ label, isOpen, onToggle, children }) => (
     <div style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
@@ -500,8 +500,10 @@ export default function MobileFullScreenMenu({
           isOpen={careerOpen}
           onToggle={() => setCareerOpen((p) => !p)}
         >
-          <GroupedTiles
-            items={careerItems}
+                   <GroupedTiles
+            items={careerItems.filter(
+              (i) => !["development-engineering", "ai-agent-ai", "contact-center", "contact-center-platform"].includes(i.key)
+            )}
             groups={CAREER_GROUPS}
             getGroup={(i) => i.group}
             renderTile={(item) => {

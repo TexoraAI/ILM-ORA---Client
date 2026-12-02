@@ -283,6 +283,91 @@
 // }
 
 // // ═══════════════════════════════════════════════
+// //  LEARNING JOURNEYS (platform-level roadmap)
+// //  Abhi sirf Development Engineering ("dev") ke liye.
+// //  AI aur Contact Center ka journey yahin add karna hai:
+// //  JOURNEYS.ai = { ... }, JOURNEYS.cx = { ... }  (same shape)
+// //
+// //  stage.mode:
+// //    "parallel" -> programs saath mein kar sakte hain
+// //    "single"   -> sirf ek program
+// //    "sequence" -> order mein (tag se step dikhta hai)
+// // ═══════════════════════════════════════════════
+// const JOURNEYS = {
+//   dev: {
+//     title: "Development Engineering Roadmap",
+//     subtitle:
+//       "Foundation se shuru karo, Backend tak jao, phir APIs master karke capstone project banao.",
+//     stages: [
+//       {
+//         id: "foundation",
+//         label: "Foundation",
+//         level: "Beginner",
+//         mode: "parallel",
+//         note: "Yahan se shuru karo. UI Development aur Database ek saath seekh sakte ho.",
+//         programs: [{ id: "ui-dev" }, { id: "database" }],
+//       },
+//       {
+//         id: "core",
+//         label: "Core",
+//         level: "Intermediate",
+//         mode: "single",
+//         note: "Server-side apps banana seekho. Database ka SQL knowledge yahan kaam aata hai.",
+//         programs: [{ id: "backend-dev" }],
+//       },
+//       {
+//         id: "api",
+//         label: "API Layer",
+//         level: "Beginner to Intermediate",
+//         mode: "sequence",
+//         note: "Pehle REST API, phir GraphQL ya SOAP (dono ya apni zaroorat ke hisaab se).",
+//         programs: [
+//           { id: "rest-api", tag: "Step 1" },
+//           { id: "graphql", tag: "Step 2" },
+//           { id: "api-soap", tag: "Step 2" },
+//         ],
+//       },
+//     ],
+//     capstone: {
+//       name: "Capstone Project",
+//       description:
+//         "Poora full-stack project: UI + Backend + Database + APIs ek saath. Portfolio ke liye ready.",
+//       status: "Coming soon",
+//     },
+//   },
+// };
+
+// // program id -> journey info (stage, prerequisites, next programs)
+// const PROGRAM_JOURNEY = {
+//   "ui-dev":      { stage: "Foundation", requires: [],              next: ["backend-dev"] },
+//   "database":    { stage: "Foundation", requires: [],              next: ["backend-dev"] },
+//   "backend-dev": { stage: "Core",       requires: ["database"],    next: ["rest-api"] },
+//   "rest-api":    { stage: "API Layer",  requires: ["backend-dev"], next: ["graphql", "api-soap"] },
+//   "graphql":     { stage: "API Layer",  requires: ["rest-api"],    next: [], capstone: true },
+//   "api-soap":    { stage: "API Layer",  requires: ["rest-api"],    next: [], capstone: true },
+// };
+
+// function getJourney(platformId) {
+//   return JOURNEYS[platformId] || null;
+// }
+
+// // Journey ke order mein programs (journey nahi hai to original order)
+// function getOrderedPrograms(platform) {
+//   const journey = getJourney(platform.id);
+//   if (!journey) return platform.programs;
+//   const order = journey.stages.flatMap((st) => st.programs.map((p) => p.id));
+//   return [...platform.programs].sort((a, b) => {
+//     const ia = order.indexOf(a.id);
+//     const ib = order.indexOf(b.id);
+//     return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+//   });
+// }
+
+// function getTotalWeeks(programs) {
+//   return programs.reduce((sum, p) => sum + (parseInt(p.duration, 10) || 0), 0);
+// }
+
+// // ═══════════════════════════════════════════════
 // //  STYLES
 // //  Everything is scoped under `.ilm-plat` so nothing leaks into
 // //  PublicLayout's shared navbar / footer.
@@ -1073,6 +1158,138 @@
 // @media (max-height: 480px) and (orientation: landscape) {
 //   .ilmora-hero { padding-top: 32px; padding-bottom: 32px; }
 // }
+// /* ══════════════════════════════════════════════
+//    PANEL VIEW TABS (Programs | Journey)
+// ══════════════════════════════════════════════ */
+// .ilmora-view-tabs {
+//   display: inline-flex; gap: 4px; padding: 4px; margin-top: 16px;
+//   background: var(--surface2); border: 1.5px solid var(--border);
+//   border-radius: 999px; max-width: 100%;
+// }
+// .ilmora-view-tab {
+//   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+//   padding: 8px 18px; min-height: 40px; border: none; border-radius: 999px;
+//   background: transparent; color: var(--muted);
+//   font-size: .85rem; font-weight: 600;
+//   transition: background var(--transition), color var(--transition);
+// }
+// .ilmora-view-tab:hover { color: var(--dark); }
+// .ilmora-view-tab.active {
+//   background: var(--orange); color: #fff;
+//   box-shadow: 0 4px 14px rgba(249,115,22,.3);
+// }
+
+// /* ══════════════════════════════════════════════
+//    LEARNING JOURNEY (roadmap / flow)
+// ══════════════════════════════════════════════ */
+// .ilmora-journey { padding: 22px 22px 26px; min-width: 0; }
+// .ilmora-journey-head { margin-bottom: 18px; }
+// .ilmora-journey-title {
+//   font-family: var(--font-display); font-size: 1.25rem; font-weight: 700;
+//   color: var(--dark); margin: 0 0 6px;
+// }
+// .ilmora-journey-sub { color: var(--muted); font-size: .9rem; margin: 0 0 14px; max-width: 620px; }
+// .ilmora-journey-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+// .ilmora-journey-stat {
+//   display: inline-flex; align-items: center; gap: 6px;
+//   background: var(--orange-lt); border: 1px solid var(--orange-md);
+//   color: var(--orange); font-size: .76rem; font-weight: 700;
+//   padding: 5px 12px; border-radius: 999px;
+// }
+
+// .ilmora-journey-flow { list-style: none; margin: 0; padding: 0; }
+// .ilmora-jstage { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; }
+// .ilmora-jstage-rail { display: flex; flex-direction: column; align-items: center; }
+// .ilmora-jstage-num {
+//   width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+//   display: flex; align-items: center; justify-content: center;
+//   background: var(--orange); color: #fff; font-weight: 800; font-size: .88rem;
+//   box-shadow: 0 0 0 4px var(--orange-glow);
+// }
+// .ilmora-jstage-num.capstone { background: transparent; color: var(--orange); border: 2px dashed var(--orange); box-shadow: none; }
+// .ilmora-jstage-line {
+//   flex: 1; width: 2px; margin: 6px 0; min-height: 24px;
+//   background: linear-gradient(var(--orange), var(--orange-md));
+//   border-radius: 2px;
+// }
+// .ilmora-jstage:last-child .ilmora-jstage-line { display: none; }
+// .ilmora-jstage-body { padding-bottom: 22px; min-width: 0; }
+// .ilmora-jstage:last-child .ilmora-jstage-body { padding-bottom: 0; }
+// .ilmora-jstage-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+// .ilmora-jstage-name { font-size: 1.02rem; font-weight: 700; color: var(--dark); margin: 0; }
+// .ilmora-jstage-mode {
+//   display: inline-flex; align-items: center; gap: 4px;
+//   font-size: .68rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+//   color: var(--green); background: var(--green-lt);
+//   border: 1px solid rgba(22,163,74,.25); padding: 2px 9px; border-radius: 999px;
+// }
+// .ilmora-jstage-note { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
+// .ilmora-jstage-progs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+// .ilmora-jnode {
+//   position: relative; text-align: left; width: 100%;
+//   display: flex; flex-direction: column; gap: 6px;
+//   padding: 12px 14px; min-height: 44px;
+//   background: var(--surface); border: 1.5px solid var(--border);
+//   border-radius: var(--radius); color: var(--dark);
+//   transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+// }
+// .ilmora-jnode:hover { border-color: var(--orange); transform: translateY(-2px); box-shadow: var(--shadow); }
+// .ilmora-jnode-top { display: flex; align-items: center; gap: 8px; }
+// .ilmora-jnode-icon {
+//   width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+//   display: flex; align-items: center; justify-content: center;
+//   background: var(--orange-lt); color: var(--orange);
+// }
+// .ilmora-jnode-name { font-size: .9rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+// .ilmora-jnode-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .74rem; color: var(--muted); }
+// .ilmora-jnode-tag {
+//   position: absolute; top: -9px; right: 10px;
+//   background: var(--dark); color: var(--surface);
+//   font-size: .62rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+// }
+// .ilmora-jnode-open { font-size: .74rem; font-weight: 700; color: var(--orange); display: inline-flex; align-items: center; gap: 3px; }
+// .ilmora-jcapstone {
+//   padding: 14px 16px; border: 2px dashed var(--orange-md);
+//   border-radius: var(--radius); background: var(--orange-lt);
+// }
+// .ilmora-jcapstone p { margin: 4px 0 0; font-size: .86rem; color: var(--mid); }
+// .ilmora-jsoon {
+//   display: inline-block; font-size: .66rem; font-weight: 700; letter-spacing: .04em;
+//   text-transform: uppercase; color: var(--orange);
+//   border: 1px solid var(--orange); padding: 1px 8px; border-radius: 999px;
+// }
+
+// /* Journey block inside program detail */
+// .ilmora-pj {
+//   margin: 0 0 22px; padding: 14px 16px;
+//   background: var(--surface2); border: 1.5px solid var(--border); border-radius: var(--radius);
+// }
+// .ilmora-pj-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+// .ilmora-pj-row:first-of-type { margin-top: 0; }
+// .ilmora-pj-label { font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; min-width: 78px; }
+// .ilmora-pj-stage {
+//   display: inline-flex; align-items: center; gap: 5px;
+//   background: var(--orange); color: #fff; font-size: .76rem; font-weight: 700;
+//   padding: 4px 12px; border-radius: 999px;
+// }
+// .ilmora-pj-chip {
+//   display: inline-flex; align-items: center; gap: 4px; min-height: 32px;
+//   background: var(--surface); border: 1.5px solid var(--border); color: var(--dark);
+//   font-size: .8rem; font-weight: 600; padding: 4px 12px; border-radius: 999px;
+//   transition: border-color var(--transition), color var(--transition);
+// }
+// button.ilmora-pj-chip:hover { border-color: var(--orange); color: var(--orange); }
+// .ilmora-pj-chip.soft { border-style: dashed; color: var(--muted); }
+
+// @media (max-width: 640px) {
+//   .ilmora-journey { padding: 16px 14px 20px; }
+//   .ilmora-jstage { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+//   .ilmora-jstage-num { width: 28px; height: 28px; font-size: .8rem; }
+//   .ilmora-jstage-progs { grid-template-columns: 1fr; }
+//   .ilmora-view-tabs { display: flex; width: 100%; }
+//   .ilmora-view-tab { flex: 1; padding: 8px 10px; }
+//   .ilmora-pj-label { min-width: 100%; }
+// }
 // `;
 
 // // ═══════════════════════════════════════════════
@@ -1189,7 +1406,7 @@
 //               </button>
 //               {isActive && !collapsed && (
 //                 <ul className="ilmora-sb-sub">
-//                   {platform.programs.map((p) => (
+//                   {getOrderedPrograms(platform).map((p) => (
 //                     <li key={p.id}>
 //                       <button
 //                         className={`ilmora-sb-subitem ${activeProgramId === p.id ? "current" : ""}`}
@@ -1297,9 +1514,10 @@
 // function ProgramDetail({ prog, platform, savedInterests, onBack, onSave, onOpenProgram }) {
 //   const isSaved = savedInterests.has(prog.id);
 //   const DetailIcon = prog.Icon;
-//   const idx = platform.programs.findIndex((p) => p.id === prog.id);
-//   const prev = idx > 0 ? platform.programs[idx - 1] : null;
-//   const next = idx < platform.programs.length - 1 ? platform.programs[idx + 1] : null;
+//   const ordered = getOrderedPrograms(platform);
+//   const idx = ordered.findIndex((p) => p.id === prog.id);
+//   const prev = idx > 0 ? ordered[idx - 1] : null;
+//   const next = idx < ordered.length - 1 ? ordered[idx + 1] : null;
 
 //   return (
 //     <section className="ilmora-detail" aria-label={`${prog.name} details`}>
@@ -1350,6 +1568,8 @@
 //             <div className="ilmora-detail-info-value">{prog.whoIsFor}</div>
 //           </div>
 //         </div>
+
+//         <ProgramJourneyInfo prog={prog} platform={platform} onOpenProgram={onOpenProgram} />
 
 //         <div className="ilmora-detail-section">
 //           <div className="ilmora-detail-section-title"><Briefcase size={15} /> Suitable Roles</div>
@@ -1409,6 +1629,135 @@
 //         </button>
 //       </div>
 //     </section>
+//   );
+// }
+
+// // ═══════════════════════════════════════════════
+// //  PLATFORM JOURNEY (roadmap flow diagram)
+// // ═══════════════════════════════════════════════
+// function PlatformJourney({ platform, journey, onOpenProgram }) {
+//   const byId = Object.fromEntries(platform.programs.map((p) => [p.id, p]));
+//   const totalWeeks = getTotalWeeks(platform.programs);
+//   const modeLabel = { parallel: "Learn in parallel", sequence: "In order", single: "One program" };
+
+//   return (
+//     <section className="ilmora-journey" aria-label={`${platform.name} learning journey`}>
+//       <div className="ilmora-journey-head">
+//         <h3 className="ilmora-journey-title">{journey.title}</h3>
+//         <p className="ilmora-journey-sub">{journey.subtitle}</p>
+//         <div className="ilmora-journey-stats">
+//           <span className="ilmora-journey-stat"><Layers size={12} /> {journey.stages.length} Stages</span>
+//           <span className="ilmora-journey-stat"><BookOpen size={12} /> {platform.programs.length} Programs</span>
+//           <span className="ilmora-journey-stat"><Activity size={12} /> {totalWeeks} Weeks of content</span>
+//         </div>
+//       </div>
+
+//       <ol className="ilmora-journey-flow">
+//         {journey.stages.map((stage, i) => (
+//           <li className="ilmora-jstage" key={stage.id}>
+//             <div className="ilmora-jstage-rail">
+//               <span className="ilmora-jstage-num">{i + 1}</span>
+//               <span className="ilmora-jstage-line" />
+//             </div>
+//             <div className="ilmora-jstage-body">
+//               <div className="ilmora-jstage-top">
+//                 <h4 className="ilmora-jstage-name">{stage.label}</h4>
+//                 <DifficultyBadge difficulty={stage.level} />
+//                 <span className="ilmora-jstage-mode">{modeLabel[stage.mode]}</span>
+//               </div>
+//               <p className="ilmora-jstage-note">{stage.note}</p>
+//               <div className="ilmora-jstage-progs">
+//                 {stage.programs.map((sp) => {
+//                   const prog = byId[sp.id];
+//                   if (!prog) return null;
+//                   const NodeIcon = prog.Icon;
+//                   return (
+//                     <button
+//                       key={sp.id}
+//                       className="ilmora-jnode"
+//                       onClick={() => onOpenProgram(sp.id)}
+//                     >
+//                       {sp.tag && <span className="ilmora-jnode-tag">{sp.tag}</span>}
+//                       <span className="ilmora-jnode-top">
+//                         <span className="ilmora-jnode-icon"><NodeIcon size={16} /></span>
+//                         <span className="ilmora-jnode-name">{prog.name}</span>
+//                       </span>
+//                       <span className="ilmora-jnode-meta">
+//                         <Activity size={11} /> {prog.duration} · {prog.difficulty}
+//                       </span>
+//                       <span className="ilmora-jnode-open">
+//                         View syllabus <ChevronRight size={12} />
+//                       </span>
+//                     </button>
+//                   );
+//                 })}
+//               </div>
+//             </div>
+//           </li>
+//         ))}
+
+//         {journey.capstone && (
+//           <li className="ilmora-jstage">
+//             <div className="ilmora-jstage-rail">
+//               <span className="ilmora-jstage-num capstone"><Rocket size={14} /></span>
+//             </div>
+//             <div className="ilmora-jstage-body">
+//               <div className="ilmora-jcapstone">
+//                 <div className="ilmora-jstage-top">
+//                   <h4 className="ilmora-jstage-name">{journey.capstone.name}</h4>
+//                   <span className="ilmora-jsoon">{journey.capstone.status}</span>
+//                 </div>
+//                 <p>{journey.capstone.description}</p>
+//               </div>
+//             </div>
+//           </li>
+//         )}
+//       </ol>
+//     </section>
+//   );
+// }
+
+// // Program detail ke andar: "Your Journey" block
+// function ProgramJourneyInfo({ prog, platform, onOpenProgram }) {
+//   const info = PROGRAM_JOURNEY[prog.id];
+//   if (!info) return null;
+//   const byId = Object.fromEntries(platform.programs.map((p) => [p.id, p]));
+//   const requires = info.requires.map((id) => byId[id]).filter(Boolean);
+//   const next = info.next.map((id) => byId[id]).filter(Boolean);
+
+//   return (
+//     <div className="ilmora-pj">
+//       <div className="ilmora-detail-section-title" style={{ marginBottom: 12 }}>
+//         <Layers size={15} /> Your Journey
+//       </div>
+//       <div className="ilmora-pj-row">
+//         <span className="ilmora-pj-label">Stage</span>
+//         <span className="ilmora-pj-stage">{info.stage}</span>
+//       </div>
+//       <div className="ilmora-pj-row">
+//         <span className="ilmora-pj-label">Before this</span>
+//         {requires.length === 0 ? (
+//           <span className="ilmora-pj-chip soft">No prerequisite, start here</span>
+//         ) : (
+//           requires.map((r) => (
+//             <button key={r.id} className="ilmora-pj-chip" onClick={() => onOpenProgram(r.id)}>
+//               <ChevronLeft size={12} /> {r.name}
+//             </button>
+//           ))
+//         )}
+//       </div>
+//       <div className="ilmora-pj-row">
+//         <span className="ilmora-pj-label">Next up</span>
+//         {next.map((n) => (
+//           <button key={n.id} className="ilmora-pj-chip" onClick={() => onOpenProgram(n.id)}>
+//             {n.name} <ChevronRight size={12} />
+//           </button>
+//         ))}
+//         {info.capstone && (
+//           <span className="ilmora-pj-chip soft"><Rocket size={12} /> Capstone Project (coming soon)</span>
+//         )}
+//       </div>
+//     </div>
 //   );
 // }
 
@@ -1507,6 +1856,7 @@
 //   const [activeProgramId, setActiveProgramId]   = useState(null);
 //   const [savedInterests, setSavedInterests]     = useState(new Set());
 //   const [fading, setFading]                     = useState(false);
+//   const [panelView, setPanelView]               = useState("journey"); // "journey" | "programs"
 //   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 //   const { toasts, showToast }                   = useToasts();
 //   const platformsSectionRef                     = useRef(null);
@@ -1527,6 +1877,7 @@
 //     setActiveRole("all");
 //     setSearchQuery("");
 //     setSidebarCollapsed(false);
+//     setPanelView("journey");
 //     // eslint-disable-next-line react-hooks/exhaustive-deps
 //   }, [platformFromUrl]);
 
@@ -1547,7 +1898,7 @@
 //   const activePlatform = platformData.find((p) => p.id === activePlatformId);
 
 //   const filteredPrograms = (() => {
-//     let programs = activePlatform.programs;
+//     let programs = getOrderedPrograms(activePlatform);
 //     if (activeFilter === "popular")
 //       programs = programs.filter((p) => p.popular);
 //     else if (activeFilter === "beginner")
@@ -1584,6 +1935,7 @@
 //       setActiveFilter("all");
 //       setActiveRole("all");
 //       setSearchQuery("");
+//       setPanelView("journey");
 //       setFading(false);
 //       showToast(`${platformData.find((p) => p.id === id).name} selected`);
 //     }, 160);
@@ -1622,6 +1974,8 @@
 //     platformsSectionRef.current?.scrollIntoView({ behavior: "smooth" });
 
 //   const ActivePlatformIcon = activePlatform.Icon;
+//   const journey = getJourney(activePlatformId);
+//   const showJourney = !!journey && panelView === "journey";
 //   const openedProgram = activeProgramId
 //     ? activePlatform.programs.find((p) => p.id === activeProgramId)
 //     : null;
@@ -1684,6 +2038,27 @@
 //                         </div>
 //                       </div>
 //                       <div className="ilmora-panel-desc">{activePlatform.description}</div>
+//                       {journey && (
+//                         <div className="ilmora-view-tabs" role="tablist" aria-label="Panel view">
+//                           <button
+//                             role="tab"
+//                             aria-selected={panelView === "journey"}
+//                             className={`ilmora-view-tab ${panelView === "journey" ? "active" : ""}`}
+//                             onClick={() => setPanelView("journey")}
+//                           >
+//                             <Layers size={14} /> Journey
+//                           </button>
+//                           <button
+//                             role="tab"
+//                             aria-selected={panelView === "programs"}
+//                             className={`ilmora-view-tab ${panelView === "programs" ? "active" : ""}`}
+//                             onClick={() => setPanelView("programs")}
+//                           >
+//                             <BookOpen size={14} /> All Programs
+//                           </button>
+//                         </div>
+//                       )}
+//                       {!showJourney && (
 //                       <div className="ilmora-panel-controls">
 //                         <div className="ilmora-panel-search-wrap">
 //                           <span className="ilmora-search-icon"><Search size={15} /></span>
@@ -1708,8 +2083,17 @@
 //                           ))}
 //                         </div>
 //                       </div>
+//                       )}
 //                     </div>
 
+//                     {showJourney ? (
+//                       <PlatformJourney
+//                         platform={activePlatform}
+//                         journey={journey}
+//                         onOpenProgram={openProgram}
+//                       />
+//                     ) : (
+//                     <>
 //                     <div className="ilmora-role-bar">
 //                       <span className="ilmora-role-bar-label">Role:</span>
 //                       <button
@@ -1755,6 +2139,8 @@
 //                         ))
 //                       )}
 //                     </div>
+//                     </>
+//                     )}
 //                   </>
 //                 )}
 //               </div>
@@ -1769,6 +2155,25 @@
 //     </PublicLayout>
 //   );
 // }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1820,7 +2225,7 @@ import PublicLayout from "../Landing/components/PublicLayout";
 // ═══════════════════════════════════════════════
 //  DATA
 // ═══════════════════════════════════════════════
-const platformData = [
+export const platformData = [
   {
     id: "dev",
     name: "Development Engineering Platform",
@@ -2042,7 +2447,7 @@ function findProgramById(programId) {
 }
 
 // ── ROLES ──
-const ROLES = [
+export const ROLES = [
   { id: "engineering", label: "Engineering",         Icon: Code2 },
   { id: "product",     label: "Product Manager",     Icon: Target },
   { id: "data",        label: "Data & Analytics",    Icon: BarChart2 },
@@ -2074,7 +2479,7 @@ const PROGRAM_ROLES = {
   "tora-cx":          ["cx", "product"],
 };
 
-function getProgramRoles(programId) {
+export function getProgramRoles(programId) {
   return (PROGRAM_ROLES[programId] || [])
     .map((rid) => ROLES.find((r) => r.id === rid))
     .filter(Boolean);
@@ -3678,6 +4083,22 @@ export default function Platforms({ theme, toggleTheme, setShowLoginModal, scrol
     setPanelView("journey");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platformFromUrl]);
+
+    // Deep link: ?track=<id> opens that track inside its platform
+  const trackFromUrl = searchParams.get("track");
+  useEffect(() => {
+    if (!trackFromUrl) return;
+    const found = findProgramById(trackFromUrl);
+    if (!found) return;
+    setActivePlatformId(found.platform.id);
+    setActiveProgramId(trackFromUrl);
+    setSidebarCollapsed(false);
+    setTimeout(
+      () => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      150
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackFromUrl]);
 
   // When a program opens / closes, bring the panel top into view (important on phones & tablets)
   useEffect(() => {

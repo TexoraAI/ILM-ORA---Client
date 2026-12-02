@@ -166,14 +166,15 @@ const CAREER_TRACK_GROUPS = [
   "Life Skills",
   "Assessments",
   "Legal",
+  "Development & Engineering",
+  "Artificial Intelligence",
+  "Customer Experience",
+  "Contact Center Solutions",
 ];
 
 const CAREER_TRACK_ITEMS = [
   // Career Tracks
   { key: "all-career", title: "All Career Tracks", route: "/career", group: "Career Tracks" },
-  { key: "development-engineering", title: "Development Engineering Platform", route: "/career?platform=dev", group: "Career Tracks" },
-  { key: "ai-agent-ai", title: "AI – Agent AI", route: "/career?platform=ai", group: "Career Tracks" },
-  { key: "contact-center", title: "ToraCX – Agentic CX", route: "/toracx-agentic-cx", group: "Career Tracks" },
 
   // Personal Growth
   { key: "personality-development", title: "Personality Development", route: "/personality-development", group: "Personal Growth" },
@@ -187,8 +188,14 @@ const CAREER_TRACK_ITEMS = [
   // Assessments
   { key: "iq-test", title: "IQ Test", route: "/iq-test", group: "Assessments" },
 
-  // Legal
+    // Legal
   { key: "law", title: "Law – Training & Consulting", route: "/ilmoralaw", group: "Legal" },
+
+  // Category headings (same routes as the items above)
+  { key: "cat-dev", title: "Development Engineering Platform", route: "/career?platform=dev", group: "Development & Engineering", dup: true },
+  { key: "cat-ai", title: "AI – Agent AI", route: "/career?platform=ai", group: "Artificial Intelligence", dup: true },
+  { key: "cat-cx", title: "ToraCX – Agentic CX", route: "/toracx-agentic-cx", group: "Customer Experience", dup: true },
+  { key: "cat-cc", title: "Contact Center Platform", route: "/career?platform=cx", group: "Contact Center Solutions", dup: true },
 ];
 // All Courses dropdown — every item opens its own page (same pages as the
 // sidebar on /all-courses).
@@ -286,7 +293,7 @@ const SEARCH_INDEX = [
   ...COURSE_CATEGORIES.map((c) => ({ title: c.title, route: c.route, group: "courses", tag: "Courses" })),
   ...HUB_MENU_ITEMS.map((i) => ({ title: i.title, desc: i.description, route: HUB_ROUTES[i.key], group: "features", tag: "Feature" })),
   ...PRODUCT_MENU_ITEMS.map((i) => ({ title: i.title, desc: i.description, route: PRODUCT_ROUTES[i.key], group: "product", tag: "Product" })),
-  ...CAREER_TRACK_ITEMS.map((i) => ({ title: i.title, route: i.route, group: "career", tag: "Career Track" })),
+     ...CAREER_TRACK_ITEMS.map((i) => ({ title: i.title, route: i.route, group: "career", tag: "Career Track" })),
   ...EXTRA_SEARCH_PAGES,
 ];
 
@@ -630,12 +637,12 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
           setOpenMenu(null);
           navigate(item.route);
         }}
-        className={`flex items-center gap-2 py-2 text-left text-[14px] font-medium bg-transparent border-none ${
+                className={`flex items-center gap-2 py-1 text-left text-[14px] font-medium bg-transparent border-none ${
           theme === "dark" ? "text-slate-200" : "text-slate-800"
-        } ${
+                } ${
           item.comingSoon
             ? "cursor-not-allowed opacity-60"
-            : "cursor-pointer hover:text-[#F97316] hover:underline underline-offset-4"
+            : "cursor-pointer"
         }`}
       >
         {item.title}
@@ -1101,19 +1108,23 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
 
               {/* Link columns — grouped if the menu has groups, else 5 per column */}
               {MEGA_MENUS[openMenu].groups ? (
-                <div className="flex flex-1 min-w-0 items-start gap-4">
+                               <div
+                  className="grid flex-1 min-w-0 items-start gap-x-4 gap-y-1"
+                  style={{ gridTemplateColumns: `repeat(${openMenu === "career" ? 4 : MEGA_MENUS[openMenu].groups.length}, minmax(0, 1fr))` }}
+                >
                   {MEGA_MENUS[openMenu].groups.map((g) => (
-                    <div key={g} className="flex-1 min-w-0">
-                      <p
-                        className={`mb-1 text-[11px] font-semibold uppercase tracking-widest ${
-                          theme === "dark" ? "text-gray-500" : "text-slate-500"
-                        }`}
-                      >
+                    <div
+                      key={g}
+                      className="min-w-0"
+                      style={openMenu === "career" && g === "Life Skills" ? { gridColumn: 4, gridRow: "1 / span 3" } : undefined}
+                    >
+                                            <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-[#F97316]">
                         {g}
                       </p>
-                      <ul className="list-none m-0 p-0">
+                                            <ul className="list-none m-0 p-0">
                         {MEGA_MENUS[openMenu].items.filter((i) => i.group === g).map(renderMegaItem)}
                       </ul>
+                      {/* spacer so nothing else changes */}
                     </div>
                   ))}
                 </div>

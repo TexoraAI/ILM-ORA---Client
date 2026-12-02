@@ -184,7 +184,8 @@ const CAREER_STYLE = {
   "all-career": { icon: LayoutGrid, color: "#22c55e" },
   "development-engineering": { icon: Laptop, color: "#f97316" },
   "ai-agent-ai": { icon: Bot, color: "#3b82f6" },
-  "contact-center": { icon: Headset, color: "#a855f7" },
+    "contact-center": { icon: Headset, color: "#a855f7" },
+  "contact-center-platform": { icon: Headset, color: "#ec4899" },
   "law": { icon: Scale, color: "#F97316" },
   "personality-development": { icon: User, color: "#f97316" },
   "iq-test": { icon: Brain, color: "#22c55e" },
@@ -209,14 +210,15 @@ const CAREER_TRACK_GROUPS = [
   "Life Skills",
   "Assessments",
   "Legal",
+  "Development & Engineering",
+  "Artificial Intelligence",
+  "Customer Experience",
+  "Contact Center Solutions",
 ];
 
 const CAREER_TRACK_ITEMS = [
   // Career Tracks
   { key: "all-career", title: "All Career Tracks", route: "/career", group: "Career Tracks" },
-  { key: "development-engineering", title: "Development Engineering Platform", route: "/career?platform=dev", group: "Career Tracks" },
-  { key: "ai-agent-ai", title: "AI – Agent AI", route: "/career?platform=ai", group: "Career Tracks" },
-  { key: "contact-center", title: "ToraCX – Agentic CX", route: "/toracx-agentic-cx", group: "Career Tracks" },
 
   // Personal Growth
   { key: "personality-development", title: "Personality Development", route: "/personality-development", group: "Personal Growth" },
@@ -230,8 +232,14 @@ const CAREER_TRACK_ITEMS = [
   // Assessments
   { key: "iq-test", title: "IQ Test", route: "/iq-test", group: "Assessments" },
 
-  // Legal
+    // Legal
   { key: "law", title: "Law – Training & Consulting", route: "/ilmoralaw", group: "Legal" },
+
+  // Category headings (same routes as the items above)
+  { key: "cat-dev", title: "Development Engineering Platform", route: "/career?platform=dev", group: "Development & Engineering" },
+  { key: "cat-ai", title: "AI – Agent AI", route: "/career?platform=ai", group: "Artificial Intelligence" },
+  { key: "cat-cx", title: "ToraCX – Agentic CX", route: "/toracx-agentic-cx", group: "Customer Experience" },
+  { key: "cat-cc", title: "Contact Center Platform", route: "/career?platform=cx", group: "Contact Center Solutions" },
 ];
 const GOOGLE_CLIENT_ID =
   "572421778240-akk3kkb4f60ukuv9pcfrpg2ielm09thk.apps.googleusercontent.com";
@@ -1722,7 +1730,8 @@ const NAV_SEARCH_PAGES = [
     { title: "All Career Tracks", route: "/career", group: "career", tag: "Career Track" },
   { title: "Development Engineering Platform", route: "/career?platform=dev", group: "career", tag: "Career Track" },
   { title: "AI – Agent AI", route: "/career?platform=ai", group: "career", tag: "Career Track" },
-    { title: "ToraCX – Agentic CX", route: "/toracx-agentic-cx", group: "career", tag: "Career Track" },
+        { title: "ToraCX – Agentic CX", route: "/toracx-agentic-cx", group: "career", tag: "Career Track" },
+    { title: "Contact Center Platform", route: "/career?platform=cx", group: "career", tag: "Career Track" },
         { title: "Law – Training & Consulting", desc: "Legal training, consulting, quiz & assessment", route: "/ilmoralaw", group: "career", tag: "Career Track" },
   { title: "Personality Development", route: "/personality-development", group: "career", tag: "Career Track" },
     { title: "Learn with an AI Coach", route: "/life-skills/ai", group: "career", tag: "Career Track" },
@@ -3764,6 +3773,8 @@ const renderMegaTrigger = (key) => {
   font-size: 10px;
   margin-bottom: 8px;
   white-space: nowrap;
+  color: #F97316 !important;
+  font-weight: 700;
 }
 
 .d-mega-group-links {
@@ -3813,14 +3824,15 @@ const renderMegaTrigger = (key) => {
 
         .d-mega-links { list-style:none; display:grid; grid-auto-flow:column; grid-template-rows:repeat(5, auto); grid-auto-columns:minmax(190px, 240px); column-gap:48px; align-content:start; }
         .d-mega-link { display:flex; align-items:center; gap:8px; padding:8px 0; background:none; border:none; text-align:left; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500; color:#1f2937; transition:color .15s; }
-        .d-mega-link:hover:not(:disabled) { color:var(--d-orange); text-decoration:underline; text-underline-offset:4px; }
+        .d-mega-link:hover:not(:disabled) { color:inherit; text-decoration:none; }
         .d-mega-link:disabled { opacity:.6; cursor:not-allowed; }
         .d-mega-soon { font-size:10px; font-weight:700; color:#F97316; border:1px solid rgba(249,115,22,.5); background:rgba(249,115,22,.1); border-radius:999px; padding:2px 8px; white-space:nowrap; }
-        .d-mega-groups { display:flex; align-items:flex-start; gap:48px; }
+        .d-mega-groups { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); align-items:start; gap:4px 24px; }
+        .d-mega-group.ls { grid-column:4; grid-row:1 / span 3; }
         .d-mega-group { min-width:210px; }
-        .d-mega-group-title { margin:0 0 4px; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:#64748b; }
+                .d-mega-group-title { margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#F97316; }
         .d-mega-group-links { list-style:none; }
-        .d-page[data-theme="dark"] .d-mega-group-title { color:#6b7280; }
+        .d-page[data-theme="dark"] .d-mega-group-title { color:#F97316; }
 
         /* dark theme */
         .d-page[data-theme="dark"] .d-mega { background:#161616; border-bottom-color:rgba(255,255,255,0.1); }
@@ -4295,7 +4307,7 @@ const renderMegaTrigger = (key) => {
                     return (
                       <div className="d-mega-groups">
                         {menu.groups.map((g) => (
-                          <div key={g} className="d-mega-group">
+                        <div key={g} className={`d-mega-group${g === "Life Skills" ? " ls" : ""}`}>
                             <p className="d-mega-group-title">{g}</p>
                             <ul className="d-mega-group-links">
                               {menu.items.filter((i) => i.group === g).map(renderItem)}
@@ -4640,7 +4652,9 @@ const renderMegaTrigger = (key) => {
 
 {mobileCertOpen && (
   <div className="d-mobile-tile-grid">
-    {CAREER_TRACK_ITEMS.map((item) => {
+        {CAREER_TRACK_ITEMS.filter(
+      (item) => !["development-engineering", "ai-agent-ai", "contact-center", "contact-center-platform"].includes(item.key)
+    ).map((item) => {
       const s = CAREER_STYLE[item.key] || { icon: LayoutGrid, color: "#f97316" };
       const TileIcon = s.icon;
       return (
