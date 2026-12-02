@@ -22,7 +22,7 @@ import img_gallery_2 from "../../assets/development-engineering-platform/images/
 import img_gallery_3 from "../../assets/development-engineering-platform/images/gallery-3.webp";
 import img_gallery_4 from "../../assets/development-engineering-platform/images/gallery-4.webp";
 import img_gallery_5 from "../../assets/development-engineering-platform/images/gallery-5.webp";
-import logo_java from "../../assets/development-engineering-platform/images/logos/java.webp";
+import logo_java from "../../assets/development-engineering-platform/images/logos/Java.webp";
 import logo_springboot from "../../assets/development-engineering-platform/images/logos/springboot.webp";
 import logo_nodedotjs from "../../assets/development-engineering-platform/images/logos/nodedotjs.webp";
 import logo_postgresql from "../../assets/development-engineering-platform/images/logos/postgresql.webp";
