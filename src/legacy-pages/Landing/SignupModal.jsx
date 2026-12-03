@@ -204,7 +204,7 @@
 //     border: "#7c3aed",
 //     color: "#7c3aed",
 //   },
-
+  
 // ];
 
 // // ─── Step indicator ───────────────────────────────────────────────────────────
@@ -1064,7 +1064,7 @@
 //   );
 // };
 
-// export default SignupModal;  old
+// export default SignupModal;  old 
 
 
 
@@ -1079,6 +1079,10 @@
 import React, { useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import authService from "../../services/authService";
+import {
+  sanitizePublicRole,
+  getSpecialErrorMessage,
+} from "../../utils/signupErrors";
 
 // ─── SVG Icons ────────────────────────────────────────────────────────────────
 const IconUser = () => (
@@ -1284,9 +1288,7 @@ const IconChevronLeft = () => (
     <polyline points="15 18 9 12 15 6" />
   </svg>
 );
-const PRODUCT_BY_ROLE = { WORKSPACE: "workspace", CALENDAR: "calendar" };
-const PRODUCT_PREF_KEY = (email) =>
-  `ilmora_product:${(email || "").toLowerCase()}`;
+
 // ─── Role options ─────────────────────────────────────────────────────────────
 const ROLES = [
   {
@@ -1997,58 +1999,42 @@ const SignupModal = ({ onClose, onSwitchToLogin }) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-    const handleSubmit = async () => {
+  const handleSubmit = async () => {
     setError("");
     setLoading(true);
     try {
-      const productKey = PRODUCT_BY_ROLE[selectedRole.value] || null;
-
+      // Only the five public signup roles may ever be sent.
+      const roleToSend = sanitizePublicRole(selectedRole?.value);
       const res = await authService.register({
         name: form.name,
         email: form.email,
         password: form.password,
-        role: productKey ? "STUDENT" : selectedRole.value,
+        role: roleToSend,
       });
       const data = res?.data ?? res;
       if (data?.token) {
-        const email = (data.email || form.email).toLowerCase();
-
         localStorage.setItem("lms_token", data.token);
         localStorage.setItem("role", data.role);
         localStorage.setItem(
           "lms_user",
           JSON.stringify({
             name: data.name || form.name,
-            email,
-            role: productKey
-              ? "student"
-              : data.role?.toLowerCase() || selectedRole.value.toLowerCase(),
-            product: productKey || undefined,
+            email: data.email || form.email,
+            role: data.role?.toLowerCase() || roleToSend.toLowerCase(),
             profileCompleted: false,
             isGoogleUser: false,
-            isNewUser: false,
           }),
         );
-
-        if (productKey) {
-          localStorage.setItem(PRODUCT_PREF_KEY(email), productKey);
-          try {
-            await authService.setMyProduct(productKey);
-          } catch (e) {
-            console.error("setMyProduct failed:", e?.response?.data || e);
-          }
-          onClose();
-          navigate("/onboarding", { replace: true });
-          return;
-        }
-
         setStep(3);
       } else {
         setError("Registration failed. Please try again.");
       }
     } catch (err) {
       const msg =
-        err?.response?.data?.message || err?.message || "Registration failed.";
+        getSpecialErrorMessage(err) ||
+        err?.response?.data?.message ||
+        err?.message ||
+        "Registration failed.";
       setError(msg);
     } finally {
       setLoading(false);
@@ -2060,7 +2046,9 @@ const SignupModal = ({ onClose, onSwitchToLogin }) => {
     navigate("/complete-profile", {
       state: {
         fromSignup: true,
-        role: selectedRole?.value,
+        role: selectedRole?.value
+          ? sanitizePublicRole(selectedRole.value)
+          : undefined,
         name: form.name,
         email: form.email,
       },

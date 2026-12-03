@@ -6,7 +6,7 @@
 //   <ScrollTabs ariaLabel="Batch sections" value={tab} onChange={setTab}
 //     tabs={[{ id: "overview", label: "Overview" }, { id: "students", label: "Students", icon: <Users size={14}/> }]} />
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
+import { usePrefersReducedMotion } from "../hooks/useMediaQuery";
 
 export default function ScrollTabs({ tabs, value, onChange, ariaLabel, className = "", style }) {
   const ref = useRef(null);

@@ -1150,6 +1150,7 @@
 
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import PracticeActivityPanel, { PracticeViewSwitch } from "@/components/practice/PracticeActivityPanel";
 import {
   getQuizSuperAdminReport,
   getAssignmentSuperAdminReport,
@@ -1938,6 +1939,7 @@ function StudyPlanTable({ rows, expandedId, onToggle }) {
 /* ------------------------------- page -------------------------------- */
 
 export default function SuperAdminAssessmentSystem() {
+  const [view, setView] = useState("assessments"); // "assessments" | "practice"
   const [activeTab, setActiveTab] = useState("quiz");
   const [expandedId, setExpandedId] = useState(null);
   const [searchTerms, setSearchTerms] = useState({
@@ -2050,8 +2052,18 @@ export default function SuperAdminAssessmentSystem() {
     studyplan: "Search study plans by title or creator…",
   };
 
+  if (view === "practice") {
+    return (
+      <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+        <PracticeViewSwitch scope="super" value={view} onChange={setView} />
+        <PracticeActivityPanel scope="super" />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+      <PracticeViewSwitch scope="super" value={view} onChange={setView} />
       {/* header — title + subtitle change based on the active tab */}
       <div key={`header-${activeTab}`} className="mb-5 assessment-tab-fade sm:mb-8">
         <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">

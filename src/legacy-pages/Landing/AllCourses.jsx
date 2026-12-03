@@ -13,6 +13,7 @@ import CourseSection from "../../components/AllCourses/CourseSection";
 import CourseCard from "../../components/AllCourses/CourseCard";
 import SearchBar from "../../components/AllCourses/SearchBar";
 import { courseService } from "../../services/courseService";
+import { useLandingStatuses, useStartLanding } from "../../services/landingIntent";
  
 // ⚠️ Static category shortcuts (School Boards, Study Abroad, etc.) still
 // come from the MegaMenu — untouched. Only the "courses" entry now pulls
@@ -78,7 +79,7 @@ function getPricing(price) {
   };
 }
  
-function RealCourseCard({ course, onClick }) {
+function RealCourseCard({ course, onClick, landing }) {
   const pricing = getPricing(course.price);
   return (
     <div
@@ -133,22 +134,56 @@ function RealCourseCard({ course, onClick }) {
           )}
         </div>
  
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClick();
-          }}
-          className="mt-auto w-full bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white py-2 rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5"
-        >
-          View Details <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        <div className="mt-auto flex flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClick();
+            }}
+            className="w-full bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white py-2 rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]"
+          >
+            View Details <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          {/* Start free / Coming soon: same size in every state (no layout shift).
+              course.id is the FeaturedProgram id used by the backend as landingCourseId. */}
+          {landing &&
+            (() => {
+              const st = landing.statusOf(course.id);
+              const startingThis = landing.busyId === Number(course.id);
+              return st === "soon" ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full border border-gray-300 dark:border-gray-700 text-gray-400 dark:text-gray-500 bg-transparent py-2 rounded-lg font-semibold text-xs cursor-not-allowed"
+                >
+                  Coming soon
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={startingThis || st === "loading"}
+                  aria-busy={startingThis}
+                  aria-label={`Start ${course.title} free`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    landing.start(course.id, course.title);
+                  }}
+                  className="w-full border border-[#F97316] text-[#F97316] bg-transparent py-2 rounded-lg font-semibold text-xs disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]"
+                >
+                  {startingThis ? "Enrolling..." : "Start free"}
+                </button>
+              );
+            })()}
+        </div>
       </div>
     </div>
   );
 }
  
-function RealCourseSection({ section, onCourseClick, sectionRef }) {
+function RealCourseSection({ section, onCourseClick, sectionRef, landing }) {
   return (
     <section ref={sectionRef} id={section.id} className="scroll-mt-28 min-w-0">
       <h3 className="text-[13px] font-extrabold tracking-wider uppercase text-[#1E293B] dark:text-white mb-4">
@@ -161,7 +196,7 @@ function RealCourseSection({ section, onCourseClick, sectionRef }) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           {section.courses.map((course) => (
-            <RealCourseCard key={course.id} course={course} onClick={() => onCourseClick(course)} />
+            <RealCourseCard key={course.id} course={course} onClick={() => onCourseClick(course)} landing={landing} />
           ))}
         </div>
       )}
@@ -179,6 +214,21 @@ export default function AllCourses({ theme, toggleTheme, setShowLoginModal, embe
  
   const [realCourseSections, setRealCourseSections] = useState([]);
   const [coursesLoading, setCoursesLoading] = useState(true);
+
+  // Start / Choose on a program card: shared flow in services/landingIntent.js.
+  // The login modal is the one this page's Navbar already uses (prop from the shell);
+  // without it the helper opens /login?intent=landing-<id>.
+  const openLogin =
+    typeof setShowLoginModal === "function" ? () => setShowLoginModal(true) : undefined;
+  const { start: startLanding, busyId: startingLandingId } = useStartLanding({
+    navigate,
+    openLogin,
+  });
+  // One batched "Coming soon" status call for every card on the page (contract C).
+  const landingStatusOf = useLandingStatuses(
+    realCourseSections.flatMap((s) => s.courses.map((c) => c.id)),
+  );
+  const landing = { statusOf: landingStatusOf, start: startLanding, busyId: startingLandingId };
  
   /* ── Load ALL real courses from the backend (not just featured) ──
      Falls back to nothing (→ "No courses available") if the API
@@ -498,6 +548,7 @@ export default function AllCourses({ theme, toggleTheme, setShowLoginModal, embe
                       section={section}
                       sectionRef={(el) => (sectionRefs.current[section.id] = el)}
                       onCourseClick={handleCourseClick}
+                      landing={landing}
                     />
                   ) : (
                     <CourseSection

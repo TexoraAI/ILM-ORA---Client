@@ -10,8 +10,8 @@
 //   </ResponsiveModal>
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLockBodyScroll } from "../../hooks/useLockBodyScroll";
-import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { useLockBodyScroll } from "../hooks/useLockBodyScroll";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 export default function ResponsiveModal({
   open,

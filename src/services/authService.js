@@ -1,6 +1,7 @@
 "use client";
 
 import axios from "axios";
+import { sanitizePublicRole } from "../utils/signupErrors";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
@@ -86,7 +87,7 @@ const authService = {
     return api
       .post("/auth/github", {
         code,
-        role,
+        role: sanitizePublicRole(role),
         onboardingAnswers: onboardingAnswers || {},
       })
       .then((res) => res.data)
@@ -112,7 +113,7 @@ const authService = {
     return api
       .post("/auth/linkedin", {
         code,
-        role,
+        role: sanitizePublicRole(role),
         onboardingAnswers: onboardingAnswers || {},
       })
       .then((res) => res.data)
@@ -137,7 +138,7 @@ const authService = {
         "/auth/google",
         {
           idToken,
-          role,
+          role: sanitizePublicRole(role),
           onboardingAnswers: onboardingAnswers || {}, // Send even if empty
         },
         { headers: { "Content-Type": "application/json" } },
@@ -245,7 +246,13 @@ const authService = {
     // so existing LMS registration requests stay unchanged.
     return api.post(
       "/auth/register",
-      { name, email, password, role, ...(product ? { product } : {}) },
+      {
+        name,
+        email,
+        password,
+        role: sanitizePublicRole(role),
+        ...(product ? { product } : {}),
+      },
       { noAuth: true },
     );
   },
@@ -255,9 +262,7 @@ const authService = {
   },
 
   resetPassword(token, newPassword) {
-    return api.post(
-      `/auth/reset-password?token=${token}&newPassword=${newPassword}`,
-    );
+    return api.post("/auth/reset-password", { token, newPassword });
   },
 
   verifyEmail(token, email) {
@@ -340,7 +345,10 @@ const authService = {
   },
 
     saveOnboarding({ role, onboardingAnswers }) {
-    return api.patch("/auth/me/onboarding", { role, onboardingAnswers });
+    return api.patch("/auth/me/onboarding", {
+      role: role == null ? role : sanitizePublicRole(role),
+      onboardingAnswers,
+    });
   },
 
   // Product (workspace | calendar) — backend se

@@ -1,0 +1,83 @@
+/* Styles for /join and the shared JoinedPanel. Light palette, same brand colours as the login/demo pages. */
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f5ece1;
+  font-family: 'Sora', 'Plus Jakarta Sans', sans-serif;
+  color: #1a2340;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 16px 96px;
+  box-sizing: border-box;
+}
+.card {
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
+  background: #fff;
+  border: 1.5px solid #e5d9c8;
+  border-radius: 20px;
+  padding: 28px 24px;
+  box-shadow: 0 8px 32px rgba(26, 35, 64, 0.06);
+  box-sizing: border-box;
+}
+.logo { text-align: center; margin-bottom: 18px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 900; font-size: 28px; line-height: 1; }
+.logoIlm { color: #16a34a; }
+.logoOra { color: #f97316; margin-left: 8px; }
+.title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(20px, 4.5vw, 24px); font-weight: 800; margin: 0 0 8px; text-align: center; overflow-wrap: anywhere; }
+.subtitle { font-size: 14px; color: #475569; line-height: 1.6; margin: 0 0 18px; text-align: center; overflow-wrap: anywhere; }
+.choiceRow { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.choiceBtn {
+  width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #e5d9c8; background: #fff;
+  font-family: inherit; font-size: 14px; font-weight: 700; color: #1a2340; cursor: pointer; text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+.choiceBtn:hover:not(:disabled) { border-color: #f97316; }
+.choiceBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+.choiceBtnActive { border-color: #f97316; background: #fff3e8; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.label { font-size: 12px; font-weight: 700; color: #8a6040; letter-spacing: 0.04em; text-transform: uppercase; }
+.input {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; border-radius: 10px;
+  border: 1.5px solid rgba(180, 120, 60, 0.3); background: #fff; color: #1a0e06;
+  font-family: inherit; font-size: 16px; outline: none;
+}
+.input:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12); }
+.input:disabled { opacity: 0.6; cursor: not-allowed; }
+.inputError { border-color: #dc2626; }
+.pwWrap { position: relative; }
+.pwWrap .input { padding-right: 44px; }
+.eyeBtn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #8a6040; padding: 6px; display: flex; }
+.fieldError { font-size: 12.5px; color: #b91c1c; margin: 0; }
+.alert { padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1.5px solid #fecaca; color: #b91c1c; font-size: 13.5px; line-height: 1.5; margin: 0 0 12px; overflow-wrap: anywhere; }
+.notice { padding: 10px 12px; border-radius: 10px; background: #fff3e8; border: 1.5px solid #fcd4a8; color: #9a3412; font-size: 13.5px; line-height: 1.5; margin: 0 0 12px; overflow-wrap: anywhere; }
+.primaryBtn {
+  width: 100%; padding: 12px; border: none; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(135deg, #f97316, #ea580c); color: #fff;
+  font-family: inherit; font-weight: 700; font-size: 14.5px;
+}
+.primaryBtn:hover:not(:disabled) { opacity: 0.92; }
+.primaryBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+.secondaryBtn {
+  width: 100%; padding: 11px; border-radius: 10px; cursor: pointer; background: transparent;
+  border: 1.5px solid #e5d9c8; color: #1a2340; font-family: inherit; font-weight: 700; font-size: 14px;
+}
+.secondaryBtn:hover:not(:disabled) { border-color: #f97316; color: #f97316; }
+.secondaryBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+.spinner {
+  display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.skel { height: 14px; border-radius: 7px; background: #efe6d8; margin: 10px auto; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.5; } }
+.panel { text-align: center; }
+.panelTitle { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(20px, 4.5vw, 24px); font-weight: 800; margin: 0 0 10px; overflow-wrap: anywhere; }
+.panelText { font-size: 14.5px; color: #475569; line-height: 1.7; margin: 0 0 20px; overflow-wrap: anywhere; }
+.homeLink { display: inline-block; margin-top: 14px; font-size: 13.5px; color: #8a6040; }
+@media (max-width: 480px) {
+  .page { padding: 20px 12px 96px; }
+  .card { padding: 22px 16px; border-radius: 16px; }
+}

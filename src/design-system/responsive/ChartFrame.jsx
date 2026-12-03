@@ -16,7 +16,7 @@
 // Height: 220px on phones, 320px otherwise (override with height / heightCompact / heightRegular).
 import React from "react";
 import { ResponsiveContainer } from "recharts";
-import { useBreakpoint } from "../../hooks/useMediaQuery";
+import { useBreakpoint } from "../hooks/useMediaQuery";
 
 export default function ChartFrame({ height, heightCompact = 220, heightRegular = 320, className = "", style, children }) {
   const { lt } = useBreakpoint();

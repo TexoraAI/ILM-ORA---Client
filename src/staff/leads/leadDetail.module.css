@@ -1,0 +1,535 @@
+/* Lead detail screen (F3b): header, two columns, cards, contacts, timeline and the small dialog parts.
+   Buttons, badges, tones, inputs, dialog frame and skeleton still come from leads.module.css (imported
+   by the components as "shared"). Same light look. Two columns become one under 900px. */
+
+/* ---------- Page ---------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.topBar {
+  display: flex;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ---------- Header ---------- */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.headMain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.headTitle {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+.headBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.headMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- Not found ---------- */
+.notFound {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.notFoundTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cardTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+}
+.emptyText {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+.inlineError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- Details list ---------- */
+.rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 0;
+}
+.row {
+  min-width: 0;
+}
+.rowWide {
+  grid-column: 1 / -1;
+}
+.row dt {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.row dd {
+  margin: 0;
+  font-size: 14px;
+  color: #1f2937;
+  overflow-wrap: anywhere;
+}
+.extLink {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+.extLink:hover {
+  text-decoration: underline;
+}
+.pre {
+  white-space: pre-wrap;
+}
+.lossNote {
+  color: #6b7280;
+}
+
+/* ---------- Contacts ---------- */
+.contactList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contactItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid #f1f2f4;
+}
+.contactItem:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.contactTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.contactName {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+.contactMeta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.contactMeta dt {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.contactMeta dd {
+  margin: 0;
+  color: #1f2937;
+  overflow-wrap: anywhere;
+}
+.contactMeta a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+.contactMeta a:hover {
+  text-decoration: underline;
+}
+.contactActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.linkBtn:hover {
+  text-decoration: underline;
+}
+.linkBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.linkBtnDanger {
+  color: #b91c1c;
+}
+.linkBtn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- Timeline ---------- */
+.activityForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.activityFormTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.activityFormFoot {
+  display: flex;
+  justify-content: flex-end;
+}
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.activity {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+.activityIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+.kind_CALL {
+  background: #dcfce7;
+  color: #166534;
+}
+.kind_EMAIL {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.kind_MEETING {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+.kind_NOTE {
+  background: #fef3c7;
+  color: #92400e;
+}
+.kind_STAGE_CHANGE {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+.activityMain {
+  flex: 1;
+  min-width: 0;
+}
+.activityHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.activityKind {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+.activityMeta {
+  font-size: 12px;
+  color: #6b7280;
+}
+.activityStage {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+.activityBody {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #1f2937;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Dialog parts ---------- */
+[role="dialog"].dialogWide {
+  max-width: 760px;
+}
+.dialogLead {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #374151;
+}
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.optional {
+  font-weight: 400;
+  color: #6b7280;
+}
+.hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+.alertText {
+  margin: 0 0 8px;
+}
+.alertHint {
+  margin: 8px 0 0;
+  font-weight: 400;
+}
+.missingList {
+  margin: 0;
+  padding-left: 20px;
+  font-weight: 600;
+}
+.missingList li {
+  margin: 2px 0;
+}
+.checkRow,
+.confirmRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #374151;
+  cursor: pointer;
+}
+.checkRow input,
+.confirmRow input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+
+/* ---------- Merge dialog ---------- */
+.mergeResults {
+  margin-top: 10px;
+}
+.pickList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pickItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  cursor: pointer;
+}
+.pickItem:hover {
+  background: #f9fafb;
+}
+.pickItemOn,
+.pickItemOn:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+.pickMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.pickName {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+.pickMeta {
+  font-size: 12px;
+  color: #6b7280;
+  overflow-wrap: anywhere;
+}
+.warnBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+}
+.warnTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #92400e;
+}
+.warnText {
+  margin: 0;
+  font-size: 14px;
+  color: #78350f;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 899px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 759px) {
+  .head {
+    flex-direction: column;
+    padding: 16px;
+  }
+  .headTitle {
+    font-size: 21px;
+  }
+  .headActions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contactMeta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    padding: 14px;
+  }
+}
+
+/* ---------- Merged lead notice (F3b-fix) ---------- */
+.mergedBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 14px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+  color: #78350f;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mergedLink {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mergedLink:hover {
+  text-decoration: underline;
+}

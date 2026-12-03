@@ -761,6 +761,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { getMyQuizHistory } from "../services/assessmentService";
+import PracticeHistoryTab, { HistoryTabBar } from "./practice/PracticeHistoryTab";
 import {
   Trophy,
   Calendar,
@@ -781,6 +782,7 @@ import { T, StatCard, PageContainer, FONT_FAMILY, FONT_WEIGHT, FONT_SIZE, LETTER
 export default function MyQuizHistory() {
   const [attempts, setAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [historyTab, setHistoryTab] = useState("course"); // "course" | "practice"
 
   /* ================= THEME (same pattern as DashboardPage) ================= */
   const [isDark, setIsDark] = useState(
@@ -954,6 +956,14 @@ export default function MyQuizHistory() {
   // Fonts, keyframes (dfade / d1-d3 / pulse-ring / drag-handle hover) and
   // the responsive grid classes all now come from PageContainer, same as
   // DashboardPage — nothing page-specific re-declared here.
+  if (historyTab === "practice") {
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <PracticeHistoryTab t={t} tabBar={<HistoryTabBar value={historyTab} onChange={setHistoryTab} />} />
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
 
@@ -1035,6 +1045,8 @@ export default function MyQuizHistory() {
           </div>
         </div>
       </div>
+
+      <HistoryTabBar value={historyTab} onChange={setHistoryTab} />
 
       {/* ═══ STAT CARDS — shared StatCard, same as DashboardPage ═══ */}
       <div className="stat-grid" style={{ marginBottom: 20 }}>

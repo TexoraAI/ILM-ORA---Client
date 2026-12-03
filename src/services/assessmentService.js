@@ -86,6 +86,15 @@ export const getAttemptById = (id) => API.get(`/attempts/${id}`);
 export const hasAttempted = (quizId) =>
   API.get(`/attempts/has-attempted/${quizId}`);
 
+/**
+ * Student (P4Z2): read-only attempts counter for one quiz.
+ * GET /attempts/attempts-left/:quizId -> { quizId, used, max, remaining, unlimited }
+ * The endpoint is added by task P4H2 and may not be live yet: callers MUST treat any
+ * failure (404, 403, network, bad shape) as "unknown" and render nothing. Never block a page on it.
+ */
+export const getQuizAttemptsLeft = (quizId) =>
+  API.get(`/attempts/attempts-left/${quizId}`);
+
 export const getMyQuizHistory = () => API.get("/attempts/my");
 
 /**
@@ -199,7 +208,12 @@ export const downloadAssignmentFileBlob = async (fileId) => {
 
 // To this:
 export const runCode = (batchId, language, code, sampleInput = "") =>
-  API.post("/v1/code/run", { batchId, language, code, sampleInput });
+  API.post("/v1/code/run", {
+    ...(batchId != null && batchId !== "" ? { batchId } : {}),
+    language,
+    code,
+    sampleInput,
+  });
 /**
  * Student: get own submission history for a batch.
  * GET /v1/code/submissions/student?batchId=...
@@ -314,7 +328,9 @@ export const getStudentProblemById = (problemId) =>
  */
 export const submitCodeForJudge = (problemId, batchId, language, code) =>
   API.post(`/v1/assignments/student/problems/${problemId}/submit`, code, {
-    params: { batchId, language },
+    // batchId is optional: it is omitted entirely (never "undefined"/"null") when absent,
+    // e.g. course-plan problems opened without a batch.
+    params: { ...(batchId != null && batchId !== "" ? { batchId } : {}), language },
     headers: { "Content-Type": "text/plain" },
   });
 
@@ -599,6 +615,7 @@ export default {
   submitQuizAttempt,
   getAttemptById,
   hasAttempted,
+  getQuizAttemptsLeft,
   getMyQuizHistory,
   getQuizAttemptsByQuizId,
   getQuizCreateUsage,

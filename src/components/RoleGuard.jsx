@@ -12,11 +12,28 @@
 // the real Login.jsx) — so this is dropped as truly inert, not a
 // functional loss.
 import { useEffect, useState } from "react";
-import { useNavigate } from "@/lib/routerCompat";
+import { useNavigate, useLocation } from "@/lib/routerCompat";
 import auth from "@/auth";
 
-export default function RoleGuard({ children, allowedRoles = [] }) {
+// Where a rejected role is sent. Roles not listed fall back to "/".
+const ROLE_HOME = {
+  STAFF: "/staff",
+  SUPER_ADMIN: "/superadmin",
+  ADMIN: "/admin",
+  STUDENT: "/student",
+  TRAINER: "/trainer",
+  BUSINESS: "/business",
+};
+
+// strict (default false): when true, the "ADMIN passes every guard" rule is
+// skipped, so a tenant admin only gets in if "ADMIN" is in allowedRoles.
+export default function RoleGuard({
+  children,
+  allowedRoles = [],
+  strict = false,
+}) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [status, setStatus] = useState("checking"); // "checking" | "ok" | "redirecting"
 
   useEffect(() => {
@@ -39,8 +56,8 @@ export default function RoleGuard({ children, allowedRoles = [] }) {
       return;
     }
 
-    // 3) ADMIN can access everything (no restriction)
-    if (role === "ADMIN") {
+    // 3) ADMIN can access everything (no restriction) — unless strict
+    if (!strict && role === "ADMIN") {
       setStatus("ok");
       return;
     }
@@ -48,10 +65,13 @@ export default function RoleGuard({ children, allowedRoles = [] }) {
     // 4) If allowedRoles provided, check role
     if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
       setStatus("redirecting");
-      if (role === "STUDENT") return navigate("/student", { replace: true });
-      if (role === "TRAINER") return navigate("/trainer", { replace: true });
-      if (role === "BUSINESS") return navigate("/business", { replace: true });
-      return navigate("/", { replace: true });
+      let target = ROLE_HOME[role] || "/";
+      // Never redirect to the area the user is already in (avoids a loop).
+      const here = pathname || "";
+      if (target !== "/" && (here === target || here.startsWith(target + "/"))) {
+        target = "/";
+      }
+      return navigate(target, { replace: true });
     }
 
     // allowed

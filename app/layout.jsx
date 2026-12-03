@@ -2,6 +2,7 @@ import "./globals.css";
 import Script from "next/script";
 import AppProviders from "@/components/AppProviders";
 import TexoraChatLoader from "@/components/TexoraChatLoader";
+import InvitationBanner from "@/members/invitations/InvitationBanner";
 // SEO baseline reproduced from the existing index.html — nothing invented.
 // Per-page metadata (title/description/OG/canonical overrides) is layered
 // on top of this in Day 3; this is just the site-wide default.
@@ -141,6 +142,7 @@ export default function RootLayout({ children }) {
 
 {/* Route-based Texora Chat Widget */}
 <TexoraChatLoader />
+<InvitationBanner />
 
         {/* <Script
           src="https://widget.toracx.texora.ai/widget.js"

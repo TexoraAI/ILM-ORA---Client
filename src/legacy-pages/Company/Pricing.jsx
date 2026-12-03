@@ -815,6 +815,7 @@ export default function Pricing({ theme, toggleTheme, setShowLoginModal }) {
             }}
               onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.5)"; }}
               onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.25)"; }}
+              onClick={() => navigate("/request-demo")}
             >
               Talk to an Advisor
             </button>

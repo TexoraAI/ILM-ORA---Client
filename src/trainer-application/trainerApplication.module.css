@@ -1,0 +1,408 @@
+/* Trainer application screens (gate, form, status page, approved banner). Light look, mobile friendly. */
+
+/* ---------- Gated shell ---------- */
+.gatedShell {
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #1f2937;
+  font-family: "Plus Jakarta Sans", "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+}
+.topBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+.brand {
+  font-weight: 700;
+  font-size: 17px;
+  color: #111827;
+}
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.userName {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: #4b5563;
+}
+.gatedMain {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+.pageStack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.gateWait {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px 20px;
+  max-width: 820px;
+  margin: 0 auto;
+}
+.skelLine {
+  height: 16px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eceff4 25%, #f6f8fb 50%, #eceff4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Buttons ---------- */
+.btnPrimary,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btnPrimary {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #ffffff;
+}
+.btnPrimary:hover {
+  background: #1d4ed8;
+}
+.btnGhost {
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #374151;
+}
+.btnGhost:hover {
+  background: #f9fafb;
+}
+.btnPrimary:disabled,
+.btnGhost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btnPrimary:focus-visible,
+.btnGhost:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* ---------- Cards, text ---------- */
+.card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cardTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+.muted {
+  color: #6b7280;
+}
+.textBlock {
+  margin: 0;
+  white-space: pre-wrap; /* line breaks kept; the text is never inserted as HTML */
+  overflow-wrap: anywhere;
+}
+.link {
+  color: #1d4ed8;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.plain {
+  overflow-wrap: anywhere;
+}
+.supportLine {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+}
+.noteBox {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #f59e0b;
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #78350f;
+}
+.noteLabel {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+/* ---------- Form ---------- */
+.fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+.labelHint {
+  font-weight: 400;
+  color: #6b7280;
+}
+.req {
+  color: #dc2626;
+}
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+}
+.input:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #2563eb;
+}
+.textarea {
+  resize: vertical;
+  min-height: 140px;
+  line-height: 1.5;
+}
+.inputError,
+.inputError:focus {
+  border-color: #dc2626;
+}
+.fieldError {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
+}
+.counter {
+  align-self: flex-end;
+  font-size: 12px;
+  color: #6b7280;
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+.chipList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+.chipOn,
+.chipOn:hover:not(:disabled) {
+  background: #e8efff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.chipStatic {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e8efff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+}
+.chipSkeleton {
+  height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #eceff4 25%, #f6f8fb 50%, #eceff4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+.inlineError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  font-size: 14px;
+}
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.success {
+  margin: 0;
+  padding: 10px 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  color: #166534;
+  font-weight: 600;
+}
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  border-radius: 10px;
+}
+.errorText {
+  margin: 0;
+  color: #991b1b;
+  font-weight: 600;
+}
+.errorHint {
+  margin: 0;
+  color: #7f1d1d;
+  font-size: 13px;
+}
+.bulletList {
+  margin: 0;
+  padding-left: 20px;
+  color: #991b1b;
+  font-weight: 600;
+}
+.bulletList li {
+  margin: 2px 0;
+}
+.dialogText {
+  margin: 0;
+  font-size: 15px;
+  color: #374151;
+}
+
+/* ---------- Status summary ---------- */
+.summaryList {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.summaryRow {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.summaryLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7280;
+}
+.summaryValue {
+  margin: 0;
+  min-width: 0;
+}
+
+/* ---------- Approved banner ---------- */
+.approvedBanner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: #f0fdf4;
+  border-bottom: 1px solid #bbf7d0;
+  color: #14532d;
+}
+.approvedIcon {
+  flex-shrink: 0;
+  color: #16a34a;
+}
+.approvedText {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+.approvedError {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #b91c1c;
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: 16px;
+  }
+  .summaryRow {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .approvedBanner {
+    flex-wrap: wrap;
+  }
+  .buttonRow > button {
+    flex: 1 1 100%;
+  }
+}

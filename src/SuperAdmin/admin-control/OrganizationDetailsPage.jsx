@@ -1205,6 +1205,14 @@ const STATUS_CONFIG = {
     color: "#d97706",
   },
 };
+// Read-only display helper: empty -> "-" (a date may arrive as [y, m, d])
+const dash = (v) =>
+  v == null || v === ""
+    ? "-"
+    : Array.isArray(v)
+      ? v.map((n) => String(n).padStart(2, "0")).join("-")
+      : String(v);
+
 const PLAN_CONFIG = {
   free: {
     label: "Free",
@@ -8478,6 +8486,32 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
                   Updated {formatDate(org.updatedAt)}
                 </span>
               )}
+            </div>
+            {/* Plan expiry and limits (OrganizationResponse field names), read-only */}
+            <div
+              style={{ display: "flex", gap: 14, marginTop: 6, flexWrap: "wrap" }}
+            >
+              {[
+                ["Plan expiry", capacity?.planExpiryDate ?? org.planExpiryDate],
+                ["Max students", capacity?.maxStudents ?? org.maxStudents],
+                ["Max trainers", capacity?.maxTrainers ?? org.maxTrainers],
+                [
+                  "Max departments",
+                  capacity?.maxDepartments ?? org.maxDepartments,
+                ],
+                [
+                  "Max branches/dept",
+                  capacity?.maxBranchesPerDept ?? org.maxBranchesPerDept,
+                ],
+                [
+                  "Max batches/branch",
+                  capacity?.maxBatchesPerBranch ?? org.maxBatchesPerBranch,
+                ],
+              ].map(([label, val]) => (
+                <span key={label} style={{ fontSize: 11, color: txtSub }}>
+                  {label}: {dash(val)}
+                </span>
+              ))}
             </div>
           </div>
         </div>

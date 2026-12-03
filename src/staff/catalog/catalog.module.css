@@ -1,0 +1,48 @@
+/* Extra styles for the catalog screens. Table, buttons, boxes and badges come from manager.module.css. */
+.backLink { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin-bottom: 8px; text-decoration: none; color: inherit; opacity: 0.8; }
+.backLink:hover { text-decoration: underline; }
+.clickRow { cursor: pointer; }
+.card { border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 12px; padding: 16px; margin-top: 16px; }
+.cardTitle { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+.inlineRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.label { font-size: 13px; font-weight: 600; }
+.input, .textarea, .select { font: inherit; padding: 8px 10px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 8px; background: transparent; color: inherit; min-width: 0; }
+.select { min-width: 220px; max-width: 100%; }
+.textarea { min-height: 70px; resize: vertical; }
+.hint { font-size: 12px; opacity: 0.7; }
+.fieldError { font-size: 12px; color: #b42318; }
+.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+.dialog { background: Canvas; color: CanvasText; border-radius: 12px; padding: 20px; width: 100%; max-width: 480px; max-height: 90vh; overflow: auto; }
+.dialogTitle { font-size: 18px; font-weight: 600; margin: 0 0 14px; }
+.dialogActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.switch { display: inline-flex; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 999px; overflow: hidden; }
+.switchBtn { font: inherit; font-size: 13px; padding: 4px 14px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.switchBtn:disabled { cursor: default; opacity: 0.6; }
+.switchOnFree { background: #067647; color: #fff; }
+.switchOnPro { background: #5925dc; color: #fff; }
+.summary { font-size: 14px; margin: 0 0 10px; opacity: 0.85; }
+.radioRow { display: flex; gap: 16px; margin-bottom: 12px; }
+.radioRow label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* ── Readiness screen ── */
+.navRow { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; flex-wrap: wrap; }
+.navLink { font-size: 13px; font-weight: 600; padding: 5px 12px; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 999px; text-decoration: none; color: inherit; white-space: nowrap; }
+.navLink:hover { background: rgba(128, 128, 128, 0.1); }
+
+.summaryRow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+.summaryCard { display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: 14px 20px; border: 2px solid rgba(128, 128, 128, 0.25); border-radius: 12px; cursor: pointer; background: transparent; color: inherit; font: inherit; transition: border-color 0.15s, background 0.15s; }
+.summaryCard:hover { background: rgba(128, 128, 128, 0.07); }
+.summaryCardActive { border-color: currentColor; background: rgba(128, 128, 128, 0.1); }
+.summaryCount { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.summaryLabel { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+.countGreen { color: #067647; }
+.countAmber { color: #b54708; }
+.countGray { opacity: 0.6; }
+
+.allChip { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(128, 128, 128, 0.4); font: inherit; font-size: 13px; }
+.allChip:hover { background: rgba(128, 128, 128, 0.1); }
+
+.popoverWrap { position: absolute; top: calc(100% + 4px); right: 0; z-index: 200; }
+.popover { background: Canvas; color: CanvasText; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 10px; padding: 14px 16px; min-width: 220px; max-width: 320px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+.popoverTitle { font-size: 14px; font-weight: 600; margin: 0 0 10px; }

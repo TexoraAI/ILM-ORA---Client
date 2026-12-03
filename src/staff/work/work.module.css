@@ -1,0 +1,400 @@
+/* Tasks, alerts and email screens (F4). Buttons, badges, tones, inputs, tabs, filters, table, pager, dialog frame,
+   skeleton and empty/error boxes still come from leads.module.css (imported by the components as "shared").
+   This file only holds what is new. Same light look. */
+
+/* ---------- Cards for the lead detail page ---------- */
+.card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cardTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+}
+.emptyText {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+.inlineError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  font-size: 14px;
+  font-weight: 600;
+}
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 0;
+}
+.panelNotice {
+  margin-bottom: 12px;
+}
+
+/* ---------- Small link buttons ---------- */
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.linkBtn:hover {
+  text-decoration: underline;
+}
+.linkBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.linkBtnDanger {
+  color: #b91c1c;
+}
+.linkBtn:focus-visible,
+.alertRow:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- Task list in the lead card ---------- */
+.taskList {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.taskItem {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #f1f2f4;
+}
+.taskItem:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.taskItemClosed {
+  opacity: 0.75;
+}
+.taskMain {
+  flex: 1;
+  min-width: 0;
+}
+.taskTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.taskTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+.taskTitleDone {
+  text-decoration: line-through;
+  color: #6b7280;
+}
+.taskMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+.taskDesc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #374151;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.taskActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+
+/* Overdue open tasks: red text plus a word, so the colour is not the only signal. */
+.overdueText {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.overdueTag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- My tasks screen ---------- */
+.toggleOff {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.dateField {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dateLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  white-space: nowrap;
+}
+.dateField input {
+  width: auto;
+}
+.refreshing {
+  opacity: 0.6;
+}
+.cellTask {
+  min-width: 200px;
+}
+.cellTask .taskTitle {
+  display: block;
+}
+.cellDesc {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #6b7280;
+  overflow-wrap: anywhere;
+}
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+/* ---------- Alerts screen ---------- */
+.alertList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.alertItem {
+  border-top: 1px solid #f1f2f4;
+}
+.alertItem:first-child {
+  border-top: none;
+}
+.alertRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.alertRow {
+  cursor: pointer;
+}
+button.alertRow:hover:not(:disabled) {
+  background: #fafbff;
+}
+button.alertRow:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.alertRowUnread {
+  background: #f5f8ff;
+}
+.alertDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+.alertDotOn {
+  background: #2563eb;
+}
+.alertMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.alertTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.alertNew {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #1d4ed8;
+}
+.alertTime {
+  font-size: 12px;
+  color: #6b7280;
+}
+.alertMessage {
+  font-size: 14px;
+  font-weight: 400;
+  color: #374151;
+  overflow-wrap: anywhere;
+}
+.alertMessageUnread {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+.alertGo {
+  flex: none;
+  align-self: center;
+  color: #9ca3af;
+}
+
+/* ---------- Emails card ---------- */
+.emailList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.emailItem {
+  padding: 10px 0;
+  border-top: 1px solid #f1f2f4;
+}
+.emailItem:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.emailTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.emailSubject {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+.emailMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* ---------- Dialog parts ---------- */
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.optional {
+  font-weight: 400;
+  color: #6b7280;
+}
+.hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+.fullSelect {
+  width: 100%;
+}
+.dialogErrorBtn {
+  margin-left: 10px;
+}
+.warnBox {
+  padding: 12px 14px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+}
+.warnText {
+  margin: 0;
+  font-size: 14px;
+  color: #78350f;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 759px) {
+  .card {
+    padding: 14px;
+  }
+  .taskItem {
+    flex-direction: column;
+  }
+  .taskActions {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .dateField {
+    width: 100%;
+  }
+  .dateField input {
+    flex: 1;
+  }
+}

@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import authService from "../../services/authService";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
+import { getSpecialErrorMessage } from "@/utils/signupErrors";
 import { consumeProductRoute } from "@/utils/productContext";
+import { restoreIntentFromOAuthState } from "@/services/landingIntent";
 export default function LinkedinCallback() {
   const router = useRouter();
   const ran = useRef(false);
@@ -28,6 +30,8 @@ export default function LinkedinCallback() {
       router.replace("/");
       return;
     }
+    // State passed the CSRF check; a pending landing program rides after the ".".
+    restoreIntentFromOAuthState(state);
 
     (async () => {
       try {
@@ -77,6 +81,7 @@ export default function LinkedinCallback() {
         router.replace("/onboarding");
       } catch (err) {
         const message =
+          getSpecialErrorMessage(err) ||
           err?.response?.data?.message ||
           err?.message ||
           "LinkedIn login failed. Please try again.";

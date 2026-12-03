@@ -6,6 +6,13 @@ import assessmentService from "../services/assessmentService";
 import { progressService } from "../services/progressService";
 import UpgradeModal from "../components/plan/UpgradeModal";
 import { parsePlanError } from "../services/planErrorHandler";
+// P4Z2: access / result / context helpers (P4Z building blocks, used as delivered)
+import { parseAccessError, accessMessage } from "../services/accessError";
+import CourseItemAccessState from "../components/student/CourseItemAccessState";
+import { readItemContext, courseViewHref, myCoursesHref } from "../services/courseItemRoutes";
+import { notifyItemCompleted } from "../services/courseCompletionService";
+import QuizResultPanel, { AttemptsUsedSlot } from "./QuizResultPanel";
+import { describeSubmitError, ATTEMPT_LIMIT_TEXT } from "./quizResultUtils";
 import {
   Clock, FileText, CheckCircle, ChevronDown, Zap, Sparkles,
   Activity, Send, ChevronRight,
@@ -35,10 +42,11 @@ const ACCENT = "#fb923c";
 const timerAnimStyles = `
   @keyframes aq-timer-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
   .aq-timer-low { animation: aq-timer-pulse 0.9s ease infinite; }
+  .aq-focus:focus-visible { outline: 2px solid #fb923c; outline-offset: 2px; }
 `;
-if (typeof document !== "undefined" && !document.getElementById("aq-timer-anim")) {
+if (typeof document !== "undefined" && !document.getElementById("aq-anim")) {
   const tag = document.createElement("style");
-  tag.id = "aq-timer-anim";
+  tag.id = "aq-anim";
   tag.textContent = timerAnimStyles;
   document.head.appendChild(tag);
 }
@@ -91,13 +99,14 @@ const QuestionPanel = ({ q, qIndex, index, total, answers, onAnswer, t, isDark }
   const questionText = getQuestionText(q);
   const selected    = answers[qId];
   const answered    = selected !== undefined;
+  const toggleKey   = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(p => !p); } };
 
   return (
     <div
       style={{ borderRadius: 16, border: `1px solid ${open ? ACCENT+"40" : hov ? t.borderHov : t.border}`, overflow: "hidden", boxShadow: open ? `0 0 24px ${ACCENT}10` : t.shadow, transition: "all 0.25s ease", background: t.cardBg }}
       onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
     >
-      <div onClick={() => setOpen(p => !p)}
+      <div role="button" tabIndex={0} aria-expanded={open} className="aq-focus" onKeyDown={toggleKey} onClick={() => setOpen(p => !p)}
         style={{ display:"flex", alignItems:"center", gap:14, padding:"16px 20px", cursor:"pointer", background: open ? `${ACCENT}08` : hov ? t.cardBgHov : t.cardBg, transition:"background 0.2s", userSelect:"none" }}>
         <div style={{ width:34, height:34, borderRadius:10, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", background: answered ? "rgba(52,211,153,0.15)" : open ? `${ACCENT}20` : t.iconBg, border:`1px solid ${answered ? "rgba(52,211,153,0.4)" : open ? ACCENT+"40" : t.iconBorder}`, fontFamily:FONT_FAMILY, fontWeight:FONT_WEIGHT.bold, fontSize:12, color: answered ? "#34d399" : open ? ACCENT : t.textMuted, transition:"all 0.2s" }}>
           {answered ? <CheckCircle size={15}/> : String(index+1).padStart(2,"0")}
@@ -117,7 +126,7 @@ const QuestionPanel = ({ q, qIndex, index, total, answers, onAnswer, t, isDark }
           <ChevronDown size={14} color={open ? ACCENT : t.textMuted} style={{ transition:"transform 0.3s", transform: open ? "rotate(180deg)" : "rotate(0deg)" }}/>
         </div>
       </div>
-      <div style={{ maxHeight: open ? 700 : 0, overflow:"hidden", transition:"max-height 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
+      <div aria-hidden={!open} style={{ maxHeight: open ? 700 : 0, overflow:"hidden", transition:"max-height 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
         <div style={{ borderTop:`1px solid ${ACCENT}20`, padding:"20px", background: open ? `${ACCENT}04` : "transparent" }}>
           <p style={{ margin:"0 0 16px", fontSize:14, fontWeight:FONT_WEIGHT.bold, color: t.text, fontFamily:FONT_FAMILY, lineHeight:1.6 }}>{questionText}</p>
           <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
@@ -126,15 +135,15 @@ const QuestionPanel = ({ q, qIndex, index, total, answers, onAnswer, t, isDark }
               const optText = getOptionText(opt);
               const isChosen = selected === optId;
               return (
-                <div key={optId} onClick={() => onAnswer(qId, optId)}
-                  style={{ display:"flex", alignItems:"center", gap:14, padding:"13px 16px", borderRadius:12, cursor:"pointer", background: isChosen ? `${ACCENT}14` : t.recentItemBg, border:`1px solid ${isChosen ? ACCENT+"60" : t.recentItemBorder}`, transition:"all 0.2s", userSelect:"none" }}>
+                <button type="button" key={optId} aria-pressed={isChosen} tabIndex={open ? 0 : -1} className="aq-focus" onClick={() => onAnswer(qId, optId)}
+                  style={{ width:"100%", textAlign:"left", margin:0, appearance:"none", font:"inherit", display:"flex", alignItems:"center", gap:14, padding:"13px 16px", borderRadius:12, cursor:"pointer", background: isChosen ? `${ACCENT}14` : t.recentItemBg, border:`1px solid ${isChosen ? ACCENT+"60" : t.recentItemBorder}`, transition:"all 0.2s", userSelect:"none" }}>
                   <div style={{ width:18, height:18, borderRadius:"50%", flexShrink:0, border:`2px solid ${isChosen ? ACCENT : (isDark?"rgba(255,255,255,0.25)":"#cbd5e1")}`, background: isChosen ? ACCENT : "transparent", display:"flex", alignItems:"center", justifyContent:"center", transition:"all 0.2s" }}>
                     {isChosen && <div style={{ width:7, height:7, borderRadius:"50%", background:"#fff" }}/>}
                   </div>
                   <span style={{ fontSize:13, fontWeight: isChosen?FONT_WEIGHT.bold:FONT_WEIGHT.medium, color: isChosen ? ACCENT : t.text, fontFamily:FONT_FAMILY, lineHeight:1.5, flex:1, transition:"color 0.2s" }}>
                     {optText || `Option ${oi+1}`}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -147,9 +156,14 @@ const QuestionPanel = ({ q, qIndex, index, total, answers, onAnswer, t, isDark }
 /* ════════════════════════════════════════════
    MAIN ATTEMPT QUIZ PAGE
 ════════════════════════════════════════════ */
-const AttemptQuiz = () => {
-  const { quizId } = useParams();
-  const navigate   = useNavigate();
+const AttemptQuiz = ({ quizId: quizIdProp } = {}) => {
+  const params   = useParams();
+  // P4Z2: a by-id deep link (section=/student/assessments&quizId=..) passes quizId as a prop;
+  // the existing /student/quiz/:quizId route keeps working through useParams.
+  const quizId   = quizIdProp ?? params?.quizId;
+  const navigate = useNavigate();
+  // Optional context from the URL (courseId, returnTo); every field may be null.
+  const [ctx] = useState(() => readItemContext());
 
   const [quiz,             setQuiz]             = useState(null);
   const [answers,          setAnswers]          = useState({});
@@ -161,9 +175,25 @@ const AttemptQuiz = () => {
   const [quizPercentage,   setQuizPercentage]   = useState(0);
   const [usage, setUsage] = useState(null);
   const [upgradeConfig, setUpgradeConfig] = useState(null);
+  // P4Z2 state
+  const [access,        setAccess]        = useState(null);   // { code } when the quiz cannot be opened
+  const [result,        setResult]        = useState(null);   // POST /attempts/submit response
+  const [submitNotice,  setSubmitNotice]  = useState(null);   // inline access message after a failed submit
+  const [attemptLimit,  setAttemptLimit]  = useState(false);  // 409 -> "No attempts left"
+  const [attemptsInfo,  setAttemptsInfo]  = useState(null);   // { used, max, remaining } or null = unknown
 
-  const timerRef     = useRef(null);
-  const studentEmail = getEmailFromToken();
+  const timerRef      = useRef(null);
+  const timerStarted  = useRef(false);
+  const submittingRef = useRef(false);
+  const stateRef      = useRef({});
+  const studentEmail  = getEmailFromToken();
+
+  // Where "back" goes: returnTo, else the course view, else My courses (spec); without any
+  // context the normal list flow keeps its own "Back to assessments" link as a second option.
+  const hasCtx    = !!(ctx.returnTo || ctx.courseId);
+  const backHref  = ctx.returnTo || (ctx.courseId ? courseViewHref(ctx.courseId) : null) || myCoursesHref();
+  const backLabel = hasCtx ? "Back to course" : "My courses";
+  const listHref  = `/onboarding?section=${encodeURIComponent("/student/assessments")}`;
 
   // Same dark-mode detection pattern as the Dashboard golden reference
   const [isDark, setIsDark] = useState(
@@ -187,12 +217,28 @@ const AttemptQuiz = () => {
       .catch(() => setUsage(null));
   }, []);
 
+  // GET /attempts/attempts-left/{quizId} (P4H2, may not be live): numbers only when the call
+  // succeeds and unlimited is false; ANY failure = unknown = nothing shown. Never throws.
+  const fetchAttemptsLeft = async (id) => {
+    try {
+      const res = await assessmentService.getQuizAttemptsLeft(id);
+      const d = res?.data;
+      if (d && d.unlimited === false && typeof d.used === "number" && typeof d.max === "number") {
+        return { used: d.used, max: d.max, remaining: typeof d.remaining === "number" ? d.remaining : null };
+      }
+    } catch { /* unknown */ }
+    return null;
+  };
+
   /* ── Load quiz ── */
   useEffect(() => {
+    let alive = true;
     const loadQuiz = async () => {
       try {
         setLoading(true);
+        setAccess(null);
         const attemptRes = await assessmentService.hasAttempted(quizId);
+        if (!alive) return;
         if (attemptRes.data === true) {
           setAlreadyAttempted(true);
           setLoading(false);
@@ -200,6 +246,7 @@ const AttemptQuiz = () => {
         }
 
         const res      = await assessmentService.getQuizById(quizId);
+        if (!alive) return;
         const rawQuiz  = res.data;
 
         const rawQuestions = rawQuiz.questions || rawQuiz.questionList || rawQuiz.questionSet || rawQuiz.quizQuestions || [];
@@ -215,6 +262,9 @@ const AttemptQuiz = () => {
           : 300;
         setTimeLeft(timeLimitSeconds);
 
+        // Only after the quiz opened (so access is known); not awaited: never blocks the page.
+        fetchAttemptsLeft(quizId).then((info) => { if (alive) setAttemptsInfo(info); });
+
         if (studentEmail && rawQuiz.batchId) {
           try {
             const prog = await progressService.getQuizProgress(studentEmail, rawQuiz.batchId);
@@ -225,32 +275,51 @@ const AttemptQuiz = () => {
           }
         }
       } catch (err) {
-        console.error(err);
+        if (!alive) return;
+        const denied = parseAccessError(err);
+        if (denied) {
+          setAccess({ code: denied.code });
+        } else {
+          // status only: never log the error object (it carries request headers)
+          console.error("Failed to load quiz", err?.response?.status ?? "network error");
+        }
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     };
     loadQuiz();
+    return () => { alive = false; };
   }, [quizId]);
+
+  // Latest values for the timer-driven auto submit (an interval callback would otherwise see stale state).
+  stateRef.current = { quiz, answers, noAttempts: attemptLimit || attemptsInfo?.remaining === 0 };
 
   /* ── Timer — only starts after quiz + timeLeft are set ── */
   useEffect(() => {
-    if (!quiz || alreadyAttempted || timeLeft === 0) return;
+    if (!quiz || alreadyAttempted || result || timeLeft === 0) return;
+    timerStarted.current = true;
     timerRef.current = setInterval(() => {
       setTimeLeft(prev => {
-        if (prev <= 1) { clearInterval(timerRef.current); autoSubmit(); return 0; }
+        if (prev <= 1) { clearInterval(timerRef.current); return 0; }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(timerRef.current);
-  }, [quiz, alreadyAttempted]);
+  }, [quiz, alreadyAttempted, result]);
+
+  // Time is up -> submit what the student has answered so far (once).
+  useEffect(() => {
+    if (timeLeft === 0 && timerStarted.current && quiz && !alreadyAttempted && !result) {
+      doSubmit(true);
+    }
+  }, [timeLeft]);
 
   /* ── Build payload ── */
-  const buildPayload = () => {
+  const buildPayload = (quizArg, answersArg) => {
     const answerList = [];
-    (quiz.questions || []).forEach((q, qIdx) => {
+    (quizArg.questions || []).forEach((q, qIdx) => {
       const qId        = getQuestionId(q, qIdx);
-      const selectedKey = answers[qId];
+      const selectedKey = answersArg[qId];
       if (selectedKey === undefined) return;
       const options    = q.options || [];
       const selectedOpt = options.find((opt, oi) => getOptionId(opt, `${qId}_opt_${oi}`) === selectedKey);
@@ -260,56 +329,53 @@ const AttemptQuiz = () => {
       const realQId = q.id ?? q.questionId ?? q.question_id ?? q._id ?? qId;
       answerList.push({ questionId: realQId, selectedOptionId: realOptionId });
     });
-    return { quizId: quiz.id, answers: answerList };
+    return { quizId: quizArg.id, answers: answerList };
   };
 
-  /* ── Auto submit ── */
-  const autoSubmit = async () => {
-    if (!quiz || alreadyAttempted) return;
+  /* ── Submit (manual button and timer auto-submit share this) ──
+     Correctness comes ONLY from the server response; nothing is checked client-side. */
+  const doSubmit = async (isAuto) => {
+    const { quiz: q, answers: a, noAttempts } = stateRef.current;
+    if (!q || submittingRef.current || noAttempts) return;
+    submittingRef.current = true;
+    if (!isAuto) setSubmitLoading(true);
+    setSubmitNotice(null);
     try {
-      const payload = buildPayload();
-      const res     = await assessmentService.submitQuizAttempt(payload);
-      if (studentEmail && res.data?.batchId) {
-        try {
-          const prog = await progressService.markQuizAttempted(studentEmail, res.data.batchId, res.data.quizId, 1);
-          setCompletedQuizIds(prog.data.completedQuizIds || []);
-          setQuizPercentage(prog.data.percentage || 0);
-        } catch {}
-      }
-      setAlreadyAttempted(true);
-    } catch {}
-  };
-
-  /* ── Manual submit ── */
-  const submitQuiz = async () => {
-    if (submitLoading) return;
-    try {
-      setSubmitLoading(true);
-      const payload = buildPayload();
-      const res     = await assessmentService.submitQuizAttempt(payload);
-      if (studentEmail && res.data?.batchId) {
-        try {
-          const prog = await progressService.markQuizAttempted(studentEmail, res.data.batchId, res.data.quizId, 1);
-          setCompletedQuizIds(prog.data.completedQuizIds || []);
-          setQuizPercentage(prog.data.percentage || 0);
-        } catch {}
-      }
+      const res = await assessmentService.submitQuizAttempt(buildPayload(q, a));
       clearInterval(timerRef.current);
-      setAlreadyAttempted(true);
-      alert(`✅ Submitted! Score: ${res.data.percentage?.toFixed(1)}%`);
+      if (studentEmail && res.data?.batchId) {
+        try {
+          const prog = await progressService.markQuizAttempted(studentEmail, res.data.batchId, res.data.quizId, 1);
+          setCompletedQuizIds(prog.data.completedQuizIds || []);
+          setQuizPercentage(prog.data.percentage || 0);
+        } catch {}
+      }
+      setResult(res?.data && typeof res.data === "object" ? res.data : {});
+      notifyItemCompleted();                       // course view refreshes its ticks
+      fetchAttemptsLeft(quizId).then(setAttemptsInfo); // null on any failure -> shows nothing
     } catch (err) {
-      const planError = parsePlanError(err);
-      if (planError) {
-        setUpgradeConfig({ featureLabel: planError.message });
-      } else if (err.response?.status === 403 || err.response?.status === 409) {
-        setAlreadyAttempted(true);
+      const d = describeSubmitError(err);
+      if (d.kind === "ACCESS") {
+        // keep the questions and the student's answers on screen; explain inline
+        setSubmitNotice({ code: d.code, text: accessMessage(d.code) });
+      } else if (d.kind === "ATTEMPT_LIMIT") {
+        setAttemptLimit(true);
       } else {
-        alert("Failed to submit quiz. Please try again.");
+        const planError = parsePlanError(err);
+        if (planError) {
+          setUpgradeConfig({ featureLabel: planError.message });
+        } else if (err?.response?.status === 403) {
+          setAlreadyAttempted(true);               // existing handling for other 403s
+        } else if (!isAuto) {
+          alert("Failed to submit quiz. Please try again.");
+        }
       }
     } finally {
+      submittingRef.current = false;
       setSubmitLoading(false);
     }
   };
+  const submitQuiz = () => doSubmit(false);
 
   const handleAnswer  = (qId, optId) => setAnswers(prev => ({ ...prev, [qId]: optId }));
   const minutes       = Math.floor(timeLeft / 60);
@@ -318,6 +384,8 @@ const AttemptQuiz = () => {
   const totalQuestions = quiz?.questions?.length ?? 0;
   const progress      = totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0;
   const isLowTime     = timeLeft > 0 && timeLeft <= 60;
+  const noAttemptsLeft = attemptLimit || attemptsInfo?.remaining === 0;
+  const submitBlocked  = submitLoading || noAttemptsLeft;
 
   /* ── Loading state ── */
   if (loading) {
@@ -330,6 +398,40 @@ const AttemptQuiz = () => {
             </div>
             <p style={{ color:t.textSub, fontSize:13, margin:0, fontFamily:FONT_FAMILY }}>Loading quiz...</p>
           </div>
+        </div>
+      </PageContainer>
+    );
+  }
+
+  /* ── Not allowed to open this quiz (contract B) ── */
+  if (access) {
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <CourseItemAccessState code={access.code} courseId={ctx.courseId} returnTo={backHref} backLabel={backLabel === "My courses" ? "Back to my courses" : backLabel} dark={isDark} />
+      </PageContainer>
+    );
+  }
+
+  /* ── Result of a successful submit ── */
+  if (result) {
+    const resultQuestions = (quiz?.questions || []).map((q, i) => ({ id: q.id ?? q.questionId ?? q.question_id ?? q._id ?? getQuestionId(q, i), text: getQuestionText(q) }));
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <div role="status" style={{ maxWidth: 640, margin: "0 auto" }}>
+          <QuizResultPanel
+            t={t}
+            result={result}
+            questions={resultQuestions}
+            backHref={backHref}
+            backLabel={backLabel}
+            attemptsUsed={attemptsInfo?.used}
+            attemptsLimit={attemptsInfo?.max}
+          />
+          {!hasCtx && (
+            <a href={listHref} className="aq-focus" style={{ display: "inline-flex", marginTop: 12, fontSize: 12, fontWeight: FONT_WEIGHT.bold, fontFamily: FONT_FAMILY, color: t.textSub }}>
+              Back to assessments
+            </a>
+          )}
         </div>
       </PageContainer>
     );
@@ -352,10 +454,11 @@ const AttemptQuiz = () => {
               Check your results in <strong>My Quiz History</strong>.
             </p>
             <button
-              onClick={() => navigate(`/onboarding?section=${encodeURIComponent("/student/assessments")}`)}
+              onClick={() => navigate(hasCtx ? backHref : listHref)}
+              className="aq-focus"
               style={{ padding:"11px 28px", borderRadius:12, background:"linear-gradient(135deg,#34d399,#059669)", border:"none", cursor:"pointer", color:"#fff", fontSize:12, fontWeight:FONT_WEIGHT.bold, fontFamily:FONT_FAMILY, letterSpacing:"0.05em", display:"inline-flex", alignItems:"center", gap:8, boxShadow:"0 4px 20px rgba(52,211,153,0.3)" }}
             >
-              <ChevronRight size={14}/> Back to Assessments
+              <ChevronRight size={14}/> {hasCtx ? "Back to course" : "Back to Assessments"}
             </button>
           </div>
         </div>
@@ -398,6 +501,11 @@ const AttemptQuiz = () => {
             <p style={{ fontSize:FONT_SIZE.bodySmall, color:t.textSub, marginTop:7, fontWeight:FONT_WEIGHT.medium, fontFamily:FONT_FAMILY }}>
               Answer all questions and submit before time runs out
             </p>
+            {attemptsInfo && (
+              <div style={{ marginTop:8 }}>
+                <AttemptsUsedSlot t={t} attemptsUsed={attemptsInfo.used} attemptsLimit={attemptsInfo.max} />
+              </div>
+            )}
             <div style={{ display:"flex", gap:8, marginTop:10, flexWrap:"wrap" }}>
               {quiz.difficulty && (
                 <span style={{ whiteSpace: "nowrap", fontSize:10, fontWeight:FONT_WEIGHT.bold, padding:"3px 10px", borderRadius:999, background:"rgba(167,139,250,0.12)", color:"#a78bfa", border:"1px solid rgba(167,139,250,0.3)", fontFamily:FONT_FAMILY }}>
@@ -494,6 +602,13 @@ const AttemptQuiz = () => {
           ))}
         </div>
 
+        {submitNotice && (
+          <div role="alert" style={{ margin:"0 16px 12px", padding:"12px 16px", borderRadius:12, background:"rgba(239,68,68,0.08)", border:"1px solid rgba(239,68,68,0.3)", color:t.text, fontSize:12, fontFamily:FONT_FAMILY, display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:10 }}>
+            <span>{submitNotice.text} Your answers are still here.</span>
+            <a href={backHref} className="aq-focus" style={{ color:ACCENT, fontWeight:FONT_WEIGHT.bold, textDecoration:"none" }}>{hasCtx ? "Back to course" : "My courses"}</a>
+          </div>
+        )}
+
         {/* Submit Footer */}
         <div style={{ padding:"20px 24px", borderTop:`1px solid ${t.border}`, display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:14, background:t.cardBg }}>
           <div style={{ display:"flex", alignItems:"center", gap:16, flexWrap:"wrap" }}>
@@ -508,9 +623,13 @@ const AttemptQuiz = () => {
             </div>
           </div>
 
-          <button onClick={submitQuiz} disabled={submitLoading}
-            style={{ padding:"12px 28px", borderRadius:12, background: submitLoading?"rgba(251,146,60,0.4)":`linear-gradient(135deg,${ACCENT},#ef4444)`, border:"none", cursor: submitLoading?"not-allowed":"pointer", color:"#fff", fontSize:12, fontWeight:FONT_WEIGHT.bold, fontFamily:FONT_FAMILY, letterSpacing:"0.05em", display:"flex", alignItems:"center", gap:8, boxShadow:`0 4px 20px ${ACCENT}30`, transition:"transform 0.15s,box-shadow 0.15s,background 0.2s", opacity: submitLoading?0.7:1 }}
-            onMouseEnter={(e) => { if(!submitLoading){ e.currentTarget.style.transform="translateY(-1px)"; e.currentTarget.style.boxShadow=`0 8px 28px ${ACCENT}40`; }}}
+          <span role="status" style={{ fontSize:12, fontWeight:FONT_WEIGHT.bold, color:"#ef4444", fontFamily:FONT_FAMILY }}>
+            {noAttemptsLeft ? ATTEMPT_LIMIT_TEXT : ""}
+          </span>
+
+          <button type="button" onClick={submitQuiz} disabled={submitBlocked} className="aq-focus"
+            style={{ padding:"12px 28px", borderRadius:12, background: submitBlocked?"rgba(251,146,60,0.4)":`linear-gradient(135deg,${ACCENT},#ef4444)`, border:"none", cursor: submitBlocked?"not-allowed":"pointer", color:"#fff", fontSize:12, fontWeight:FONT_WEIGHT.bold, fontFamily:FONT_FAMILY, letterSpacing:"0.05em", display:"flex", alignItems:"center", gap:8, boxShadow:`0 4px 20px ${ACCENT}30`, transition:"transform 0.15s,box-shadow 0.15s,background 0.2s", opacity: submitBlocked?0.7:1 }}
+            onMouseEnter={(e) => { if(!submitBlocked){ e.currentTarget.style.transform="translateY(-1px)"; e.currentTarget.style.boxShadow=`0 8px 28px ${ACCENT}40`; }}}
             onMouseLeave={(e) => { e.currentTarget.style.transform="translateY(0)"; e.currentTarget.style.boxShadow=`0 4px 20px ${ACCENT}30`; }}
           >
             <Send size={14}/>

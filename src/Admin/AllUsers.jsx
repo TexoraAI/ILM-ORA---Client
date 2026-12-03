@@ -841,8 +841,13 @@ const AllUsers = () => {
                         }}
                       >
                         {filteredUsers.map((u, index) => {
-                          const role =
-                            ROLE_CFG[u.roles] ?? ROLE_CFG.ROLE_STUDENT;
+                          // unknown role (e.g. ROLE_STAFF): neutral label, no crash
+                          const role = ROLE_CFG[u.roles] ?? {
+                            ...ROLE_CFG.ROLE_STUDENT,
+                            label:
+                              String(u.roles || "User").replace("ROLE_", "") ||
+                              "User",
+                          };
                           const [c1, c2] = gradColor(u.displayName);
                           return (
                             <Draggable

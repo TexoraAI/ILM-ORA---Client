@@ -40,6 +40,7 @@ import {
   Users,
   Video,
   Headphones,
+  Trash2,
 } from "lucide-react";
 import React from "react";
 import { Phone } from "lucide-react";
@@ -111,6 +112,11 @@ const studentMenus = [
         name: "Assessments",
         path: "/student/assessments",
         icon: ClipboardCheck,
+      },
+      {
+        name: "Practice Quiz",
+        path: "/student/practice",
+        icon: Brain,
       },
       {
         name: "Quiz History",
@@ -222,10 +228,16 @@ const trainerMenus = [
         path: "/trainer/course-management",
         icon: BookOpen,
       },
+      { name: "Trash", path: "/trainer/trash", icon: Trash2 },
       {
         name: "Assessments",
         path: "/trainer/assessments",
         icon: ClipboardCheck,
+      },
+      {
+        name: "Quiz Templates",
+        path: "/trainer/templates",
+        icon: FileText,
       },
       { name: "Attendance", path: "/trainer/attendance", icon: CalendarDays },
       {
@@ -291,7 +303,10 @@ const adminMenus = [
   {
     name: "Course Management",
     icon: BookOpen,
-    children: [{ name: "All Courses", path: "/admin/courses", icon: BookOpen }],
+    children: [
+      { name: "All Courses", path: "/admin/courses", icon: BookOpen },
+      { name: "Trash", path: "/admin/trash", icon: Trash2 },
+    ],
   },
   {
     name: "Video Management",

@@ -1,0 +1,283 @@
+/* Create batch form body (no modal shell). Theme: the admin portal marks dark mode on <html>
+   (class "dark" or data-theme="dark"); colors are variables on .root so the form stays readable in
+   both modes. Controls are at least 44px high, text is 16px so phones do not zoom on focus. */
+
+.root {
+  --cb-card: #ffffff;
+  --cb-soft: #f8fafc;
+  --cb-border: #cbd5e1;
+  --cb-text: #0f172a;
+  --cb-sub: #475569;
+  --cb-muted: #64748b;
+  --cb-input: #ffffff;
+  --cb-readonly: #f1f5f9;
+  --cb-accent: #7c3aed;
+  --cb-accent-hover: #6d28d9;
+  --cb-on-accent: #ffffff;
+  --cb-focus: rgba(124, 58, 237, 0.45);
+  --cb-danger: #b91c1c;
+  --cb-danger-bg: #fef2f2;
+  --cb-danger-border: #fecaca;
+  --cb-ok: #15803d;
+  --cb-ok-bg: #f0fdf4;
+  --cb-ok-border: #bbf7d0;
+  --cb-warn: #b45309;
+  --cb-warn-bg: #fffbeb;
+  --cb-warn-border: #fde68a;
+  color: var(--cb-text);
+  font-family: inherit;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+:global(html.dark) .root,
+:global(html[data-theme="dark"]) .root {
+  --cb-card: rgba(255, 255, 255, 0.04);
+  --cb-soft: rgba(255, 255, 255, 0.06);
+  --cb-border: rgba(255, 255, 255, 0.22);
+  --cb-text: #f1f5f9;
+  --cb-sub: #cbd5e1;
+  --cb-muted: #94a3b8;
+  --cb-input: #11111a;
+  --cb-readonly: rgba(255, 255, 255, 0.07);
+  --cb-accent: #8b5cf6;
+  --cb-accent-hover: #7c3aed;
+  --cb-focus: rgba(167, 139, 250, 0.55);
+  --cb-danger: #fca5a5;
+  --cb-danger-bg: rgba(220, 38, 38, 0.14);
+  --cb-danger-border: rgba(248, 113, 113, 0.4);
+  --cb-ok: #86efac;
+  --cb-ok-bg: rgba(34, 197, 94, 0.12);
+  --cb-ok-border: rgba(74, 222, 128, 0.35);
+  --cb-warn: #fcd34d;
+  --cb-warn-bg: rgba(245, 158, 11, 0.14);
+  --cb-warn-border: rgba(251, 191, 36, 0.4);
+}
+
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Two or more fields side by side only when the container is wide enough. */
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cb-text);
+}
+
+.req {
+  color: var(--cb-danger);
+  margin-left: 2px;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--cb-muted);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--cb-text);
+  background: var(--cb-input);
+  border: 1px solid var(--cb-border);
+  border-radius: 10px;
+  color-scheme: light;
+}
+
+:global(html.dark) .input,
+:global(html[data-theme="dark"]) .input {
+  color-scheme: dark;
+}
+
+.input::placeholder {
+  color: var(--cb-muted);
+}
+
+.input:focus-visible,
+.btnPrimary:focus-visible,
+.btnGhost:focus-visible,
+.btnLink:focus-visible {
+  outline: 2px solid var(--cb-focus);
+  outline-offset: 2px;
+}
+
+.input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.inputError {
+  border-color: var(--cb-danger);
+}
+
+.readOnly {
+  background: var(--cb-readonly);
+  color: var(--cb-sub);
+  cursor: default;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--cb-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--cb-danger);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cb-warn);
+  background: var(--cb-warn-bg);
+  border: 1px solid var(--cb-warn-border);
+  border-radius: 10px;
+}
+
+.banner {
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cb-danger);
+  background: var(--cb-danger-bg);
+  border: 1px solid var(--cb-danger-border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.btnPrimary,
+.btnGhost,
+.btnLink {
+  min-height: 44px;
+  padding: 9px 18px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btnPrimary {
+  color: var(--cb-on-accent);
+  background: var(--cb-accent);
+  border: 1px solid var(--cb-accent);
+}
+
+.btnPrimary:hover:not(:disabled) {
+  background: var(--cb-accent-hover);
+  border-color: var(--cb-accent-hover);
+}
+
+.btnGhost {
+  color: var(--cb-text);
+  background: transparent;
+  border: 1px solid var(--cb-border);
+}
+
+.btnGhost:hover:not(:disabled) {
+  background: var(--cb-soft);
+}
+
+.btnLink {
+  padding: 6px 12px;
+  color: var(--cb-accent);
+  background: transparent;
+  border: 1px solid var(--cb-border);
+}
+
+.btnPrimary:disabled,
+.btnGhost:disabled,
+.btnLink:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  color: var(--cb-ok);
+  background: var(--cb-ok-bg);
+  border: 1px solid var(--cb-ok-border);
+  border-radius: 12px;
+}
+
+.success:focus {
+  outline: none;
+}
+
+.successTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.successActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 759px) {
+  .actions,
+  .successActions {
+    flex-direction: column-reverse;
+  }
+
+  .actions > button,
+  .successActions > button {
+    width: 100%;
+  }
+
+  .successActions {
+    flex-direction: column;
+  }
+}

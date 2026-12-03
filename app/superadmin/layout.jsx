@@ -36,7 +36,7 @@ export default function SuperAdminRootLayout({ children }) {
   return (
     <ProtectedRoute>
       <AuthProvider>
-        <RoleGuard allowedRoles={["SUPER_ADMIN"]}>
+        <RoleGuard strict allowedRoles={["SUPER_ADMIN"]}>
           <SaasProvider>
             <UserManagementProvider>
               <PermissionProvider>

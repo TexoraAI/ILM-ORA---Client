@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import authService from "../../services/authService";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
+import { getSpecialErrorMessage } from "@/utils/signupErrors";
 import { consumeProductRoute } from "@/utils/productContext";
+import { restoreIntentFromOAuthState } from "@/services/landingIntent";
 export default function GithubCallback() {
   const router = useRouter();
   const ran = useRef(false);
@@ -19,6 +21,8 @@ export default function GithubCallback() {
 
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
+    // Pending landing program (Start/Choose click) comes back in `state`.
+    restoreIntentFromOAuthState(params.get("state"));
 
     if (!code) {
       alert("GitHub login failed — no code received.");
@@ -85,6 +89,7 @@ export default function GithubCallback() {
         router.replace("/onboarding");
       } catch (err) {
         const message =
+          getSpecialErrorMessage(err) ||
           err?.response?.data?.message ||
           err?.message ||
           "GitHub login failed. Please try again.";

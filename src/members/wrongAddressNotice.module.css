@@ -1,0 +1,23 @@
+/* Neutral amber box: semi-transparent background and inherited text colour, so it reads in light and dark mode. */
+.box {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1.5px solid rgba(245, 158, 11, 0.55);
+  color: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.text { margin: 0; color: inherit; }
+.link {
+  display: inline-block;
+  margin-top: 8px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+}
+.link:hover { text-decoration: none; }

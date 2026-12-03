@@ -1,7 +1,6 @@
 
 "use client";
 
-// for github //
 import {
   Bell,
   X,
@@ -29,6 +28,7 @@ import { useLocation, useNavigate } from "@/lib/routerCompat";
 import LiveMeetingRouteSync from "@/components/live/LiveMeetingRouteSync";
 import FloatingMeetingWidget from "@/components/live/FloatingMeetingWidget";
 import ChatWidgetButton from "../Student/ChatWidgetButton";
+import StudentOnboardingGate from "../components/student/StudentOnboardingGate";
 import { useAvatarContext } from "@/context/AvatarContext";
 import {
   onForegroundMessage,
@@ -793,7 +793,8 @@ const userEmail = localStorage.getItem("email");
       {userRole !== "BUSINESS" && <BottomNav role={userRole} isDark={isDark} />}
       <FloatingMeetingWidget />
       <LiveMeetingRouteSync />
-      {userRole === "STUDENT" && <ChatWidgetButton />}   {/* ← add ye line */}
+      {userRole === "STUDENT" && <StudentOnboardingGate />}
+      {userRole === "STUDENT" && <ChatWidgetButton />}
       <NotificationBanner />
 
       <ToastStack

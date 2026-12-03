@@ -12,6 +12,7 @@ import {
 } from "../services/assessmentService";
 import { getStudentClassroom } from "../services/batchService";
 import UpgradeModal from "../components/plan/UpgradeModal";
+import CourseOnlyStudyPlans from "./CourseOnlyStudyPlans";
 import { parsePlanError } from "../services/planErrorHandler";
 import {
   BookOpen,
@@ -1023,18 +1024,7 @@ export default function StudentStudyPlanPage() {
       </div>
     );
 
-  if (batchError)
-    return (
-      <div className={rootClass}>
-        <div className="sp-error-screen">
-          <div className="sp-error-icon-wrap"><AlertTriangle size={22} /></div>
-          <div style={{ textAlign: "center" }}>
-            <p className="sp-error-title">Batch could not be loaded</p>
-            <p className="sp-error-sub">Ask your trainer to check your batch enrolment.</p>
-          </div>
-        </div>
-      </div>
-    );
+  if (batchError) return <CourseOnlyStudyPlans t={themeT} isDark={isDark} />;
 
   const FlashBar = () =>
     flashMsg ? <div className={`sp-flash ${flashType === "ok" ? "sp-flash-ok" : "sp-flash-err"}`}>{flashMsg}</div> : null;

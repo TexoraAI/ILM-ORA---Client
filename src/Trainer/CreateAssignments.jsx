@@ -1252,6 +1252,7 @@
 // src/trainer/CreateAssignments.jsx
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle, ChevronRight, FileText, Upload, X,
   Bold, Italic, Underline, Strikethrough, Pin,
@@ -1420,8 +1421,17 @@ const PANEL_ICONS = { basic: AlignLeft, details: Settings2, attachments: Papercl
 const PANELS = ["basic", "details", "attachments"];
 
 /* ═══ MAIN ═══ */
-const CreateAssignments = () => {
+// Optional props (used when opened from a module): link the new assignment to a course module.
+// Link context passed by the module screen (?courseId=&contentItemId=&returnTo=). returnTo must stay inside /trainer/.
+const safeReturnTo = (v) => (typeof v === "string" && v.startsWith("/trainer/") && !v.includes("\\") ? v : null);
+
+const CreateAssignments = ({ linkCourseId: linkCourseIdProp, linkContentItemId: linkContentItemIdProp, onCreated } = {}) => {
   const navigate = useNavigate();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const linkCourseId = linkCourseIdProp ?? searchParams?.get("courseId") ?? null;
+  const linkContentItemId = linkContentItemIdProp ?? searchParams?.get("contentItemId") ?? null;
+  const returnTo = safeReturnTo(searchParams?.get("returnTo"));
   const [dark, setDark] = useState(isDarkFn);
   const t = dark ? T.dark : T.light;
 
@@ -1472,6 +1482,9 @@ const CreateAssignments = () => {
         title: formData.title, description: formData.description,
         batchId: Number(formData.batch), deadline: formData.deadline,
         maxMarks: Number(formData.maxMarks), duration: formData.duration,
+        ...(linkCourseId && linkContentItemId
+          ? { courseId: Number(linkCourseId), contentItemId: Number(linkContentItemId) }
+          : {}),
       });
       const assignmentId = response.data.id;
       if (formData.attachments.length > 0) {
@@ -1481,6 +1494,8 @@ const CreateAssignments = () => {
       setShowSuccess(true);
       setFormData({ title: "", description: "", batch: "", deadline: "", maxMarks: "", duration: "", attachments: [] });
       fetchUsage();
+      if (onCreated) onCreated();
+      if (returnTo) router.push(returnTo);
     } catch (error) {
       console.error("Assignment creation error:", error);
       const planError = parsePlanError(error);
@@ -1531,6 +1546,11 @@ const CreateAssignments = () => {
         @keyframes ca-spin { to { transform: rotate(360deg); } }
         @media (max-width:600px){ .ca-details-grid { grid-template-columns: 1fr !important; } .ca-summary-grid { grid-template-columns: 1fr !important; } }
       `}</style>
+      {linkCourseId && linkContentItemId && (
+        <div style={{ marginBottom: 12, padding: "8px 14px", borderRadius: RADIUS.chip, border: `1px solid ${t.border}`, background: t.actBg || t.cardBg, color: t.text, fontSize: 12, fontFamily: FONT_FAMILY }}>
+          Creating for course {linkCourseId}, module {linkContentItemId}
+        </div>
+      )}
 
       
 

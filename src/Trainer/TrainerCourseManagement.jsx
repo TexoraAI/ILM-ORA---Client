@@ -1020,8 +1020,10 @@ import {
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import { getTrainerBatches } from "@/services/batchService";
+import { courseService } from "@/services/courseService";
 import UpgradeModal from "../components/plan/UpgradeModal";
 import { parsePlanError } from "../services/planErrorHandler";
+import { trashService, getCourseInUse, courseInUseMessage, isSuperAdminRole } from "@/services/trashService";
 import UsageBadge from "../components/plan/UsageBadge";
 
 // ─── Global Design System — single source of truth for colors, type,
@@ -1221,10 +1223,28 @@ const TrainerCourseManagement = () => {
     try {
       const r = await axios.get(`${API}/courses/trainer/all`, { headers: authHeader() });
       setCourses(r.data);
+      loadEnrollmentCounts(r.data);
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // P4T: real enrollment numbers for the loaded courses (one request per 200 ids, normally exactly one).
+  // Errors are ignored on purpose: enrolledCount then simply stays 0.
+  const loadEnrollmentCounts = async (list) => {
+    if (!Array.isArray(list) || list.length === 0) return;
+    try {
+      const ids = [...new Set(list.map((c) => c.id).filter((id) => id != null))];
+      if (ids.length === 0) return;
+      const chunks = [];
+      for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+      const parts = await Promise.all(chunks.map((ch) => courseService.getEnrollmentCounts(ch)));
+      const counts = Object.assign({}, ...parts.map((p) => p?.data || {}));
+      setCourses((prev) => prev.map((c) => ({ ...c, enrolledCount: Number(counts[c.id]) || 0 })));
+    } catch (e) {
+      // keep 0 silently
     }
   };
 
@@ -1266,18 +1286,28 @@ const TrainerCourseManagement = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this course?")) return;
+  const handleDelete = async (id, force = false) => {
+    if (!force && !window.confirm("Move to trash? You can restore it for 14 days.")) return;
     try {
-      await axios.delete(`${API}/courses/${id}`, { headers: authHeader() });
+      await trashService.moveCourseToTrash(id, { force });
       setCourses((p) => p.filter((c) => c.id !== id));
       if (editingCourse?.id === id) {
         setEditingCourse(null);
         setRightOpen(false);
       }
       if (previewCourseId === id) setPreviewCourseId(null);
-      showNotif("Course deleted.");
-    } catch {
+      showNotif("Moved to trash");
+    } catch (err) {
+      const inUse = getCourseInUse(err);
+      if (inUse) {
+        const msg = courseInUseMessage(inUse);
+        if (isSuperAdminRole()) {
+          if (window.confirm(`${msg}\n\nMove to trash anyway?`)) handleDelete(id, true);
+        } else {
+          alert(msg);
+        }
+        return;
+      }
       alert("Delete failed");
     }
   };

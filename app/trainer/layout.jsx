@@ -8,12 +8,15 @@ export const dynamic = "force-dynamic"; // guards read localStorage — see Prot
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RoleGuard from "@/components/RoleGuard";
 import TrainerPanel from "@/Trainer/TrainerPanel";
+import TrainerApplicationGate from "@/trainer-application/TrainerApplicationGate";
 
 export default function TrainerLayout({ children }) {
   return (
     <ProtectedRoute>
       <RoleGuard allowedRoles={["TRAINER", "ADMIN"]}>
-        <TrainerPanel>{children}</TrainerPanel>
+        <TrainerApplicationGate>
+          <TrainerPanel>{children}</TrainerPanel>
+        </TrainerApplicationGate>
       </RoleGuard>
     </ProtectedRoute>
   );

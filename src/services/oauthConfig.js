@@ -1,3 +1,5 @@
+import { getOAuthIntentToken } from "./landingIntent";
+
 // New file — no existing file touched.
 // Client IDs are public info (safe in frontend), same as GOOGLE_CLIENT_ID
 // already hardcoded in Login.jsx / LMSHomepage.jsx.
@@ -19,6 +21,10 @@ export function getGithubAuthUrl() {
     redirect_uri: getGithubRedirectUri(),
     scope: "read:user user:email",
   });
+  // A pending landing program travels through the GitHub round trip in `state`
+  // (redirect_uri must stay exactly as registered, so it cannot carry a query).
+  const intentToken = getOAuthIntentToken();
+  if (intentToken) params.set("state", intentToken);
   return `https://github.com/login/oauth/authorize?${params.toString()}`;
 }
 
@@ -28,7 +34,9 @@ export function getLinkedinAuthUrl() {
     client_id: LINKEDIN_CLIENT_ID,
     redirect_uri: getLinkedinRedirectUri(),
     scope: "openid profile email",
-    state: crypto.randomUUID(), // CSRF protection
+    // CSRF protection. A pending landing program is appended after a "." so the
+    // callback's existing `state === saved state` check still works unchanged.
+    state: [crypto.randomUUID(), getOAuthIntentToken()].filter(Boolean).join("."),
   });
   sessionStorage.setItem("linkedin_oauth_state", params.get("state"));
   return `https://www.linkedin.com/oauth/v2/authorization?${params.toString()}`;

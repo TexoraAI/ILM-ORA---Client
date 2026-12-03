@@ -2,6 +2,7 @@
 export function getRoleHomeRoute(role) {
   const r = (role || "").toString().trim().toUpperCase();
   if (r === "SUPER_ADMIN") return "/superadmin";
+  if (r === "STAFF") return "/staff";
   if (r === "BUSINESS") return "/business";
   if (["ADMIN", "TENANT_ADMIN", "MANAGER", "PARTNERSHIP"].includes(r))
     return "/admin";

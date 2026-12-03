@@ -458,6 +458,7 @@ import authService from "../../../services/authService";
 import SignupModal from "../SignupModal";
 import ForgotPasswordModal from "../ForgotPasswordModal";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
+import { getSpecialErrorMessage } from "@/utils/signupErrors";
 
 const GOOGLE_CLIENT_ID =
   "572421778240-akk3kkb4f60ukuv9pcfrpg2ielm09thk.apps.googleusercontent.com";
@@ -534,7 +535,7 @@ export default function AuthModals({ showLogin, onCloseLogin, onOpenLogin }) {
         alert("Login failed! Check your credentials.");
       }
     } catch (err) {
-      alert("Login error: " + err.message);
+      alert(getSpecialErrorMessage(err) || "Login error: " + err.message);
     } finally {
       setModalLoading(false);
     }
@@ -594,7 +595,7 @@ export default function AuthModals({ showLogin, onCloseLogin, onOpenLogin }) {
         },
       });
     } catch (err) {
-      alert("Google sign-in error: " + err.message);
+      alert(getSpecialErrorMessage(err) || "Google sign-in error: " + err.message);
     }
   };
 

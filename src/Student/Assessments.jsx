@@ -986,8 +986,22 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
+import PracticePromoCard from "./practice/PracticePromoCard";
 import assessmentService from "../services/assessmentService";
 import { progressService } from "../services/progressService";
+// P4Z2: by-id entry (quizId in the URL) + access handling; P4Z building blocks used as delivered
+import AttemptQuiz from "./AttemptQuiz";
+import CourseItemAccessState from "../components/student/CourseItemAccessState";
+import { parseAccessError } from "../services/accessError";
+import { readItemContext, myCoursesHref } from "../services/courseItemRoutes";
+
+// Visible keyboard focus for the list controls (scoped; no global CSS touched)
+if (typeof document !== "undefined" && !document.getElementById("qa-focus-style")) {
+  const tag = document.createElement("style");
+  tag.id = "qa-focus-style";
+  tag.textContent = ".qa-focus:focus-visible { outline: 2px solid #fb923c; outline-offset: 2px; }";
+  document.head.appendChild(tag);
+}
 
 // ── Golden Reference design system — same tokens, StatCard, and
 // PageContainer shell as the Dashboard. Typography (font family, weight,
@@ -1047,7 +1061,9 @@ const QuizRow = ({ item, index, t, navigate, isSubmitted, isLocked, prevDifficul
       onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
     >
       {/* Header */}
-      <div onClick={() => !isLocked && setOpen(p => !p)}
+      <div role="button" tabIndex={isLocked ? -1 : 0} aria-expanded={!isLocked && open} aria-disabled={isLocked} className="qa-focus"
+        onKeyDown={(e) => { if (!isLocked && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setOpen(p => !p); } }}
+        onClick={() => !isLocked && setOpen(p => !p)}
         style={{ display:"flex", alignItems:"center", gap:14, padding:"16px 20px", cursor: isLocked?"not-allowed":"pointer", background: open?`${accentColor}08`:hov?t.cardBgHov:t.cardBg, transition:"background 0.2s", userSelect:"none" }}>
         <div style={{ width:34, height:34, borderRadius:10, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", background: open?`${accentColor}20`:t.iconBg, border:`1px solid ${open?accentColor+"40":t.iconBorder}`, fontFamily:FONT_FAMILY, fontWeight:FONT_WEIGHT.bold, fontSize:12, color: open?accentColor:t.textMuted, transition:"all 0.2s" }}>
           {isLocked ? "🔒" : String(index+1).padStart(2,"0")}
@@ -1082,7 +1098,7 @@ const QuizRow = ({ item, index, t, navigate, isSubmitted, isLocked, prevDifficul
 
       {/* Body */}
       {!isLocked && (
-        <div style={{ maxHeight: open?400:0, overflow:"hidden", transition:"max-height 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
+        <div aria-hidden={!open} style={{ maxHeight: open?400:0, overflow:"hidden", transition:"max-height 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
           <div style={{ borderTop:`1px solid ${accentColor}20`, padding:"20px", background: open?`${accentColor}04`:"transparent" }}>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:18 }}>
               {[
@@ -1105,6 +1121,9 @@ const QuizRow = ({ item, index, t, navigate, isSubmitted, isLocked, prevDifficul
               ))}
             </div>
             <button
+              type="button"
+              className="qa-focus"
+              tabIndex={open ? 0 : -1}
               onClick={(e) => { e.stopPropagation(); navigate(`/onboarding?section=${encodeURIComponent(`/student/quiz/${item.id}`)}`); }}
               style={{ width:"100%", padding:"12px", borderRadius:12, background:`linear-gradient(135deg,${accentColor},${gradientEnd})`, border:"none", cursor:"pointer", color:"#fff", fontSize:12, fontWeight:FONT_WEIGHT.bold, fontFamily:FONT_FAMILY, letterSpacing:"0.05em", display:"flex", alignItems:"center", justifyContent:"center", gap:8, boxShadow:`0 4px 20px ${accentColor}30`, transition:"transform 0.15s,box-shadow 0.15s" }}
               onMouseEnter={(e) => { e.currentTarget.style.transform="translateY(-1px)"; e.currentTarget.style.boxShadow=`0 8px 28px ${accentColor}40`; }}
@@ -1133,8 +1152,9 @@ const QuizRow = ({ item, index, t, navigate, isSubmitted, isLocked, prevDifficul
 /* ════════════════════════════════════════════
    MAIN ASSESSMENTS PAGE
 ════════════════════════════════════════════ */
-const Assessments = () => {
+const AssessmentsList = () => {
   const [assessments,      setAssessments]      = useState([]);
+  const [access,           setAccess]           = useState(null); // { code } when GET /quizzes/student itself is denied
   const [completedQuizIds, setCompletedQuizIds] = useState([]);
   const [quizPercentage,   setQuizPercentage]   = useState(0);
   const [selectedDiff,     setSelectedDiff]     = useState("All");
@@ -1173,12 +1193,17 @@ const Assessments = () => {
             } catch { setCompletedQuizIds([]); setQuizPercentage(0); }
           }
         }
-      } catch (err) { console.error("Failed to load quizzes", err); }
+      } catch (err) {
+        const denied = parseAccessError(err);
+        if (denied) setAccess({ code: denied.code });
+        else console.error("Failed to load quizzes", err?.response?.status ?? "network error"); // status only: never log the error object
+      }
     };
     loadQuizzes();
   }, []);
 
-  const submittedCount = completedQuizIds.length;
+  // Count only quizzes the list still returns (items the student may not open are omitted silently).
+  const submittedCount = assessments.filter((q) => completedQuizIds.includes(q.id)).length;
   const pendingCount   = assessments.length - submittedCount;
 
   /* sort */
@@ -1218,6 +1243,14 @@ const Assessments = () => {
     { label: "Submitted", numericValue: submittedCount, change: `${quizPercentage.toFixed(0)}% complete`, trend: "up", icon: CheckCircle2, colorKey: "green" },
     { label: "Due This Week", numericValue: 0, change: "no due dates set", trend: "up", icon: Calendar, colorKey: "purple" },
   ];
+
+  if (access) {
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <CourseItemAccessState code={access.code} returnTo={myCoursesHref()} backLabel="Back to my courses" dark={isDark} />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
@@ -1274,6 +1307,8 @@ const Assessments = () => {
       </div>
 
       {/* ═══ STAT CARDS — shared <StatCard/>, same stat-grid layout ═══ */}
+      <PracticePromoCard t={t} />
+
       <div className="stat-grid" style={{ marginBottom:20 }}>
         {stats.map((s, i) => <StatCard key={i} stat={s} index={i} loading={false} />)}
       </div>
@@ -1312,11 +1347,14 @@ const Assessments = () => {
             return (
               <button
                 key={tab}
+                type="button"
+                className="qa-focus"
+                aria-pressed={active}
                 onClick={() => setSelectedDiff(tab)}
                 style={{
                   display:"flex", alignItems:"center", gap:7,
                   padding:"7px 16px", borderRadius:999,
-                  cursor:"pointer", outline:"none", flexShrink:0,
+                  cursor:"pointer", flexShrink:0,
                   border:`1px solid ${active ? cfg.border : t.border}`,
                   background: active ? cfg.bg : t.pillBg,
                   fontFamily:FONT_FAMILY, fontSize:11,
@@ -1386,6 +1424,17 @@ const Assessments = () => {
       </div>
     </PageContainer>
   );
+};
+
+// P4Z2 entry: /onboarding?section=/student/assessments&quizId=<id>&courseId=<id>&returnTo=...
+// opens that quiz directly (nothing else is fetched, so nothing is preloaded for a student without
+// access); with no quizId the normal list shows. The context is read once after mount (SSR-safe).
+const Assessments = () => {
+  const [ctx, setCtx] = useState(undefined);
+  useEffect(() => { setCtx(readItemContext()); }, []);
+  if (ctx === undefined) return null;
+  if (ctx.quizId) return <AttemptQuiz key={ctx.quizId} quizId={ctx.quizId} />;
+  return <AssessmentsList />;
 };
 
 export default Assessments;

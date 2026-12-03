@@ -2,6 +2,9 @@
 
 import authService from "./services/authService";
 
+// Last failed email/password login (status + server message), for the Login page.
+let lastLoginError = { status: null, message: null };
+
 const auth = {
   async signup({ name, email, password, role = "STUDENT" }) {
     await authService.register({
@@ -14,10 +17,20 @@ const auth = {
   },
 
   async login({ email, password }) {
+    lastLoginError = { status: null, message: null };
     try {
       const res = await authService.login({ email, password }); // ✅ pass object
 
-      const { token, email: userEmail, role, name, organizationId } = res;
+      const {
+        token,
+        email: userEmail,
+        role,
+        name,
+        organizationId,
+        roleCodes,
+        permissions,
+        tenantUrl,
+      } = res;
 
       localStorage.setItem("lms_token", token);
       // ✅ ADD THIS
@@ -35,10 +48,41 @@ const auth = {
           organizationId: organizationId || null, // ← add this
         }),
       );
+
+      // STAFF only: roleCodes/permissions are a HINT for the UI. The server
+      // re-reads them on every request; the staff layout refreshes them
+      // from /auth/staff/me.
+      if (String(role).toUpperCase() === "STAFF") {
+        localStorage.setItem(
+          "lms_staff",
+          JSON.stringify({
+            roleCodes: Array.isArray(roleCodes) ? roleCodes : [],
+            permissions: Array.isArray(permissions) ? permissions : [],
+          }),
+        );
+      } else {
+        localStorage.removeItem("lms_staff");
+      }
+
+      // Organization members may get the address of their own tenant.
+      if (typeof tenantUrl === "string" && tenantUrl.trim()) {
+        localStorage.setItem("tenantUrl", tenantUrl.trim());
+      } else {
+        localStorage.removeItem("tenantUrl");
+      }
       return true;
     } catch (err) {
+      const data = err?.response?.data;
+      lastLoginError = {
+        status: err?.response?.status ?? null,
+        message: typeof data?.message === "string" ? data.message : null,
+      };
       return false;
     }
+  },
+
+  getLastLoginError() {
+    return { ...lastLoginError };
   },
 
   async googleLogin({ idToken, role, onboardingAnswers }) {
@@ -71,6 +115,8 @@ const auth = {
     localStorage.removeItem("lms_user");
     localStorage.removeItem("organizationId");
     localStorage.removeItem("role");
+    localStorage.removeItem("lms_staff");
+    localStorage.removeItem("tenantUrl");
   },
 
   isAuthenticated() {

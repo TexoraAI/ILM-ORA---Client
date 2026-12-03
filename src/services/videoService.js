@@ -248,15 +248,42 @@ const videoService = {
   //  COURSE MODULE VIDEOS (unchanged)
   // ─────────────────────────────────────────────────────────────────
 
-  uploadCourseVideo(file, courseId, moduleId, batchId) {
+  // extra (all optional): { title, description, durationSeconds, thumbnail }
+  // moduleId is optional now: it is only sent when it has a value.
+  uploadCourseVideo(file, courseId, moduleId, batchId, extra = {}) {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("courseId", courseId);
-    formData.append("moduleId", moduleId);
+    if (moduleId !== null && moduleId !== undefined)
+      formData.append("moduleId", moduleId);
     formData.append("batchId", batchId);
+    if (extra.title) formData.append("title", extra.title);
+    if (extra.description) formData.append("description", extra.description);
+    if (extra.durationSeconds !== null && extra.durationSeconds !== undefined)
+      formData.append("durationSeconds", extra.durationSeconds);
+    if (extra.thumbnail) formData.append("thumbnail", extra.thumbnail);
     return axios.post(`${API_GATEWAY}/course-videos/upload`, formData, {
       headers: { ...getAuthHeaders(), "Content-Type": "multipart/form-data" },
     });
+  },
+
+  // PUT /api/course-videos/{videoId}/link — never throws; resolves to
+  // { ok, status, message } so the screen can show the outcome.
+  async linkVideo(videoId, { contentItemId, courseId }) {
+    try {
+      const res = await axios.put(
+        `${API_GATEWAY}/course-videos/${videoId}/link`,
+        { contentItemId, courseId },
+        { headers: getAuthHeaders() },
+      );
+      return { ok: true, status: res.status, data: res.data };
+    } catch (err) {
+      return {
+        ok: false,
+        status: err?.response?.status ?? null,
+        message: err?.response?.data?.message || "Link failed",
+      };
+    }
   },
 
   getCourseVideos(courseId) {
@@ -295,6 +322,15 @@ const videoService = {
       headers: getAuthHeaders(),
     });
   },
+
+  // TODO (P4C C-3): deleteAdminCourse(courseId) is called by Admin/Admincourseuploadform.jsx
+  // (handleDelete) but is NOT defined in this service, so the call throws
+  // "videoService.deleteAdminCourse is not a function" and the screen shows
+  // "Failed to delete course.". The same is true for getAllAdminCourses and
+  // uploadAdminCourse. The backend route for deleting an admin/featured course is
+  // not provable from this file (deleteCourseVideo above targets /course-videos/{id}
+  // = a single video, not a course). Do NOT guess: add it once the backend
+  // controller route (method + path + id type) is confirmed.
   getCourseVideoTranscript(id) {
     return axios.get(`${API_GATEWAY}/course-videos/${id}/transcript`, {
       headers: getAuthHeaders(),

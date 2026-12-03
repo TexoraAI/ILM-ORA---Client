@@ -5610,6 +5610,8 @@ function mapRoleLabel(backendRole) {
     case "ADMIN":
     case "SUPER_ADMIN":
       return "Admin";
+    case "STAFF":
+      return "Staff";
     default:
       return "Student";
   }
@@ -7988,7 +7990,11 @@ export default function OnboardingManagement() {
   };
 
   const handleAdd = async (form) => {
-    const roleMap = { student: "STUDENT", trainer: "TRAINER", admin: "ADMIN" };
+    const roleMap = { student: "STUDENT", trainer: "TRAINER" };
+    if (form.roleKey === "admin") {
+      alert("Organization admins are created from Organizations > New organization, so they get the set-password email. Nothing was created.");
+      return;
+    }
     try {
       await authService.register({
         name: form.name,

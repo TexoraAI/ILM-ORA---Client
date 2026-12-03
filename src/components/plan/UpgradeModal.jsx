@@ -17,11 +17,28 @@ import {
   Crown,
   Gem,
 } from "lucide-react";
-import planEntitlementService from "../../services/planEntitlementService";
+import planEntitlementService, {
+  classifyPaymentError,
+} from "../../services/planEntitlementService";
 import {
   getComparisonMatrix,
+  getFeatureCategories,
+  formatFeatureValue,
+  PLAN_TIERS,
   PLAN_TIER_LABELS,
 } from "../../services/planFeatures";
+// UI-8C: plan numbers from the catalog (old planFeatures.js values stay as fallback)
+import useEntitlements from "../../services/entitlements/useEntitlements";
+import {
+  buildCatalogMatrix,
+  findCatalogDifferences,
+  getOrgIncludedLine,
+  getExpiredLine,
+} from "../../services/entitlements/catalogFeatures";
+
+const PLAN_FEATURES_API = { getFeatureCategories, PLAN_TIERS, formatFeatureValue };
+// UI-8C: dev-only [plan-check] lines already printed (so each prints once)
+const PLAN_CHECK_LOGGED = new Set();
 
 // UpgradeModal.jsx
 //
@@ -215,8 +232,28 @@ function FeatureCategoryCard({
   );
 }
 
-function FeatureComparison({ planType, currentPlan, selectedPlan, role }) {
-  const matrix = getComparisonMatrix(planType, currentPlan, selectedPlan, role);
+function FeatureComparison({
+  planType,
+  currentPlan,
+  selectedPlan,
+  role,
+  catalog = null,
+}) {
+  // UI-8C: catalog first (null when unavailable), old function exactly as before otherwise
+  const matrix =
+    (catalog &&
+      buildCatalogMatrix({
+        planType,
+        currentPlan,
+        targetPlan: selectedPlan,
+        role,
+        plansData: catalog.plansData,
+        entData: catalog.entData,
+        planFeatures: PLAN_FEATURES_API,
+      })) ||
+    getComparisonMatrix(planType, currentPlan, selectedPlan, role);
+  const orgLine = catalog && getOrgIncludedLine(catalog.entData, catalog.plansData);
+  const expiredLine = catalog && getExpiredLine(catalog.entData);
   const totalUpgraded = matrix.categories.reduce(
     (sum, cat) => sum + cat.items.filter((i) => i.improved).length,
     0,
@@ -236,6 +273,21 @@ function FeatureComparison({ planType, currentPlan, selectedPlan, role }) {
           </span>
         )}
       </div>
+      {orgLine && (
+        <p className="mb-2 text-xs text-gray-500 dark:text-slate-400">
+          {orgLine}
+        </p>
+      )}
+      {expiredLine && (
+        <p className="mb-2 text-xs text-amber-600 dark:text-amber-400">
+          {expiredLine}
+        </p>
+      )}
+      {catalog && planType === "org" && (
+        <p className="mb-2 text-xs text-gray-500 dark:text-slate-400">
+          Seat numbers are plan defaults.
+        </p>
+      )}
       <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
         {matrix.categories.map((cat, idx) => (
           <FeatureCategoryCard
@@ -267,8 +319,27 @@ const PLAN_ICONS = {
 // the short bullet list on each pricing card) — pulled straight from the
 // same data the full comparison table below uses, so the bullets are never
 // fabricated copy, just the first few real rows formatted as "Label: value".
-function planHighlights(planType, currentPlan, targetPlan, role, limit = 6) {
-  const matrix = getComparisonMatrix(planType, currentPlan, targetPlan, role);
+function planHighlights(
+  planType,
+  currentPlan,
+  targetPlan,
+  role,
+  limit = 6,
+  catalog = null,
+) {
+  // UI-8C: catalog first (null when unavailable), old function exactly as before otherwise
+  const matrix =
+    (catalog &&
+      buildCatalogMatrix({
+        planType,
+        currentPlan,
+        targetPlan,
+        role,
+        plansData: catalog.plansData,
+        entData: catalog.entData,
+        planFeatures: PLAN_FEATURES_API,
+      })) ||
+    getComparisonMatrix(planType, currentPlan, targetPlan, role);
   const bullets = [];
   for (const cat of matrix.categories) {
     for (const item of cat.items) {
@@ -380,6 +451,30 @@ export default function UpgradeModal({
   const [paying, setPaying] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
   const [error, setError] = useState(null);
+  // "price changed" notice and "pricing unavailable" (Retry) state, see handleUpgrade
+  const [priceNotice, setPriceNotice] = useState(null);
+  const [pricingDown, setPricingDown] = useState(false);
+
+  // UI-8C: catalog data. Used only when usable and plans exist, else old values.
+  const { usable, ent, plans } = useEntitlements({ withPlans: true });
+  const catalog =
+    usable && Array.isArray(plans) && plans.length > 0
+      ? { plansData: plans, entData: ent }
+      : null;
+
+  // UI-8C: development-only side-by-side check (one short line per difference)
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" || !usable || !plans) return;
+    findCatalogDifferences({
+      planType,
+      plansData: plans,
+      planFeatures: PLAN_FEATURES_API,
+    }).forEach((line) => {
+      if (PLAN_CHECK_LOGGED.has(line)) return;
+      PLAN_CHECK_LOGGED.add(line);
+      console.warn(line);
+    });
+  }, [usable, plans, planType]);
 
   const fetchPreview = useCallback(async () => {
     if (!selectedPlan) return;
@@ -419,12 +514,20 @@ export default function UpgradeModal({
     if (isOpen) fetchPreview();
   }, [isOpen, fetchPreview]);
 
+  // Choosing another plan or duration clears the price notices.
+  useEffect(() => {
+    setPriceNotice(null);
+    setPricingDown(false);
+  }, [selectedPlan, durationMonths]);
+
   if (!isOpen) return null;
 
   async function handleUpgrade() {
     if (!preview?.valid) return;
     setPaying(true);
     setError(null);
+    setPriceNotice(null);
+    setPricingDown(false);
     setStatusMessage("Preparing checkout...");
 
     try {
@@ -473,6 +576,24 @@ export default function UpgradeModal({
 
       rzp.open();
     } catch (err) {
+      const kind = classifyPaymentError(err);
+      if (kind === "PRICE_CHANGED") {
+        // Reload the price the modal shows; the user must confirm the new amount
+        // by clicking Upgrade Now again (no automatic retry).
+        setPaying(false);
+        setStatusMessage(null);
+        setPriceNotice(
+          "The price was updated. Please check the new amount and confirm again.",
+        );
+        await fetchPreview();
+        return;
+      }
+      if (kind === "PRICING_UNAVAILABLE") {
+        setPaying(false);
+        setStatusMessage(null);
+        setPricingDown(true);
+        return;
+      }
       setError(
         err?.response?.data?.message || "Couldn't start payment. Try again.",
       );
@@ -552,7 +673,7 @@ export default function UpgradeModal({
                 }
                 priceLoading={plan === selectedPlan && previewLoading}
                 durationMonths={durationMonths}
-                highlights={planHighlights(planType, currentPlan, plan, role)}
+                highlights={planHighlights(planType, currentPlan, plan, role, 6, catalog)}
                 onSelect={() => setSelectedPlan(plan)}
               />
             ))}
@@ -566,6 +687,7 @@ export default function UpgradeModal({
             currentPlan={currentPlan}
             selectedPlan={selectedPlan}
             role={role}
+            catalog={catalog}
           />
         )}
 
@@ -645,6 +767,26 @@ export default function UpgradeModal({
         </div>
 
         {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
+        {priceNotice && (
+          <p className="mb-3 text-sm text-amber-600 dark:text-amber-400">
+            {priceNotice}
+          </p>
+        )}
+        {pricingDown && (
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <p className="text-sm text-red-500">
+              Pricing is temporarily unavailable. Please try again in a moment.
+            </p>
+            <button
+              type="button"
+              onClick={handleUpgrade}
+              disabled={paying || previewLoading || !preview?.valid}
+              className="rounded-lg border border-violet-600 px-3 py-1.5 text-xs font-bold text-violet-600 dark:text-violet-400 transition-colors hover:bg-violet-50 dark:hover:bg-violet-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         {statusMessage && (
           <p className="mb-3 text-sm text-gray-500 dark:text-slate-400">
             {statusMessage}

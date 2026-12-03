@@ -15,6 +15,17 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "@/lib/routerCompat";
 import { progressService } from "../services/progressService";
 import videoService from "../services/videoService";
+import LockedModuleModal from "../components/student/LockedModuleModal";
+import CourseStudyPlanPanel from "./CourseStudyPlanPanel";
+import { getMyCoursePlans } from "../services/courseStudyPlanService";
+import { isJoinBatch403 } from "../services/studentOnboardingService";
+import { ACCESS_CODES, lockMessage } from "../services/accessError";
+import { getOpenModules, countCompletedModules, calcModulePercent } from "../utils/moduleProgress";
+import { getCourseAttachedItems } from "../services/itemLinkService";
+import { completionKey } from "../services/courseCompletionService";
+import { courseViewHref } from "../services/courseItemRoutes";
+import useCourseCompletions from "../hooks/useCourseCompletions";
+import ModuleAttachedItems, { attachedItemState } from "../components/student/ModuleAttachedItems";
 
 // ── Same Global Design System the Dashboard (Golden Reference) and
 // MyCourses use. Tokens, StatCard, and PageContainer are the single
@@ -55,7 +66,31 @@ const getProgressColor = (pct) => {
    segment sync, panel UI) ported in and restyled with t tokens.
    ════════════════════════════════════════════════════════════════ */
 export default function StudentCourseView() {
-  const { id } = useParams();
+  const routeParams = useParams();
+  const routeId = routeParams?.id;
+
+  // Inside the /onboarding shell there is no route param: the course id lives in
+  // ?section=/student/course/<id> (or in the pathname when the URL was rewritten).
+  // undefined = not resolved yet, null = resolved but absent.
+  const [shellId, setShellId] = useState(undefined);
+  useEffect(() => {
+    if (routeId) return;
+    let found = null;
+    try {
+      const re = /^\/student\/course\/([^/?#]+)\/?$/;
+      const section = new URLSearchParams(window.location.search).get("section");
+      const m = (section && re.exec(section)) || re.exec(window.location.pathname);
+      found = m ? m[1] : null;
+    } catch {
+      found = null;
+    }
+    setShellId(found);
+  }, [routeId]);
+
+  const rawId = routeId || shellId;
+  // Numeric ids only; anything else is treated as "not found".
+  const id = rawId != null && /^\d+$/.test(String(rawId)) ? String(rawId) : null;
+  const idMissing = !id && (!!routeId || shellId !== undefined);
 
   const [course, setCourse] = useState(null);
   const [contents, setContents] = useState([]);
@@ -64,7 +99,20 @@ export default function StudentCourseView() {
   const [mediaUrl, setMediaUrl] = useState(null);
   const [mediaType, setMediaType] = useState(null);
   const [completedIds, setCompletedIds] = useState([]);
-  const [progressPercent, setProgressPercent] = useState(0);
+  const [lockModal, setLockModal] = useState({ open: false, reason: "", code: "" });
+  const [coursePlans, setCoursePlans] = useState([]); // empty or 403 -> tab hidden
+  // Attached quizzes / assignments / coding problems per module: { [contentItemId]: [{ itemType, itemId, title, ... }] }
+  const [attachedByModule, setAttachedByModule] = useState({});
+  // My completed attached items: { "QUIZ:12": { completedAt, score } }. Fetched once per course id,
+  // refreshed on return to the page (focus / visibilitychange) and right after a submit (see the hook).
+  const { completions } = useCourseCompletions(id);
+  const [tab, setTab] = useState("modules");
+  // Returning from a plan problem lands on the plan tab (?tab=plan); the plans are refetched on mount.
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("tab") === "plan") setTab("plan");
+    } catch {}
+  }, []);
 
   const autoMarkedRef = useRef(new Set());
   const videoRef = useRef(null);
@@ -186,18 +234,60 @@ export default function StudentCourseView() {
   };
   // ─────────────────────────────────────────────────────────────────────
 
-  const calcPercent = (ids, valid) => {
-    if (!valid?.length) return 0;
-    return Math.min(Math.round((ids.length / valid.length) * 100), 100);
-  };
+  // Open items = not server-locked and not plan-locked. Progress is measured
+  // over these only, counting only completed ids that belong to an open item.
+  // Definition shared with "Total Modules" (see utils/moduleProgress.js).
+  const getOpenItems = (list) => getOpenModules(list, moduleCap);
+  const countCompleted = countCompletedModules;
+  const calcPercent = calcModulePercent;
 
   useEffect(() => {
+    if (!id) return;
     load();
     return () => {
       if (mediaType === "PDF" && mediaUrl) URL.revokeObjectURL(mediaUrl);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [id]);
+
+  const loadCoursePlans = async () => {
+    try {
+      const list = await getMyCoursePlans(id);
+      setCoursePlans(Array.isArray(list) ? list : []);
+    } catch {
+      setCoursePlans([]);
+      setTab("modules");
+    }
+  };
+
+  useEffect(() => {
+    if (!id) return;
+    loadCoursePlans();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // Attached items of every module in one call (existing endpoint GET /courses/{id}/attached-items:
+  // { modules: [{ contentItemId, items: [{ itemType, itemId, title, marks, status }] }] }).
+  // If it fails (e.g. the endpoint is not open to students) the module list simply has no item rows.
+  useEffect(() => {
+    if (!id) return undefined;
+    let alive = true;
+    setAttachedByModule({});
+    getCourseAttachedItems(id)
+      .then((data) => {
+        if (!alive) return;
+        const map = {};
+        (Array.isArray(data?.modules) ? data.modules : []).forEach((mod) => {
+          if (mod?.contentItemId === null || mod?.contentItemId === undefined) return;
+          map[String(mod.contentItemId)] = Array.isArray(mod.items) ? mod.items : [];
+        });
+        setAttachedByModule(map);
+      })
+      .catch(() => alive && setAttachedByModule({}));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
 
   const load = async () => {
     try {
@@ -217,10 +307,8 @@ export default function StudentCourseView() {
           const prog = await progressService.getProgress(studentEmail, Number(id));
           const ids = prog.data.completedContentIds || [];
           setCompletedIds(ids);
-          setProgressPercent(calcPercent(ids, valid));
         } catch {
           setCompletedIds([]);
-          setProgressPercent(0);
         }
       }
     } catch (err) {
@@ -235,11 +323,10 @@ export default function StudentCourseView() {
         studentEmail,
         Number(id),
         contentId,
-        currentContents.length,
+        getOpenItems(currentContents).length,
       );
       const updatedIds = res.data.completedContentIds || [];
       setCompletedIds(updatedIds);
-      setProgressPercent(calcPercent(updatedIds, currentContents));
     } catch (err) {
       console.error("Progress update failed", err);
     }
@@ -248,10 +335,44 @@ export default function StudentCourseView() {
   const moduleCap = planSummary?.modulesPerCourse ?? null;
   const isPlanLocked = (index) => moduleCap !== null && index >= moduleCap;
 
+  // Backend lock flags (missing fields => not locked, e.g. OFF mode).
+  const isServerLocked = (index) => contents[index]?.locked === true;
+  // Catalog course: kind === "CATALOG", or batchId explicitly null (undefined = unknown, not catalog).
+  const isCatalogCourse = course?.kind === "CATALOG" || course?.batchId === null;
+  // Server-locked item without a reason code is treated as MODULE_LOCKED (same default as the attached items below).
+  // Short badge label on a locked module row.
+  const lockReasonText = (r) =>
+    r === "NOT_ENROLLED" ? "Enroll to unlock"
+      : r === "COURSE_INACTIVE" ? "Course is not active"
+      : r === "MODULE_LOCKED" || !r ? "Pro module: request access"
+      : isCatalogCourse ? "Pro module: upgrade to unlock"
+      : "Unlocks after you join a batch";
+  // Full message in the modal: follows the reason code (C-4); other codes keep the short text above.
+  const openLockModal = (reason) => {
+    const code = reason || "MODULE_LOCKED";
+    setLockModal({ open: true, reason: lockMessage(code, lockReasonText(code)), code });
+  };
+  // true when the error was the "join a batch" 403 (modal shown)
+  const handleLock403 = (err) => {
+    if (!isJoinBatch403(err)) return false;
+    const rawCode = err?.response?.data?.code;
+    const code = ACCESS_CODES.includes(rawCode) ? rawCode : "";
+    // For the three access codes the server message is ignored; otherwise it is shown as before.
+    setLockModal({ open: true, reason: lockMessage(code, err?.response?.data?.message || ""), code });
+    return true;
+  };
+
   const isUnlocked = (index) => {
+    if (isServerLocked(index)) return false;
     if (isPlanLocked(index)) return false;
     if (index === 0) return true;
-    return completedIds.includes(contents[index - 1].id);
+    // Sequential rule: the nearest previous item that is open (not server-locked,
+    // not plan-locked) must be completed. If there is none, this item is unlocked.
+    for (let j = index - 1; j >= 0; j--) {
+      if (isServerLocked(j) || isPlanLocked(j)) continue;
+      return completedIds.includes(contents[j].id);
+    }
+    return true;
   };
 
   const playVideo = async (c, index) => {
@@ -267,6 +388,7 @@ export default function StudentCourseView() {
       setMediaType("VIDEO");
       setActive(c);
     } catch (err) {
+      if (handleLock403(err)) return;
       console.error("Video load failed", err);
     }
   };
@@ -287,6 +409,7 @@ export default function StudentCourseView() {
       setActive(c);
       if (!completedIds.includes(c.id)) markComplete(c.id, contents);
     } catch (err) {
+      if (handleLock403(err)) return;
       console.error("PDF load failed", err);
     }
   };
@@ -314,8 +437,28 @@ export default function StudentCourseView() {
   /* ── derived values ── */
   const videoCount = contents.filter((c) => c.contentType === "VIDEO").length;
   const pdfCount = contents.filter((c) => c.contentType === "PDF").length;
-  const isAllCompleted = contents.length > 0 && completedIds.length >= contents.length;
+  const openContents = getOpenItems(contents);
+  const openCount = openContents.length;
+  const completedOpenCount = countCompleted(completedIds, openContents);
+  const progressPercent = calcPercent(completedIds, openContents);
+  const isAllCompleted = openCount > 0 && completedOpenCount >= openCount;
   const progressColor = getProgressColor(progressPercent);
+
+  // Extra "N of M items done" for attached items of OPEN modules. Display only: the percentage
+  // above (videos/PDFs) is unchanged and does not include these items.
+  const itemTotals = contents.reduce(
+    (acc, c, i) => {
+      const locked = c?.locked === true || isPlanLocked(i);
+      (attachedByModule[String(c.id)] || []).forEach((it) => {
+        if (attachedItemState(it, locked, completions).locked) return;
+        acc.total += 1;
+        if (completions[completionKey(it.itemType, it.itemId)]) acc.done += 1;
+      });
+      return acc;
+    },
+    { done: 0, total: 0 },
+  );
+  const courseReturnTo = id ? courseViewHref(id) : null;
 
   // Reuse the exact accent colors Dashboard's ResourceBlock uses for
   // videos (#22d3ee) and documents (#0ea5e9) so this page's badges and
@@ -324,11 +467,24 @@ export default function StudentCourseView() {
   const PDF_COLOR = "#0ea5e9";
 
   /* stat cards — same StatCard component + colorKey scheme as Dashboard/MyCourses */
+  // "Total Modules" = modules the student can open: same set as the progress % and "N of M modules completed".
+  const openModuleCount = openContents.length;
   const stats = [
-    { label: "Total Modules", numericValue: contents.length, change: `${contents.length} in course`, trend: "up", icon: BookOpen, colorKey: "blue" },
+    { label: "Total Modules", numericValue: openModuleCount, change: openModuleCount === contents.length ? `${contents.length} in course` : `${contents.length - openModuleCount} locked`, trend: "up", icon: BookOpen, colorKey: "blue" },
     { label: "Videos", numericValue: videoCount, change: `${videoCount} to watch`, trend: "up", icon: Video, colorKey: "orange" },
     { label: "Documents", numericValue: pdfCount, change: `${pdfCount} to review`, trend: "up", icon: FileText, colorKey: "green" },
   ];
+
+  if (idMissing) {
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <div role="alert" style={{ padding: "48px 0", textAlign: "center", color: t.text, fontFamily: "'Poppins',sans-serif" }}>
+          <h1 style={{ fontSize: 20, fontWeight: 700, margin: "0 0 8px" }}>Course not found</h1>
+          <p style={{ fontSize: 13, color: t.textSub, margin: 0 }}>We couldn't find which course to open.</p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
@@ -443,13 +599,26 @@ export default function StudentCourseView() {
             <div style={{ height: "100%", borderRadius: 99, background: progressColor, width: `${progressPercent}%`, transition: "width 0.7s ease" }} />
           </div>
           <p style={{ fontSize: 11, color: t.textMuted, margin: 0, fontFamily: "'Poppins',sans-serif" }}>
-            {completedIds.length} of {contents.length} modules completed
+            {completedOpenCount} of {openCount} modules completed
+            {itemTotals.total > 0 && <> · {itemTotals.done} of {itemTotals.total} items done</>}
           </p>
         </div>
       )}
 
       {/* ═══ BODY GRID ═══ */}
+      <LockedModuleModal open={lockModal.open} reasonText={lockModal.reason} reasonCode={lockModal.code} landingCourseId={course?.landingCourseId ?? null} onClose={() => setLockModal({ open: false, reason: "", code: "" })} />
       <style>{`@media (max-width: 1023px) { .sx-stack { grid-template-columns: minmax(0, 1fr) !important; } .sx-stack > * { position: static !important; max-height: none !important; } }`}</style>
+      {coursePlans.length > 0 && (
+        <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+          {[["modules", "Modules"], ["plan", "Study plan"]].map(([k, label]) => (
+            <button key={k} onClick={() => setTab(k)} style={{ padding: "8px 18px", borderRadius: 999, border: `1px solid ${tab === k ? "#7c3aed" : t.border}`, background: tab === k ? t.statusProgressBg : t.cardBg, color: t.text, fontSize: 12, fontWeight: 700, fontFamily: "'Poppins',sans-serif", cursor: "pointer" }}>{label}</button>
+          ))}
+        </div>
+      )}
+      {tab === "plan" && coursePlans.length > 0 && (
+        <CourseStudyPlanPanel t={t} plans={coursePlans} modules={contents} onChanged={loadCoursePlans} completions={completions} courseId={id} returnTo={`/onboarding?section=${encodeURIComponent(`/student/course/${id}`)}&tab=plan`} />
+      )}
+      {!(tab === "plan" && coursePlans.length > 0) && (
       <div className="dash-row-grid sx-stack" style={{ gridTemplateColumns: "1fr 2fr", alignItems: "flex-start" }}>
         {/* LEFT — Modules */}
         <div style={{ background: t.cardBg, border: `1px solid ${t.border}`, borderRadius: 20, boxShadow: t.shadow, padding: 20, position: "sticky", top: 16, maxHeight: "calc(100dvh - 40px)", overflowY: "auto" }}>
@@ -472,6 +641,7 @@ export default function StudentCourseView() {
               const isDone = completedIds.includes(c.id);
               const isActive = active?.id === c.id;
               const unlocked = isUnlocked(index);
+              const serverLocked = isServerLocked(index);
               const typeColor = c.contentType === "VIDEO" ? VIDEO_COLOR : PDF_COLOR;
 
               // module container colors — reusing the same status tokens
@@ -479,7 +649,7 @@ export default function StudentCourseView() {
               let modBg = t.cardBg;
               let modBorder = t.border;
               let modOpacity = 1;
-              let modCursor = unlocked ? "pointer" : "not-allowed";
+              let modCursor = unlocked || serverLocked ? "pointer" : "not-allowed";
               if (isActive) {
                 modBg = t.statusProgressBg;
                 modBorder = "#7c3aed";
@@ -499,13 +669,33 @@ export default function StudentCourseView() {
 
               const iconColor = isActive ? "#7c3aed" : unlocked ? t.textMuted : t.textLabel;
 
+              const moduleItems = attachedByModule[String(c.id)] || [];
+              const itemsLocked = serverLocked || isPlanLocked(index);
+              const itemsDone = itemsLocked
+                ? 0
+                : moduleItems.filter((it) => completions[completionKey(it.itemType, it.itemId)]).length;
+
               return (
+                <div key={c.id} style={{ marginBottom: 8 }}>
                 <div
-                  key={c.id}
+                  onClick={serverLocked ? () => openLockModal(c.lockReason) : undefined}
+                  {...(serverLocked
+                    ? {
+                        role: "button",
+                        tabIndex: 0,
+                        onKeyDown: (e) => {
+                          if (e.target !== e.currentTarget) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            openLockModal(c.lockReason);
+                          }
+                        },
+                      }
+                    : {})}
                   style={{
                     borderRadius: 12,
                     padding: "10px 12px",
-                    marginBottom: 8,
+                    marginBottom: 0,
                     border: `1px solid ${modBorder}`,
                     background: modBg,
                     opacity: modOpacity,
@@ -538,12 +728,17 @@ export default function StudentCourseView() {
                             ✓ Done
                           </span>
                         )}
-                        {!unlocked && isPlanLocked(index) && (
+                        {!unlocked && serverLocked && (
+                          <span style={{ whiteSpace: "nowrap", fontSize: 9, fontWeight: 600, padding: "2px 7px", borderRadius: 20, background: t.statusNotStartedBg, color: t.textMuted, display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "'Poppins',sans-serif" }}>
+                            <Lock size={7} /> {lockReasonText(c.lockReason)}
+                          </span>
+                        )}
+                        {!unlocked && !serverLocked && isPlanLocked(index) && (
                           <span style={{ whiteSpace: "nowrap", fontSize: 9, fontWeight: 600, padding: "2px 7px", borderRadius: 20, background: t.statusProgressBg, color: t.statusProgressText, display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "'Poppins',sans-serif" }}>
                             <Lock size={7} /> Upgrade to unlock
                           </span>
                         )}
-                        {!unlocked && !isPlanLocked(index) && (
+                        {!unlocked && !serverLocked && !isPlanLocked(index) && (
                           <span style={{ whiteSpace: "nowrap", fontSize: 9, fontWeight: 600, padding: "2px 7px", borderRadius: 20, background: t.statusNotStartedBg, color: t.textMuted, display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "'Poppins',sans-serif" }}>
                             <Lock size={7} /> Complete previous module
                           </span>
@@ -556,7 +751,9 @@ export default function StudentCourseView() {
                       {c.contentType === "VIDEO" && (
                         <button
                           onClick={() => unlocked && playVideo(c, index)}
-                          disabled={!unlocked}
+                          disabled={!unlocked && !serverLocked}
+                          aria-disabled={!unlocked}
+                          tabIndex={serverLocked ? -1 : undefined}
                           style={{
                             width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
                             padding: "7px 10px", borderRadius: 8, border: "none",
@@ -573,7 +770,9 @@ export default function StudentCourseView() {
                       {c.contentType === "PDF" && (
                         <button
                           onClick={() => unlocked && openPdf(c, index)}
-                          disabled={!unlocked}
+                          disabled={!unlocked && !serverLocked}
+                          aria-disabled={!unlocked}
+                          tabIndex={serverLocked ? -1 : undefined}
                           style={{
                             width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
                             padding: "7px 10px", borderRadius: 8,
@@ -590,6 +789,24 @@ export default function StudentCourseView() {
                       )}
                     </div>
                   </div>
+                </div>
+                {moduleItems.length > 0 && (
+                  <>
+                    <p style={{ fontSize: 9.5, color: t.textMuted, margin: "6px 0 0 18px", fontFamily: "'Poppins',sans-serif" }}>
+                      {itemsLocked ? `${moduleItems.length} ${moduleItems.length === 1 ? "item" : "items"} in this module` : `${itemsDone} of ${moduleItems.length} items done`}
+                    </p>
+                    <ModuleAttachedItems
+                      t={t}
+                      items={moduleItems}
+                      moduleLocked={itemsLocked}
+                      lockReason={itemsLocked ? (serverLocked ? c.lockReason || "MODULE_LOCKED" : "MODULE_LOCKED") : ""}
+                      courseId={id}
+                      returnTo={courseReturnTo}
+                      completions={completions}
+                      onLockedClick={openLockModal}
+                    />
+                  </>
+                )}
                 </div>
               );
             })
@@ -744,7 +961,7 @@ export default function StudentCourseView() {
                     </div>
                   )}
                   <span style={{ fontSize: 10, color: t.textMuted, fontFamily: "'Poppins',sans-serif" }}>
-                    {completedIds.length} of {contents.length} completed
+                    {completedOpenCount} of {openCount} completed
                   </span>
                 </div>
               )}
@@ -762,6 +979,7 @@ export default function StudentCourseView() {
           )}
         </div>
       </div>
+      )}
 
       <style>{`@keyframes scv-pulse { 0%,100%{opacity:1} 50%{opacity:.35} }`}</style>
     </PageContainer>

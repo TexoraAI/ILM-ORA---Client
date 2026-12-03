@@ -610,10 +610,11 @@
 
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { createBatch, getBranches } from "../services/batchService";
+import { getBranches } from "../services/batchService";
+import { useNavigate } from "@/lib/routerCompat";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import CreateBatchForm from "@/batches/create/CreateBatchForm";
+import { readBatchError } from "@/batches/create/batchErrors";
 
 // ─── Global Design System — typography (Poppins) + the shared purple
 // accent (ACCENT_PURPLE) used for primary actions everywhere else
@@ -622,11 +623,10 @@ import { Label } from "@/components/ui/label";
 import { FONT_FAMILY, FONT_IMPORT, ACCENT_PURPLE } from "@/design-system";
 
 const CreateBatchModal = ({ onClose, onSuccess, inline = false }) => {
-  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
   const [branches, setBranches] = useState([]);
   const [limitError, setLimitError] = useState(null);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ batchName: "", branchId: "" });
 
   useEffect(() => {
     getBranches().then((res) => {
@@ -635,34 +635,26 @@ const CreateBatchModal = ({ onClose, onSuccess, inline = false }) => {
     });
   }, []);
 
-  const handleSubmit = async () => {
-    if (!form.batchName || !form.branchId) return;
+  // The create form shows its own success message, so the modal stays open here; only the parent is told.
+  const handleSubmitted = (batch) => {
+    if (typeof onSuccess === "function") onSuccess(batch);
+  };
+
+  // Errors from the create form (null = a new attempt started, clear them). Same plan-limit test as the
+  // old handleSubmit (readBatchError): a limit opens the limit modal, any other message is shown inline.
+  const handleFormError = (err) => {
     setError("");
-    try {
-      setLoading(true);
-      const res = await createBatch({
-        batchName: form.batchName,
-        branchId: Number(form.branchId),
-      });
-      onSuccess(res.data);
-      onClose();
-    } catch (err) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.response?.data ||
-        "Something went wrong.";
-      const text = typeof msg === "string" ? msg : "Something went wrong.";
-      if (
-        text.toLowerCase().includes("limit") ||
-        text.toLowerCase().includes("max")
-      ) {
-        setLimitError(text);
-      } else {
-        setError(text);
-      }
-    } finally {
-      setLoading(false);
-    }
+    setLimitError(null);
+    if (!err) return;
+    const { text, isLimit } = readBatchError(err);
+    if (isLimit) setLimitError(text);
+    else setError(text);
+  };
+
+  // "Add members to this batch": close the popup / panel first, then go to the members screen.
+  const handleGoToMembers = () => {
+    if (typeof onClose === "function") onClose();
+    navigate("/admin/members");
   };
 
   // ── rendered in BOTH inline and modal mode ──
@@ -797,52 +789,13 @@ const CreateBatchModal = ({ onClose, onSuccess, inline = false }) => {
         </div>
       )}
 
-      <div>
-        <Label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 block">
-          Batch Name
-        </Label>
-        <Input
-          value={form.batchName}
-          onChange={(e) => setForm({ ...form, batchName: e.target.value })}
-          placeholder="Enter batch name"
-          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-        />
-      </div>
-
-      <div>
-        <Label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 block">
-          Branch
-        </Label>
-        <select
-          value={form.branchId}
-          onChange={(e) => setForm({ ...form, branchId: e.target.value })}
-          className="w-full rounded-xl px-3 py-2 text-sm max-md:text-base border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-violet-500 focus:outline-none"
-        >
-          <option value="">Select branch</option>
-          {Array.isArray(branches) &&
-            branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-        </select>
-      </div>
-
-      <div className="mt-6 flex justify-end gap-3 pt-2 max-md:[&>button]:flex-1">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 [@media(pointer:coarse)]:min-h-11 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
-          className="px-4 py-2 [@media(pointer:coarse)]:min-h-11 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-600 to-purple-600 text-white hover:opacity-90 transition-all disabled:opacity-60"
-        >
-          {loading ? "Creating..." : "Create"}
-        </button>
-      </div>
+      <CreateBatchForm
+        branches={branches}
+        onSubmitted={handleSubmitted}
+        onError={handleFormError}
+        onCancel={onClose}
+        onGoToMembers={handleGoToMembers}
+      />
     </div>
   );
 

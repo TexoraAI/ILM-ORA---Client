@@ -29,6 +29,9 @@ import API, {
 import { getStudentClassroom } from "../services/batchService";
 import UpgradeModal from "../components/plan/UpgradeModal";
 import { parsePlanError } from "../services/planErrorHandler";
+import { parseAccessError, accessMessage } from "../services/accessError";
+import { notifyItemCompleted } from "../services/courseCompletionService";
+import CourseItemAccessState from "../components/student/CourseItemAccessState";
 import {
   T,
   FONT_FAMILY,
@@ -1034,14 +1037,42 @@ const getAuthTokenUserId = () => {
   }
 };
 
+/* ── Course-plan problem mode ──
+   /student/course/:courseId/problem/:problemId (from ?section= inside the demo shell, or the
+   pathname). No batch is required in this mode; ?returnTo= is where "Back to study plan" goes. */
+const COURSE_PROBLEM_RE = /^\/student\/course\/([^/?#]+)\/problem\/([^/?#]+)\/?$/;
+const parseCourseProblemRoute = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    const section = qs.get("section");
+    const m = (section && COURSE_PROBLEM_RE.exec(section)) || COURSE_PROBLEM_RE.exec(window.location.pathname);
+    if (!m) return null;
+    const rt = qs.get("returnTo");
+    // Only same-site relative targets are accepted.
+    const returnTo = rt && rt.startsWith("/") && !rt.startsWith("//") ? rt : `/student/course/${m[1]}`;
+    return { courseId: m[1], problemId: m[2], returnTo };
+  } catch {
+    return null;
+  }
+};
+const apiMessage = (e, fallback) =>
+  e?.response?.data?.message ||
+  (typeof e?.response?.data === "string" && e.response.data) ||
+  fallback;
+
 const isDarkMode = () =>
   document.documentElement.classList.contains("dark") ||
   document.body.classList.contains("dark") ||
   window.matchMedia("(prefers-color-scheme: dark)").matches;
 
 export default function StudentCompilerPage() {
-  const [mode, setMode] = useState("problems");
-  const [tab, setTab] = useState("problems");
+  const [courseRoute] = useState(parseCourseProblemRoute);
+  const [courseError, setCourseError] = useState("");
+  // Contract B access error on open ({ code, message }): NOT_ENROLLED | MODULE_LOCKED | COURSE_INACTIVE.
+  const [accessError, setAccessError] = useState(null);
+  const [mode, setMode] = useState(() => (parseCourseProblemRoute() ? "editor" : "problems"));
+  const [tab, setTab] = useState(() => (parseCourseProblemRoute() ? "editor" : "problems"));
   const [problems, setProblems] = useState([]);
   const [selectedProblem, setSelectedProblem] = useState(null);
   const [language, setLanguage] = useState("PYTHON");
@@ -1054,7 +1085,7 @@ export default function StudentCompilerPage() {
   const [problemLoading, setProblemLoading] = useState(false);
   const [activeHistoryItem, setActiveHistoryItem] = useState(null);
   const [batchId, setBatchId] = useState(null);
-  const [batchLoading, setBatchLoading] = useState(true);
+  const [batchLoading, setBatchLoading] = useState(!parseCourseProblemRoute());
   const [batchError, setBatchError] = useState(false);
   const [customInput, setCustomInput] = useState("");
   const [showCustomInput, setShowCustomInput] = useState(false);
@@ -1103,6 +1134,7 @@ export default function StudentCompilerPage() {
   }, []);
 
   useEffect(() => {
+    if (courseRoute) return; // course-plan problem: no batch needed
     const initBatch = async () => {
       setBatchLoading(true);
       try {
@@ -1128,6 +1160,11 @@ export default function StudentCompilerPage() {
       } catch {}
     };
     fetchEmail();
+  }, []);
+
+  useEffect(() => {
+    if (courseRoute) openProblem(courseRoute.problemId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => { if (batchId) fetchProblems(); }, [batchId]);
@@ -1218,7 +1255,12 @@ export default function StudentCompilerPage() {
       const res = await getStudentProblemById(problemId);
       setSelectedProblem(res.data); setCode(DEFAULT_CODE[language]);
       setOutput(null); setJudgeResult(null); setMode("editor"); setTab("editor");
-    } catch { alert("Could not load problem."); }
+    } catch (e) {
+      const ae = parseAccessError(e);
+      if (ae) setAccessError(ae);
+      else if (courseRoute) setCourseError(apiMessage(e, "Could not load problem."));
+      else alert("Could not load problem.");
+    }
     finally { setProblemLoading(false); }
   };
 
@@ -1255,16 +1297,28 @@ export default function StudentCompilerPage() {
     if (!selectedProblem) return;
     setLoading(true); setJudgeResult(null); setOutput(null);
     try {
-      const res = await submitCodeForJudge(selectedProblem.id, batchId, language, code);
+      const res = await submitCodeForJudge(selectedProblem.id, batchId || undefined, language, code);
       setJudgeResult(res.data);
       fetchUsage();
+      // Completion is recorded by the backend; tell a mounted course view to re-read it.
+      notifyItemCompleted();
     }
     catch (err) {
       const planError = parsePlanError(err);
+      const accessErr = parseAccessError(err);
       if (planError) {
         setUpgradeConfig({ featureLabel: planError.message });
+      } else if (accessErr) {
+        // Keep the editor (and the student's code) on screen; explain inline.
+        setJudgeResult({ overallVerdict: "ERROR", marksObtained: 0, totalMarks: 0, errorMessage: accessMessage(accessErr.code) });
       } else {
-        setJudgeResult({ overallVerdict: "ERROR", marksObtained: 0, totalMarks: 0 });
+        // 400/403 etc.: surface the server message (e.g. "No test cases found", "Access denied").
+        setJudgeResult({
+          overallVerdict: "ERROR",
+          marksObtained: 0,
+          totalMarks: 0,
+          errorMessage: apiMessage(err, "Submission failed. Please try again."),
+        });
       }
     }
     finally { setLoading(false); }
@@ -1483,6 +1537,9 @@ export default function StudentCompilerPage() {
     />
   ) : null;
 
+  // Where "back" goes depends on where the student came from: the study plan tab or the module list.
+  const backLabel = courseRoute && /[?&]tab=plan/.test(courseRoute.returnTo) ? "Back to study plan" : "Back to course";
+
   /* ── Loading screens ── */
   if (batchLoading) {
     return (
@@ -1495,7 +1552,44 @@ export default function StudentCompilerPage() {
     );
   }
 
-  if (batchError || !batchId) {
+  if (accessError) {
+    return (
+      <div className={rootClass}>
+        <CourseItemAccessState
+          code={accessError.code}
+          courseId={courseRoute?.courseId ?? null}
+          returnTo={courseRoute ? courseRoute.returnTo : null}
+          backLabel={backLabel}
+          dark={dark}
+        />
+      </div>
+    );
+  }
+
+  if (courseRoute && (courseError || !selectedProblem)) {
+    return (
+      <div className={rootClass}>
+        <div className="sc-loading-screen">
+          {courseError ? (
+            <>
+              <AlertTriangle size={36} color={themeT.overdueText} strokeWidth={1.8} />
+              <p style={{ color: "var(--danger)", fontSize: 14, margin: 0 }}>{courseError}</p>
+              <a className="sc-btn sc-btn-back" href={courseRoute.returnTo}>
+                <ChevronLeft size={14} strokeWidth={2.5} /> {backLabel}
+              </a>
+            </>
+          ) : (
+            <>
+              <div className="sc-spinner" />
+              <p style={{ color: "var(--text-muted)", fontSize: 14, margin: 0 }}>Loading problem...</p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!courseRoute && (batchError || !batchId)) {
     return (
       <div className={rootClass}>
         <div className="sc-loading-screen">
@@ -1823,9 +1917,15 @@ export default function StudentCompilerPage() {
 
       <div className="sc-header">
         <div className="sc-header-left">
-          <button className="sc-btn sc-btn-back" onClick={() => { setMode("problems"); setTab("problems"); }}>
-            <ChevronLeft size={14} strokeWidth={2.5} /> <span className="sc-btn-label">Problems</span>
-          </button>
+          {courseRoute ? (
+            <a className="sc-btn sc-btn-back" href={courseRoute.returnTo} style={{ textDecoration: "none" }}>
+              <ChevronLeft size={14} strokeWidth={2.5} /> <span className="sc-btn-label">{backLabel}</span>
+            </a>
+          ) : (
+            <button className="sc-btn sc-btn-back" onClick={() => { setMode("problems"); setTab("problems"); }}>
+              <ChevronLeft size={14} strokeWidth={2.5} /> <span className="sc-btn-label">Problems</span>
+            </button>
+          )}
           <div className="sc-logo-wrap">
             <span className="sc-logo-icon"><Code2 size={20} strokeWidth={2.5} /></span>
             <span className="sc-logo-text">CodeLab</span>
@@ -1988,6 +2088,18 @@ export default function StudentCompilerPage() {
               <OutputSection isPlayground={false} />
             ) : (
               <div>
+                {judgeResult.overallVerdict === "ACCEPTED" && courseRoute && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 12px", marginBottom: 10, borderRadius: 10, background: themeT.statusCompletedBg, color: themeT.statusCompletedText, fontSize: 13, fontWeight: 600 }}>
+                    <CheckCircle2 size={16} strokeWidth={2.5} />
+                    <span>Solved — progress updated</span>
+                    <a href={courseRoute.returnTo} style={{ marginLeft: "auto", color: "inherit", textDecoration: "underline" }}>{backLabel}</a>
+                  </div>
+                )}
+                {judgeResult.errorMessage && (
+                  <div style={{ padding: "8px 12px", marginBottom: 10, borderRadius: 10, background: themeT.overdueBg, color: themeT.overdueText, fontSize: 13 }}>
+                    {judgeResult.errorMessage}
+                  </div>
+                )}
                 <div className="sc-judge-header">
                   <span className="sc-verdict-big" style={{ color: verdictColor(judgeResult.overallVerdict) }}>
                     {judgeResult.overallVerdict === "ACCEPTED"

@@ -181,6 +181,21 @@ const OrganizationAdminDetailsPage = () => {
               <span style={{ fontSize: 12, color: txtSub }}>✉️ {admin.email}</span>
               {admin.phone && <span style={{ fontSize: 12, color: txtSub }}>📞 {admin.phone}</span>}
               <span style={{ fontSize: 12, color: txtSub }}>🏢 {org.name}</span>
+              {/* plan expiry and limits: org comes from SaasContext (not in the pack); "-" when empty */}
+              {[
+                ["Plan expiry", org.planExpiryDate],
+                ["Max students", org.maxStudents],
+                ["Max trainers", org.maxTrainers],
+              ].map(([label, val]) => (
+                <span key={label} style={{ fontSize: 12, color: txtSub }}>
+                  {label}:{" "}
+                  {val == null || val === ""
+                    ? "-"
+                    : Array.isArray(val)
+                      ? val.map((n) => String(n).padStart(2, "0")).join("-")
+                      : String(val)}
+                </span>
+              ))}
             </div>
             <div style={{ fontSize: 11, color: txtSub, marginTop: 4 }}>
               Joined {formatDate(admin.joinedAt)} · Last login {admin.lastLogin ? formatDate(admin.lastLogin) : "Never"}

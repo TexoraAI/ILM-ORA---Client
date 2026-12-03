@@ -6,6 +6,8 @@ import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
 import auth from "../../../auth";
 import authService from "../../../services/authService";
+import { getSpecialErrorMessage } from "@/utils/signupErrors";
+import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
 import { registerFcmToken } from "../../../services/firebaseService";
 
 const GOOGLE_CLIENT_ID =
@@ -24,26 +26,10 @@ export default function LoginModal({ onClose }) {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // G1a: use the shared helper so STAFF and any unknown role get its safe
+  // default instead of a hand-written switch.
   const redirectByRole = (role) => {
-    switch ((role || "").toUpperCase()) {
-      case "SUPER_ADMIN":
-        navigate("/superadmin", { replace: true });
-        break;
-      case "ADMIN":
-        navigate("/admin", { replace: true });
-        break;
-      case "TENANT_ADMIN":
-        navigate("/admin", { replace: true });
-        break;
-      case "BUSINESS":
-        navigate("/admin", { replace: true });
-        break;
-      case "TRAINER":
-        navigate("/trainer", { replace: true });
-        break;
-      default:
-        navigate("/student", { replace: true });
-    }
+    navigate(getRoleHomeRoute(role), { replace: true });
   };
 
   const tryRegisterFcm = () => {
@@ -78,7 +64,12 @@ export default function LoginModal({ onClose }) {
         alert("Login failed! Check your credentials.");
       }
     } catch (err) {
-      alert(err?.response?.data?.message || err?.message || "Login error");
+      alert(
+        getSpecialErrorMessage(err) ||
+          err?.response?.data?.message ||
+          err?.message ||
+          "Login error",
+      );
     } finally {
       setLoading(false);
     }
@@ -136,7 +127,12 @@ export default function LoginModal({ onClose }) {
         },
       });
     } catch (err) {
-      alert(err?.response?.data?.message || err?.message || "Login failed");
+      alert(
+        getSpecialErrorMessage(err) ||
+          err?.response?.data?.message ||
+          err?.message ||
+          "Login failed",
+      );
     }
   };
 

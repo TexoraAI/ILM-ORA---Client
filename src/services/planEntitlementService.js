@@ -99,9 +99,24 @@ const planEntitlementService = {
     return api.get(`/payments/${orderId}/status`).then((res) => res.data);
   },
 
-  getWalletBalance(userId) {
-    return api.get(`/wallet/${userId}/balance`).then((res) => res.data);
+  // Wallet balance is internal-only on the server now: no request is made. Name kept so old importers do not break.
+  getWalletBalance() {
+    return Promise.resolve({ balance: null, unavailable: true });
   },
 };
+
+// Reads a failed /payments/initiate call. Returns "PRICE_CHANGED" (400 whose message
+// contains "Price changed"), "PRICING_UNAVAILABLE" (503 "Pricing unavailable"), or null
+// (any other error: the caller keeps its normal handling).
+export function classifyPaymentError(error) {
+  const status = error?.response?.status;
+  const raw = error?.response?.data?.message;
+  const message = typeof raw === "string" ? raw.toLowerCase() : "";
+  if (status === 400 && message.includes("price changed")) return "PRICE_CHANGED";
+  if (status === 503 && message.includes("pricing unavailable")) {
+    return "PRICING_UNAVAILABLE";
+  }
+  return null;
+}
 
 export default planEntitlementService;

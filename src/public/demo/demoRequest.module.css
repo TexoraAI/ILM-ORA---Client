@@ -1,0 +1,350 @@
+/*
+ * demoRequest.module.css
+ * Styles for DemoRequestForm — matches the Pricing page visual language:
+ *   fonts: Plus Jakarta Sans (headings/labels), Sora (body/inputs), DM Mono (accents)
+ *   palette: same BRAND + THEMES tokens the Pricing page uses, expressed as CSS custom properties
+ *   set at :root by the pricing page's <style> injection; fall back to light defaults here.
+ */
+
+/* ── Wrapper ── */
+.formWrap {
+  font-family: 'Sora', 'Plus Jakarta Sans', sans-serif;
+  color: var(--demo-text, #1e293b);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Success panel ── */
+.successPanel {
+  text-align: center;
+  padding: 48px 32px;
+  background: var(--demo-surface, #fff);
+  border: 1.5px solid var(--demo-border, #e5d9c8);
+  border-radius: 20px;
+}
+
+.successIcon {
+  font-size: 48px;
+  margin-bottom: 20px;
+}
+
+.successTitle {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(22px, 4vw, 28px);
+  font-weight: 800;
+  color: var(--demo-heading, #1a2340);
+  margin: 0 0 12px;
+  letter-spacing: -0.5px;
+}
+
+.successText {
+  font-size: 15px;
+  color: var(--demo-muted, #475569);
+  line-height: 1.75;
+  margin: 0 0 28px;
+}
+
+.resetBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  background: transparent;
+  border: 1.5px solid var(--demo-border, #e5d9c8);
+  border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--demo-heading, #1a2340);
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+
+.resetBtn:hover {
+  border-color: #f97316;
+  color: #f97316;
+  background: #fff3e8;
+}
+
+/* ── Error banner ── */
+.errorBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1.5px solid #fecaca;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #b91c1c;
+  font-family: 'Sora', sans-serif;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.errorBannerIcon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-style: normal;
+}
+
+/* ── Section heading ── */
+.sectionLabel {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f97316;
+  margin-bottom: 20px;
+}
+
+/* ── Grid ── */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.spanFull {
+  grid-column: 1 / -1;
+}
+
+/* ── Field wrapper ── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ── Label ── */
+.label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--demo-heading, #1a2340);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.required {
+  color: #f97316;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ── Input / select / textarea ── */
+.input,
+.select,
+.textarea {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--demo-surface, #fff);
+  border: 1.5px solid var(--demo-border, #e5d9c8);
+  border-radius: 10px;
+  font-family: 'Sora', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--demo-text, #1e293b);
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--demo-muted2, #64748b);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}
+
+.input.inputError,
+.select.inputError,
+.textarea.inputError {
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.1);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 100px;
+  line-height: 1.65;
+}
+
+/* Select arrow */
+.selectWrap {
+  position: relative;
+}
+
+.selectWrap::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--demo-muted, #475569);
+  pointer-events: none;
+}
+
+.select {
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+/* ── Field error message ── */
+.fieldError {
+  font-family: 'Sora', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #dc2626;
+  margin: 0;
+}
+
+/* ── Details toggle ── */
+.detailsToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f97316;
+  margin: 8px 0 20px;
+  transition: opacity 0.15s;
+}
+
+.detailsToggle:hover {
+  opacity: 0.8;
+}
+
+.toggleArrow {
+  font-size: 11px;
+  transition: transform 0.2s;
+}
+
+.toggleArrowOpen {
+  transform: rotate(90deg);
+}
+
+/* ── Details section ── */
+.detailsSection {
+  overflow: hidden;
+  transition: max-height 0.35s ease, opacity 0.25s ease;
+  max-height: 0;
+  opacity: 0;
+}
+
+.detailsSectionOpen {
+  max-height: 2000px;
+  opacity: 1;
+}
+
+/* ── Divider ── */
+.divider {
+  border: none;
+  border-top: 1px solid var(--demo-border, #e5d9c8);
+  margin: 24px 0;
+}
+
+/* ── Consent row ── */
+.consentRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  color: var(--demo-muted, #475569);
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+.consentRow input[type="checkbox"] {
+  flex-shrink: 0;
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: #f97316;
+  cursor: pointer;
+}
+
+.consentLabel {
+  cursor: pointer;
+}
+
+/* ── Submit button ── */
+.submitBtn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #f97316, #fb923c);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 20px rgba(249, 115, 22, 0.35);
+  transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+  margin-top: 24px;
+}
+
+.submitBtn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(249, 115, 22, 0.5);
+}
+
+.submitBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── Privacy note ── */
+.privacyNote {
+  font-family: 'Sora', sans-serif;
+  font-size: 12px;
+  color: var(--demo-muted2, #64748b);
+  text-align: center;
+  margin-top: 12px;
+  line-height: 1.55;
+}
+
+/* ── Honeypot (invisible to real users) ── */
+.honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: none;
+}

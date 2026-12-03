@@ -8,6 +8,8 @@ import auth from "../../auth";
 import authService from "../../services/authService";
 import { registerFcmToken } from "../../services/firebaseService";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
+import WrongAddressNotice from "@/members/WrongAddressNotice";
+import { captureIntentFromUrl, readLandingIntent } from "@/services/landingIntent";
 // ADDED FROM REACT: GitHub / LinkedIn OAuth URL helpers
 import {
   getGithubAuthUrl,
@@ -22,6 +24,23 @@ const TexoraLogin = () => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [wrongAddress, setWrongAddress] = useState(false);
+  const [notice, setNotice] = useState(""); // "" | "joined" | "org"
+
+  // ?intent=landing-<id> (from a Start/Choose click) is re-saved if storage lost it.
+  useEffect(() => {
+    captureIntentFromUrl();
+  }, []);
+
+  // Read ?notice= once. Only the exact words "joined" and "org" are used; the value is never shown.
+  useEffect(() => {
+    try {
+      const v = new URLSearchParams(window.location.search).get("notice");
+      if (v === "joined" || v === "org") setNotice(v);
+    } catch (_) {
+      /* ignore */
+    }
+  }, []);
 
   /* ─── UI only: Google button must follow container width ───────────
      GoogleLogin renders an iframe with a fixed pixel width (was "372"),
@@ -50,6 +69,18 @@ const TexoraLogin = () => {
   }, []);
 
   const redirectByRole = (role) => {
+    // Return to the page that sent a student here (e.g. landing "Start free").
+    let ret = null;
+    try {
+      ret = sessionStorage.getItem("post_login_return");
+      sessionStorage.removeItem("post_login_return");
+    } catch {}
+    // A pending landing program must finish on the student home (where the gate
+    // enrolls the student), so it wins over an old "return to page" value.
+    if (!readLandingIntent() && ret && ret.startsWith("/") && !ret.startsWith("//") && String(role || "").toUpperCase() === "STUDENT") {
+      navigate(ret, { replace: true });
+      return;
+    }
     navigate(getRoleHomeRoute(role), { replace: true });
   };
   /* ─── FCM helper ─────────────────────────────────── */
@@ -62,11 +93,35 @@ const TexoraLogin = () => {
     e.preventDefault();
     if (loading) return;
     setLoading(true);
+    setWrongAddress(false);
     try {
       const ok = await auth.login({ email, password });
       console.log("login result:", ok);
       console.log("stored role:", auth.getCurrentRole());
       if (ok) {
+        // Optional tenant redirect (OFF unless NEXT_PUBLIC_TENANT_REDIRECT === "true").
+        if (process.env.NEXT_PUBLIC_TENANT_REDIRECT === "true") {
+          const tenantUrl = localStorage.getItem("tenantUrl");
+          if (tenantUrl) {
+            let target = null;
+            try {
+              const u = new URL(tenantUrl);
+              if (
+                (u.protocol === "https:" || u.protocol === "http:") &&
+                u.origin !== window.location.origin
+              ) {
+                target = u.origin + "/login?notice=org";
+              }
+            } catch (_) {
+              target = null; // not a valid URL: ignore it
+            }
+            if (target) {
+              auth.logout(); // do not carry this session to another address
+              window.location.href = target;
+              return;
+            }
+          }
+        }
         const role = (auth.getCurrentRole() || "STUDENT").toUpperCase();
         console.log("redirecting with role:", role);
         localStorage.setItem("role", role);
@@ -97,7 +152,19 @@ const TexoraLogin = () => {
         tryRegisterFcm();
         redirectByRole(role);
       } else {
-        alert("Login failed! Check your credentials.");
+        const { status, message } = auth.getLastLoginError();
+        setNotice("");
+        if (status === 403 && message === "Sign in is not available here") {
+          setWrongAddress(true);
+        } else if (status === 403) {
+          alert(
+            "Sign in is not available here. Use your organization's own sign-in address.",
+          );
+        } else if (status === 429) {
+          alert("Too many attempts, please wait a moment and try again");
+        } else {
+          alert("Login failed! Check your credentials.");
+        }
       }
     } catch (err) {
       alert(err?.response?.data?.message || err?.message || "Login error");
@@ -578,6 +645,26 @@ const TexoraLogin = () => {
             </div>
 
             {/* Email / Password form */}
+            {wrongAddress && <WrongAddressNotice />}
+            {notice && (
+              <p
+                role="status"
+                style={{
+                  margin: "0 0 12px",
+                  padding: "9px 12px",
+                  borderRadius: 10,
+                  background: "#f0fdf4",
+                  border: "1.5px solid #86efac",
+                  color: "#166534",
+                  fontSize: "0.8rem",
+                  lineHeight: 1.4,
+                }}
+              >
+                {notice === "joined"
+                  ? "You joined your organization. Please sign in here."
+                  : "Your organization has its own sign-in address. Please sign in here."}
+              </p>
+            )}
             <form onSubmit={handleSubmit}>
               <div className="field">
                 <label htmlFor="login-email">Email</label>
@@ -586,7 +673,10 @@ const TexoraLogin = () => {
                   type="email"
                   placeholder="Enter your email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setNotice("");
+                  }}
                   required
                   disabled={loading}
                 />
@@ -600,7 +690,10 @@ const TexoraLogin = () => {
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setNotice("");
+                    }}
                     required
                     disabled={loading}
                   />

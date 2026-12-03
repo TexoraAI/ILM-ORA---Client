@@ -45,9 +45,10 @@ import {
   getDepartments,
   updateBranch,
   updateDepartment,
-  createBatch,
 } from "../services/batchService";
 import userService from "../services/userService";
+import CreateBatchForm from "@/batches/create/CreateBatchForm";
+import { readBatchError } from "@/batches/create/batchErrors";
 
 // ─── Global Design System — reused for color identity (backgrounds,
 // borders, text, shadow, accent) and typography (Poppins) so this page
@@ -1505,10 +1506,9 @@ function BranchForm({ t, mode, initial, departments, onSubmitted }) {
   );
 }
 
-function BatchForm({ t, branches, onSubmitted }) {
+function BatchForm({ t, branches, onSubmitted, onClose }) {
+  const navigate = useNavigate();
   const { plan: orgPlan, targets: orgTargets } = useOrgPlan();
-  const [form, setForm] = useState({ batchName: "", branchId: "" });
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [limitError, setLimitError] = useState(null);
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -1524,39 +1524,22 @@ function BatchForm({ t, branches, onSubmitted }) {
     }
   }, []);
 
-  const handleSave = async () => {
-    if (!form.batchName.trim()) {
-      setFormError("Batch name is required.");
-      return;
-    }
-    if (!form.branchId) {
-      setFormError("Please select a branch.");
-      return;
-    }
+  // Errors from the create form (null = a new attempt started, clear them). The test for a plan limit is
+  // the same one the old handleSave used (readBatchError): a limit goes to the banner and the upgrade
+  // modal, any other message goes to the error banner.
+  const handleFormError = (err) => {
     setFormError("");
     setLimitError(null);
-    try {
-      setSaving(true);
-      const res = await createBatch({
-        batchName: form.batchName.trim(),
-        branchId: form.branchId,
-      });
-      onSubmitted(res?.data);
-    } catch (err) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.response?.data ||
-        "Something went wrong.";
-      const text = typeof msg === "string" ? msg : "Something went wrong.";
-      if (
-        text.toLowerCase().includes("limit") ||
-        text.toLowerCase().includes("max")
-      )
-        setLimitError(text);
-      else setFormError(text);
-    } finally {
-      setSaving(false);
-    }
+    if (!err) return;
+    const { text, isLimit } = readBatchError(err);
+    if (isLimit) setLimitError(text);
+    else setFormError(text);
+  };
+
+  // "Add members to this batch": close the side panel first, then go to the members screen.
+  const handleGoToMembers = () => {
+    if (typeof onClose === "function") onClose();
+    navigate("/admin/members");
   };
 
   return (
@@ -1580,36 +1563,13 @@ function BatchForm({ t, branches, onSubmitted }) {
           setLimitError(null);
         }}
       />
-      <FormField t={t} label="Batch Name *">
-        <OOInput
-          t={t}
-          value={form.batchName}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, batchName: e.target.value }))
-          }
-          placeholder="Enter batch name"
-        />
-      </FormField>
-      <FormField t={t} label="Branch *">
-        <OOSelect
-          t={t}
-          value={form.branchId}
-          onChange={(e) => setForm((f) => ({ ...f, branchId: e.target.value }))}
-        >
-          <option value="">Select branch…</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </OOSelect>
-      </FormField>
       <ErrorBanner message={formError} />
-      <SaveBtn
-        saving={saving}
-        label="Add Batch"
-        onClick={handleSave}
-        gradient={`linear-gradient(135deg,${ACCENT_PURPLE.base},#6d28d9)`}
+      <CreateBatchForm
+        branches={branches}
+        onSubmitted={onSubmitted}
+        onError={handleFormError}
+        onCancel={onClose}
+        onGoToMembers={handleGoToMembers}
       />
     </>
   );
@@ -2193,13 +2153,7 @@ function ManagementColumn({
               }}
             >
               <button
-                onClick={() =>
-                  navigate(
-                    row.trainerEmail
-                      ? `/admin/batches/${row.id}/trainers`
-                      : `/admin/batches/${row.id}/assign-trainer`,
-                  )
-                }
+                onClick={() => navigate("/admin/batches")}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -2217,27 +2171,7 @@ function ManagementColumn({
                 }}
               >
                 <UserCheck size={11} />
-                {row.trainerEmail ? "Manage Students" : "Assign Trainer"}
-              </button>
-              <button
-                onClick={() => navigate(`/admin/batches/${row.id}/trainers`)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 4,
-                  padding: "5px 10px",
-                  borderRadius: 8,
-                  border: `1px solid ${t.border}`,
-                  background: t.actBg,
-                  color: t.textSub,
-                  fontSize: 10,
-                  fontWeight: FONT_WEIGHT.semibold,
-                  cursor: "pointer",
-                  fontFamily: FONT_FAMILY,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <Users size={11} /> Trainers
+                Manage people
               </button>
               <button
                 onClick={row.__onDelete}
@@ -2615,6 +2549,44 @@ function ManagementColumn({
         </div>
       )}
       {renderUsage()}
+      {cat.id === "users" && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+            padding: "7px 10px",
+            borderRadius: 9,
+            background: t.emptyBg,
+            border: `1px dashed ${t.emptyBorder}`,
+            marginBottom: 9,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 10.5,
+              color: t.textMuted,
+              fontFamily: FONT_FAMILY,
+              minWidth: 0,
+            }}
+          >
+            Members is the main place to add trainers and students.
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate("/admin/members")}
+            className="oo-btn-solid"
+            style={{
+              background: `linear-gradient(135deg,${ACCENT_PURPLE.base},#6d28d9)`,
+              flexShrink: 0,
+            }}
+          >
+            Go to Members <ArrowRight size={10} />
+          </button>
+        </div>
+      )}
       {cat.id === "branches" && (
         <OOSelect
           t={t}
@@ -2840,39 +2812,37 @@ function HelpCard({ t, isDark, cat }) {
 /* ═══════════════════════════════════════════════════════════════════════════
    ORGANISATION SETUP PROGRESS + NEXT ACTION BAR
 ═══════════════════════════════════════════════════════════════════════════ */
+// TASK C: 3 steps, ticked from real data (see setupCounts in the main page). Department and Branch are optional
+// and are not steps. catId only picks the colour of the step (catById).
 const SETUP_STEPS = [
   {
     id: 1,
-    key: "departments",
-    title: "Create Department",
-    desc: "Add your departments",
+    key: "batch",
+    catId: "batches",
+    title: "Create a batch",
+    desc: "Group your students and trainer",
   },
   {
     id: 2,
-    key: "branches",
-    title: "Create Branch",
-    desc: "Add branches under departments",
+    key: "trainer",
+    catId: "users",
+    title: "Add the trainer first",
+    desc: "Add a trainer in Members",
   },
   {
     id: 3,
-    key: "batches",
-    title: "Create Batch",
-    desc: "Add batches under branches",
-  },
-  {
-    id: 4,
-    key: "users",
-    title: "Add Users",
-    desc: "Add students or trainers in batches",
+    key: "students",
+    catId: "users",
+    title: "Add students",
+    desc: "Add students in Members",
   },
 ];
 
 function HowItWorksCard({ t }) {
   const items = [
-    { n: 1, label: "Create Department", color: "#3b82f6" },
-    { n: 2, label: "Create Branch", color: "#10b981" },
-    { n: 3, label: "Create Batch", color: "#f59e0b" },
-    { n: 4, label: "Add Users", color: "#8b5cf6" },
+    { n: 1, label: "Create a batch", color: "#f59e0b" },
+    { n: 2, label: "Add the trainer first", color: "#8b5cf6" },
+    { n: 3, label: "Add students", color: "#8b5cf6" },
   ];
   return (
     <div
@@ -2937,9 +2907,9 @@ function HowItWorksCard({ t }) {
   );
 }
 
-function SetupProgress({ t, isDark, counts, onJump }) {
+function SetupProgress({ t, isDark, counts, setupCounts, onJump }) {
   const allLoaded = Object.values(counts).every((v) => v !== null);
-  const stepDone = (key) => (counts[key] ?? 0) > 0;
+  const stepDone = (key) => (setupCounts?.[key] ?? 0) > 0;
   const doneCount = SETUP_STEPS.filter((s) => stepDone(s.key)).length;
   const pct = allLoaded
     ? Math.round((doneCount / SETUP_STEPS.length) * 100)
@@ -2950,13 +2920,11 @@ function SetupProgress({ t, isDark, counts, onJump }) {
     ? "Loading your organisation setup…"
     : !nextStep
       ? "All set! Your organisation is fully configured."
-      : nextStep.key === "departments"
-        ? 'Click "Add Department" to create your first department.'
-        : nextStep.key === "branches"
-          ? 'Select a department and click "Add Branch" to continue.'
-          : nextStep.key === "batches"
-            ? 'Select a branch and click "Add Batch" to continue.'
-            : 'Click "Add User" to add students or trainers.';
+      : nextStep.key === "batch"
+        ? 'Click "Add Batch" to create your first batch.'
+        : nextStep.key === "trainer"
+          ? "Go to Members and add your trainer first."
+          : "Go to Members and add your students.";
 
   return (
     <div
@@ -3062,8 +3030,10 @@ function SetupProgress({ t, isDark, counts, onJump }) {
           {SETUP_STEPS.map((s, i) => {
             const done = stepDone(s.key);
             const isNext = nextStep?.id === s.id;
-            const cat = catById(s.key);
-            const locked = !done && !isNext;
+            const cat = catById(s.catId);
+            // TASK C: no step is locked; steps 2 and 3 without a batch show "Create a batch first" and open Add Batch.
+            const locked = false;
+            const needsBatch = !done && s.key !== "batch" && !stepDone("batch");
             return (
               <div
                 key={s.id}
@@ -3144,7 +3114,7 @@ function SetupProgress({ t, isDark, counts, onJump }) {
                         textOverflow: "ellipsis",
                       }}
                     >
-                      {s.desc}
+                      {needsBatch ? "Create a batch first" : s.desc}
                     </p>
                   </div>
                 </button>
@@ -3161,6 +3131,31 @@ function SetupProgress({ t, isDark, counts, onJump }) {
           })}
         </div>
         <HowItWorksCard t={t} />
+      </div>
+
+      <div style={{ marginTop: 10 }}>
+        <p
+          style={{
+            margin: "0 0 3px",
+            fontSize: 11,
+            color: t.textSub,
+            fontFamily: FONT_FAMILY,
+          }}
+        >
+          Add the trainer before the students. A student added before a trainer
+          waits until a trainer is added.
+        </p>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 11,
+            color: t.textMuted,
+            fontFamily: FONT_FAMILY,
+          }}
+        >
+          Departments and branches are optional. Add them later if you need
+          them.
+        </p>
       </div>
 
       <div
@@ -3463,7 +3458,8 @@ const OrganisationOverview = () => {
   const closePanel = () => setActivePanel(null);
 
   // ── Step dependency rules ──────────────────────────────────────────────
-  // Add Branch needs >=1 department, Add Batch needs >=1 branch, Add User needs >=1 batch.
+  // Add Branch needs >=1 department, Add User needs >=1 batch.
+  // TASK C: Add Batch no longer needs a branch (the server uses the automatic "Main" branch).
   const dependencyState = useMemo(
     () => ({
       departments: { disabled: false, reason: "" },
@@ -3471,10 +3467,7 @@ const OrganisationOverview = () => {
         disabled: !(counts.departments ?? 0),
         reason: "Create a Department first.",
       },
-      batches: {
-        disabled: !(counts.branches ?? 0),
-        reason: "Create a Branch first.",
-      },
+      batches: { disabled: false, reason: "" },
       users: {
         disabled: !(counts.batches ?? 0),
         reason: "Create a Batch first.",
@@ -3512,7 +3505,13 @@ const OrganisationOverview = () => {
           departments: preview.departments,
         });
       } else if (catId === "batches") {
-        setActivePanel({ ...base, type: "batch", branches: preview.branches });
+        setActivePanel({
+          ...base,
+          // the create form shows its own success message; only refresh the list, do not close the panel
+          onSubmitted: () => loadOverview(),
+          type: "batch",
+          branches: preview.branches,
+        });
       } else if (catId === "users") {
         setActivePanel({
           ...base,
@@ -3529,8 +3528,26 @@ const OrganisationOverview = () => {
     [dependencyState, preview, loadOverview],
   );
 
-  // "Continue Setup" / step-click jumps straight to the relevant Add panel.
-  const handleJumpToStep = (catId) => openAddPanel(catId);
+  // TASK C: ticks come from data the page already holds (no new API call).
+  // batch = batches count; trainer / students = users of the Users box by role.
+  const setupCounts = {
+    batch: counts.batches,
+    trainer: (preview.users || []).filter((u) => u.roles === "ROLE_TRAINER")
+      .length,
+    students: (preview.users || []).filter((u) => u.roles === "ROLE_STUDENT")
+      .length,
+  };
+
+  // "Continue Setup" / step-click. Step 1 opens the Add Batch panel. Steps 2 and 3 go to Members;
+  // with no batch yet they open the Add Batch panel instead.
+  const handleJumpToStep = (stepKey) => {
+    if (stepKey === "batch" || (counts.batches ?? 0) === 0) {
+      openAddPanel("batches");
+      return;
+    }
+    closePanel();
+    navigate("/admin/members");
+  };
   const handleQuickAdd = (catId) => openAddPanel(catId);
 
   const handleOpenEditPanel = useCallback(
@@ -3687,6 +3704,7 @@ const OrganisationOverview = () => {
       t={t}
       branches={activePanel.branches || preview.branches}
       onSubmitted={activePanel.onSubmitted}
+      onClose={closePanel}
     />
   ) : activePanel.type === "user" ? (
     <UserForm
@@ -3874,6 +3892,7 @@ const OrganisationOverview = () => {
               t={t}
               isDark={isDark}
               counts={counts}
+              setupCounts={setupCounts}
               onJump={handleJumpToStep}
             />
 

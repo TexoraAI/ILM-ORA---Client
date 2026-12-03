@@ -203,12 +203,17 @@ const fileService = {
   // 🔥 COURSE CONTENT FILES (MODULE PDFs)
   // ==========================================
 
-  uploadCourseFile(file, courseId, moduleId, batchId) {
+  // extra (all optional): { title, description }
+  // moduleId is optional now: it is only sent when it has a value.
+  uploadCourseFile(file, courseId, moduleId, batchId, extra = {}) {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("courseId", courseId);
-    formData.append("moduleId", moduleId);
+    if (moduleId !== null && moduleId !== undefined)
+      formData.append("moduleId", moduleId);
     formData.append("batchId", batchId);
+    if (extra.title) formData.append("title", extra.title);
+    if (extra.description) formData.append("description", extra.description);
 
     return axios.post(`${API_GATEWAY}/course-files/upload`, formData, {
       headers: {
@@ -216,6 +221,25 @@ const fileService = {
         "Content-Type": "multipart/form-data",
       },
     });
+  },
+
+  // PUT /api/course-files/{fileId}/link — never throws; resolves to
+  // { ok, status, message } so the screen can show the outcome.
+  async linkFile(fileId, { contentItemId, courseId }) {
+    try {
+      const res = await axios.put(
+        `${API_GATEWAY}/course-files/${fileId}/link`,
+        { contentItemId, courseId },
+        { headers: authHeader() },
+      );
+      return { ok: true, status: res.status, data: res.data };
+    } catch (err) {
+      return {
+        ok: false,
+        status: err?.response?.status ?? null,
+        message: err?.response?.data?.message || "Link failed",
+      };
+    }
   },
 
   // Returns a Promise resolving to the presigned S3 URL (was previously a

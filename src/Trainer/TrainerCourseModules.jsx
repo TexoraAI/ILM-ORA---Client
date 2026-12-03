@@ -962,6 +962,10 @@ import fileService from "../services/fileService";
 import UpgradeModal from "../components/plan/UpgradeModal";
 import { parsePlanError } from "../services/planErrorHandler";
 import UsageBadge from "../components/plan/UsageBadge";
+import ModuleAssessments from "./ModuleAssessments";
+import { trashService } from "@/services/trashService";
+import CourseStudyPlanTab from "./CourseStudyPlanTab";
+import { canManageCourse, describeError, getCourseAttachedItems } from "../services/itemLinkService";
 
 // ─── Global Design System — single source of truth for colors, type,
 // spacing, radius, StatCard, PageContainer and Hero. This page now visually
@@ -1005,6 +1009,66 @@ const getAuthTokenUserId = () => {
   }
 };
 
+// Reads the duration (whole seconds) of a video file in the browser.
+// Resolves to null if it cannot be read, so the upload never depends on it.
+const readVideoDuration = (file) =>
+  new Promise((resolve) => {
+    let url = null;
+    let done = false;
+    const v = document.createElement("video");
+    const timer = setTimeout(() => finish(null), 8000);
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      v.removeAttribute("src");
+      if (url) URL.revokeObjectURL(url);
+      resolve(val);
+    };
+    v.preload = "metadata";
+    v.onloadedmetadata = () =>
+      finish(Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : null);
+    v.onerror = () => finish(null);
+    try {
+      url = URL.createObjectURL(file);
+      v.src = url;
+    } catch {
+      finish(null);
+    }
+  });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Link an uploaded video/file to its content item. Never throws. On 409
+// (a replace may still be releasing the old link) retries up to 3 times.
+const linkWithRetry = async (kind, assetId, contentItemId, courseId) => {
+  const cid = Number.isFinite(Number(courseId)) ? Number(courseId) : courseId;
+  const call = () =>
+    kind === "VIDEO"
+      ? videoService.linkVideo(assetId, { contentItemId, courseId: cid })
+      : fileService.linkFile(assetId, { contentItemId, courseId: cid });
+  let res = await call();
+  for (let i = 0; i < 3 && !res.ok && res.status === 409; i++) {
+    await sleep(1500);
+    res = await call();
+  }
+  return res;
+};
+
+// Video upload with the new optional fields; if the server rejects those
+// extras (400/415/422) the plain upload is tried once so the old flow still works.
+const uploadVideoSafe = async (file, courseId, batchId, extra) => {
+  try {
+    return await videoService.uploadCourseVideo(file, courseId, null, batchId, extra);
+  } catch (err) {
+    const st = err?.response?.status;
+    if ((st === 400 || st === 415 || st === 422) && !parsePlanError(err)) {
+      return await videoService.uploadCourseVideo(file, courseId, null, batchId);
+    }
+    throw err;
+  }
+};
+
 /* local layout-only CSS (resizable panel chrome + responsive collapse) */
 const LOCAL_STYLES = `
 .tcmod-panels{display:flex;flex:1;overflow:hidden;}
@@ -1032,7 +1096,7 @@ if (typeof document !== "undefined" && !document.getElementById("tcmod-st")) {
 }
 
 /* ─────────────────── EDIT MODAL — restyled, logic unchanged ─────────────────── */
-const EditModal = ({ module, t, onClose, onSaved, userId }) => {
+const EditModal = ({ module, t, onClose, onSaved, onLinkFailed, userId }) => {
   const [editTitle, setEditTitle] = useState(module.title || "");
   const [editFile, setEditFile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -1060,24 +1124,27 @@ const EditModal = ({ module, t, onClose, onSaved, userId }) => {
       setError("");
 
       let updatedUrl = module.url;
+      let newAssetId = null;
 
       if (editFile) {
         if (module.contentType === "VIDEO") {
-          const res = await videoService.uploadCourseVideo(
-            editFile,
-            module.courseId,
-            module.moduleId ?? 0,
-            module.batchId ?? 0,
-          );
+          const durationSeconds = await readVideoDuration(editFile);
+          const res = await uploadVideoSafe(editFile, module.courseId, module.batchId ?? 0, {
+            title: editTitle.trim(),
+            durationSeconds,
+          });
           updatedUrl = res.data?.url;
+          newAssetId = res.data?.id ?? null;
         } else {
           const res = await fileService.uploadCourseFile(
             editFile,
             module.courseId,
-            module.moduleId ?? 0,
+            null,
             module.batchId ?? 0,
+            { title: editTitle.trim() },
           );
           updatedUrl = res.data?.url;
+          newAssetId = res.data?.id ?? null;
         }
       }
 
@@ -1087,11 +1154,26 @@ const EditModal = ({ module, t, onClose, onSaved, userId }) => {
         { headers: authHeader() },
       );
 
-      setSuccess("Module updated successfully!");
+      // Replacement = upload NEW file + update the item, so the new upload must be
+      // linked to this item. A failed link never undoes the saved update.
+      let linkFailed = null;
+      if (newAssetId !== null) {
+        const lr = await linkWithRetry(module.contentType, newAssetId, module.id, module.courseId);
+        if (!lr.ok) {
+          linkFailed = { kind: module.contentType, assetId: newAssetId, courseId: module.courseId, status: lr.status, message: lr.message };
+        }
+      }
+
+      setSuccess(
+        linkFailed
+          ? "Module updated, but it is not linked yet. Use Retry in the list."
+          : "Module updated successfully!",
+      );
       setTimeout(() => {
         onSaved({ ...module, title: editTitle.trim(), url: updatedUrl });
+        if (linkFailed && onLinkFailed) onLinkFailed(module.id, linkFailed);
         onClose();
-      }, 800);
+      }, linkFailed ? 1800 : 800);
     } catch (err) {
       console.error("Edit failed:", err);
       const planError = parsePlanError(err);
@@ -1241,6 +1323,7 @@ export default function TrainerCourseModules() {
   const { courseId } = useParams();
 
   const [modules, setModules] = useState([]);
+  const [trashNotice, setTrashNotice] = useState("");
   const [title, setTitle] = useState("");
   const [file, setFile] = useState(null);
   const [type, setType] = useState("VIDEO");
@@ -1250,6 +1333,15 @@ export default function TrainerCourseModules() {
   const [upgradeConfig, setUpgradeConfig] = useState(null);
   const [moduleUsage, setModuleUsage] = useState(null);
   const [storageUsage, setStorageUsage] = useState(null);
+  const [thumb, setThumb] = useState(null);
+  const [thumbPreview, setThumbPreview] = useState("");
+  const [linkIssues, setLinkIssues] = useState({});
+  // Phase 4d-4: attached items per module (contentItemId -> items) and the Study plan tab.
+  // Only roles that may manage the course see them; a 403 from the server hides them too.
+  const [canManage, setCanManage] = useState(false);
+  const [attachedByModule, setAttachedByModule] = useState({});
+  const [attachedError, setAttachedError] = useState("");
+  const [pageTab, setPageTab] = useState("modules"); // modules | plans
 
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightWidth, setRightWidth] = useState(320);
@@ -1293,6 +1385,8 @@ export default function TrainerCourseModules() {
   useEffect(() => {
     loadModules();
     fetchUsage();
+    setCanManage(canManageCourse());
+    loadAttached();
   }, [courseId]);
 
   const loadModules = async () => {
@@ -1302,6 +1396,24 @@ export default function TrainerCourseModules() {
     } catch (err) {
       console.error("Failed to load modules", err);
     }
+  };
+
+  // One course-level call for the whole screen. The attached list is a copy fed by events,
+  // so after an attach/detach it is read again a moment later as well.
+  const loadAttached = async (again = false) => {
+    if (!canManageCourse()) return;
+    try {
+      const data = await getCourseAttachedItems(courseId);
+      const map = {};
+      (data?.modules || []).forEach((mod) => { map[mod.contentItemId] = mod.items || []; });
+      setAttachedByModule(map);
+      setAttachedError("");
+    } catch (err) {
+      const d = describeError(err);
+      if (d.forbidden) setCanManage(false);
+      else setAttachedError(d.message);
+    }
+    if (again) setTimeout(() => loadAttached(false), 1500);
   };
 
   const fetchUsage = async () => {
@@ -1337,6 +1449,48 @@ export default function TrainerCourseModules() {
     if (!title.trim()) setTitle(extractTitle(f.name));
   };
 
+  useEffect(() => {
+    if (!thumb) {
+      setThumbPreview("");
+      return undefined;
+    }
+    const u = URL.createObjectURL(thumb);
+    setThumbPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [thumb]);
+
+  const handleThumbChange = (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!f.type || !f.type.startsWith("image/")) {
+      setAddError("Thumbnail must be an image file");
+      return;
+    }
+    setAddError("");
+    setThumb(f);
+  };
+
+  const handleLinkFailed = (itemId, issue) => {
+    setLinkIssues((prev) => ({ ...prev, [itemId]: issue }));
+  };
+
+  const retryLink = async (m) => {
+    const issue = linkIssues[m.id];
+    if (!issue || issue.retrying) return;
+    setLinkIssues((prev) => ({ ...prev, [m.id]: { ...issue, retrying: true } }));
+    const res = await linkWithRetry(issue.kind, issue.assetId, m.id, issue.courseId);
+    if (res.ok) {
+      setLinkIssues((prev) => {
+        const next = { ...prev };
+        delete next[m.id];
+        return next;
+      });
+    } else {
+      setLinkIssues((prev) => ({ ...prev, [m.id]: { ...issue, retrying: false, status: res.status, message: res.message } }));
+    }
+  };
+
   const uploadAsset = async () => {
     if (!title.trim()) {
       setAddError("Lesson title is required");
@@ -1352,22 +1506,40 @@ export default function TrainerCourseModules() {
       setAddError("");
 
       let fileUrl;
+      let assetId = null;
       if (type === "VIDEO") {
-        const res = await videoService.uploadCourseVideo(file, courseId, 0, 0);
+        const durationSeconds = await readVideoDuration(file);
+        const res = await uploadVideoSafe(file, courseId, 0, {
+          title: title.trim(),
+          durationSeconds,
+          thumbnail: thumb,
+        });
         fileUrl = res.data?.url;
+        assetId = res.data?.id ?? null;
       } else {
-        const res = await fileService.uploadCourseFile(file, courseId, 0, 0);
+        const res = await fileService.uploadCourseFile(file, courseId, null, 0, { title: title.trim() });
         fileUrl = res.data?.url;
+        assetId = res.data?.id ?? null;
       }
 
-      await axios.post(
+      const created = await axios.post(
         `${API}/content`,
         { courseId, title: title.trim(), contentType: type, url: fileUrl, orderIndex: modules.length + 1 },
         { headers: authHeader() },
       );
 
+      // Link the upload to the new item. A failed link never undoes the saved item.
+      const contentItemId = created?.data?.id;
+      if (assetId !== null && contentItemId !== undefined && contentItemId !== null) {
+        const lr = await linkWithRetry(type, assetId, contentItemId, courseId);
+        if (!lr.ok) {
+          handleLinkFailed(contentItemId, { kind: type, assetId, courseId, status: lr.status, message: lr.message });
+        }
+      }
+
       setTitle("");
       setFile(null);
+      setThumb(null);
       loadModules();
       fetchUsage();
     } catch (err) {
@@ -1384,10 +1556,17 @@ export default function TrainerCourseModules() {
   };
 
   const deleteModule = async (module) => {
-    if (!window.confirm("Delete this module?")) return;
+    if (!window.confirm("Move to trash? You can restore it for 14 days.")) return;
     try {
-      await axios.delete(`${API}/content/${module.id}`, { headers: authHeader() });
+      await trashService.moveContentToTrash(module.id);
       setModules((prev) => prev.filter((m) => m.id !== module.id));
+      setLinkIssues((prev) => {
+        const next = { ...prev };
+        delete next[module.id];
+        return next;
+      });
+      setTrashNotice("Moved to trash");
+      setTimeout(() => setTrashNotice(""), 4000);
     } catch (err) {
       console.error("Delete failed", err);
     }
@@ -1431,12 +1610,18 @@ export default function TrainerCourseModules() {
 
   return (
     <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+      {trashNotice && (
+        <div role="status" style={{ position: "fixed", right: 20, bottom: 20, zIndex: 1000, padding: "10px 14px", borderRadius: 10, background: "#1f2937", color: "#fff", fontSize: 13 }}>
+          {trashNotice}
+        </div>
+      )}
       {editingModule && (
         <EditModal
           module={editingModule}
           t={t}
           onClose={() => setEditingModule(null)}
           onSaved={handleModuleSaved}
+          onLinkFailed={handleLinkFailed}
           userId={getAuthTokenUserId()}
         />
       )}
@@ -1532,6 +1717,26 @@ export default function TrainerCourseModules() {
         ))}
       </div>
 
+      {canManage && (
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          {[["modules", "Modules"], ["plans", "Study plan"]].map(([k, lbl]) => (
+            <button
+              key={k}
+              onClick={() => setPageTab(k)}
+              style={{ padding: "8px 18px", borderRadius: RADIUS.button, fontSize: 12, fontWeight: FONT_WEIGHT.bold, fontFamily: FF, cursor: "pointer", color: pageTab === k ? "#fff" : t.textSub, border: pageTab === k ? "1px solid transparent" : `1px solid ${t.border}`, background: pageTab === k ? "linear-gradient(135deg,#1e3a8a,#2563eb)" : t.pageBg }}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+      )}
+      {canManage && attachedError && pageTab === "modules" && (
+        <p style={{ fontSize: 12, color: "#f59e0b", fontFamily: FF, margin: "0 0 10px" }}>
+          Assessments could not be loaded: {attachedError}{" "}
+          <button onClick={() => loadAttached()} style={{ padding: 0, border: "none", background: "transparent", color: "#3b82f6", fontWeight: FONT_WEIGHT.bold, fontSize: 12, fontFamily: FF, cursor: "pointer", textDecoration: "underline" }}>Retry</button>
+        </p>
+      )}
+
       {/* ═══ 3-PANEL WORKSPACE ═══ */}
       <div
         ref={containerRef}
@@ -1543,6 +1748,7 @@ export default function TrainerCourseModules() {
           boxShadow: t.shadow,
           height: "calc(100dvh - 340px)",
           minHeight: 420,
+          ...(pageTab === "plans" && canManage ? { display: "none" } : {}),
         }}
       >
         {/* Panel 1: Content type */}
@@ -1562,6 +1768,7 @@ export default function TrainerCourseModules() {
                   onClick={() => {
                     setType(tp);
                     setFile(null);
+                    setThumb(null);
                     setTitle("");
                     setAddError("");
                   }}
@@ -1622,6 +1829,7 @@ export default function TrainerCourseModules() {
                 className="tcmod-row"
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: 12,
@@ -1670,6 +1878,20 @@ export default function TrainerCourseModules() {
                     <p style={{ fontSize: 11, color: t.textMuted, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: FF }}>
                       {m.url}
                     </p>
+                    {linkIssues[m.id] && (
+                      <p style={{ fontSize: 11, color: "#f59e0b", margin: "2px 0 0", fontFamily: FF }}>
+                        {linkIssues[m.id].status === 409
+                          ? "Saved, but the previous file is still being released, so it is not linked yet. "
+                          : "Saved, but not linked yet. "}
+                        <button
+                          onClick={() => retryLink(m)}
+                          disabled={linkIssues[m.id].retrying}
+                          style={{ padding: 0, border: "none", background: "transparent", color: "#3b82f6", fontWeight: FONT_WEIGHT.bold, fontSize: 11, fontFamily: FF, cursor: "pointer", textDecoration: "underline" }}
+                        >
+                          {linkIssues[m.id].retrying ? "Retrying..." : "Retry"}
+                        </button>
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -1693,6 +1915,16 @@ export default function TrainerCourseModules() {
                     <Trash2 size={15} />
                   </button>
                 </div>
+
+                {canManage && (
+                  <ModuleAssessments
+                    t={t}
+                    courseId={courseId}
+                    module={m}
+                    items={attachedByModule[m.id] || []}
+                    onChanged={() => loadAttached(true)}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -1727,6 +1959,7 @@ export default function TrainerCourseModules() {
                     onClick={() => {
                       setType(tp);
                       setFile(null);
+                      setThumb(null);
                       setTitle("");
                       setAddError("");
                     }}
@@ -1782,6 +2015,33 @@ export default function TrainerCourseModules() {
               </label>
             </div>
 
+            {type === "VIDEO" && (
+              <div>
+                <label style={labelStyle}>Thumbnail <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0, opacity: 0.7 }}>(optional)</span></label>
+                <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: RADIUS.chip, border: `2px dashed ${t.border}`, background: t.pageBg, cursor: "pointer" }}>
+                  {thumbPreview ? (
+                    <img src={thumbPreview} alt="Thumbnail preview" style={{ width: 64, height: 36, objectFit: "cover", borderRadius: 4, flexShrink: 0 }} />
+                  ) : (
+                    <Upload size={16} color={t.textMuted} />
+                  )}
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.textSub, fontFamily: FF, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {thumb ? thumb.name : "Click to choose an image"}
+                  </span>
+                  {thumb && (
+                    <button
+                      type="button"
+                      title="Remove thumbnail"
+                      onClick={(e) => { e.preventDefault(); setThumb(null); }}
+                      style={{ padding: 2, border: "none", background: "transparent", color: t.textMuted, cursor: "pointer", display: "flex" }}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                  <input type="file" style={{ display: "none" }} accept="image/*" onChange={handleThumbChange} />
+                </label>
+              </div>
+            )}
+
             {addError && (
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderRadius: RADIUS.chip, background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.25)" }}>
                 <AlertCircle size={14} color="#f87171" style={{ flexShrink: 0 }} />
@@ -1816,6 +2076,9 @@ export default function TrainerCourseModules() {
           </div>
         </div>
       </div>
+      {canManage && pageTab === "plans" && (
+        <CourseStudyPlanTab t={t} courseId={courseId} modules={modules} />
+      )}
       {upgradeConfig && (
         <UpgradeModal
           isOpen={!!upgradeConfig}

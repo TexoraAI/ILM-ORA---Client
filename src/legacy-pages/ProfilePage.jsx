@@ -50,6 +50,7 @@ import { useAvatarContext } from "../context/AvatarContext";
 import authService from "../services/authService";
 import userService from "@/services/userService";
 import { getOrgSummary } from "../services/batchService";
+import BillingPanel from "@/components/billing/BillingPanel";
 
 /* ── Mark the profile as complete ── */
 const syncProfileCompleted = (value) => {
@@ -249,8 +250,6 @@ const ROLE_CONFIG = {
     avatar: "S",
     heroGradient: "from-[#7B2FF7] via-[#C030A0] to-[#F4962A]",
     accent: "violet",
-    plan: "Student Pro",
-    planPrice: "₹499/mo",
   },
   trainer: {
     label: "Trainer",
@@ -262,8 +261,6 @@ const ROLE_CONFIG = {
     avatar: "T",
     heroGradient: "from-[#7B2FF7] via-[#C030A0] to-[#F4962A]",
     accent: "emerald",
-    plan: "Trainer Elite",
-    planPrice: "₹1,299/mo",
   },
   admin: {
     label: "Admin",
@@ -275,8 +272,6 @@ const ROLE_CONFIG = {
     avatar: "A",
     heroGradient: "from-[#7B2FF7] via-[#C030A0] to-[#F4962A]",
     accent: "rose",
-    plan: "Enterprise",
-    planPrice: "₹4,999/mo",
   },
   business: {
     label: "Business",
@@ -288,8 +283,6 @@ const ROLE_CONFIG = {
     avatar: "B",
     heroGradient: "from-[#7B2FF7] via-[#C030A0] to-[#F4962A]",
     accent: "amber",
-    plan: "Business Pro",
-    planPrice: "₹8,999/mo",
   },
 };
 
@@ -3657,130 +3650,16 @@ const SecurityTab = ({ accent }) => {
 /* ══════════════════════════════════════════════════════════════
    BILLING TAB — UNCHANGED
 ══════════════════════════════════════════════════════════════ */
-const BillingTab = ({ user, accent }) => {
-  const ac = ACCENT[accent];
-  const history = [
-    {
-      date: "Apr 1, 2025",
-      amount: user.planPrice,
-      status: "Paid",
-      inv: "INV-0048",
-    },
-    {
-      date: "Mar 1, 2025",
-      amount: user.planPrice,
-      status: "Paid",
-      inv: "INV-0041",
-    },
-    {
-      date: "Feb 1, 2025",
-      amount: user.planPrice,
-      status: "Paid",
-      inv: "INV-0033",
-    },
-    {
-      date: "Jan 1, 2025",
-      amount: user.planPrice,
-      status: "Paid",
-      inv: "INV-0025",
-    },
-  ];
-
+const BillingTab = ({ user, accent, roleKey }) => {
+  // UI-8D: the whole billing view now lives in one shared component
+  // (also used by IlmDemoProfilePage.jsx).
   return (
-    <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-2xl p-6 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 shadow-sm">
-        <div className="relative flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Zap className={`w-4 h-4 ${ac.text}`} />
-              <span className="text-xs font-semibold text-gray-400 dark:text-slate-400 uppercase tracking-widest">
-                Current Plan
-              </span>
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
-              {user.plan}
-            </h3>
-            <p className="text-gray-500 dark:text-slate-400 text-sm mt-1">
-              {user.planPrice} · Billed monthly
-            </p>
-            <div className="flex items-center gap-1.5 mt-3">
-              <BadgeCheck className={`w-4 h-4 ${ac.text}`} />
-              <span className="text-xs text-gray-500 dark:text-slate-400">
-                Renews on May 1, 2025
-              </span>
-            </div>
-          </div>
-          <button
-            className={`px-4 py-2 rounded-xl text-sm font-medium text-white ${ac.btn} transition-colors`}
-          >
-            Upgrade Plan
-          </button>
-        </div>
-      </div>
-      <div className="rounded-2xl p-6 shadow-sm bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-gray-900 dark:text-white">
-            Payment Method
-          </h3>
-          <button className={`text-xs ${ac.text} hover:underline`}>
-            Change
-          </button>
-        </div>
-        <div className="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
-          <div className={`p-2.5 rounded-xl ${ac.iconBg}`}>
-            <CreditCard className={`w-5 h-5 ${ac.text}`} />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-900 dark:text-white">
-              Visa ending in 4242
-            </p>
-            <p className="text-xs text-gray-400 dark:text-slate-400">
-              Expires 08/2027
-            </p>
-          </div>
-          <span
-            className={`ml-auto text-xs px-2 py-1 rounded-full border ${ac.badge}`}
-          >
-            Default
-          </span>
-        </div>
-      </div>
-      <div className="rounded-2xl p-6 shadow-sm bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 space-y-4">
-        <h3 className="font-semibold text-gray-900 dark:text-white">
-          Payment History
-        </h3>
-        <div className="space-y-1">
-          {history.map((h, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-1.5 rounded-lg bg-gray-100 dark:bg-white/10">
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-800 dark:text-white/90">
-                    {h.inv}
-                  </p>
-                  <p className="text-xs text-gray-400 dark:text-slate-500">
-                    {h.date}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-gray-900 dark:text-white">
-                  {h.amount}
-                </span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30">
-                  {h.status}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <BillingPanel
+      user={user}
+      accent={accent}
+      roleKey={roleKey}
+      planLabel="Current Plan"
+    />
   );
 };
 
@@ -3833,8 +3712,16 @@ const ProfilePage = ({ roleOverride, onClose } = {}) => {
         const data = res.data;
         const roleLabel = (() => {
           if (!data?.roles) return ROLE_CONFIG[roleKey].label;
-          const r = data.roles.toString().toLowerCase();
-          return r.charAt(0).toUpperCase() + r.slice(1);
+          // UI-8D: "ROLE_TRAINER" -> "Trainer" (first role only; TENANT_ADMIN -> "Admin")
+          const r = data.roles
+            .toString()
+            .split(",")[0]
+            .trim()
+            .toLowerCase()
+            .replace(/^role_/, "");
+          if (r === "tenant_admin") return "Admin";
+          const t = r.replace(/_/g, " ");
+          return t.charAt(0).toUpperCase() + t.slice(1);
         })();
         const apiName = data?.displayName || ROLE_CONFIG[roleKey].name;
         const apiEmail = data?.email || ROLE_CONFIG[roleKey].email;
@@ -3981,7 +3868,7 @@ const ProfilePage = ({ roleOverride, onClose } = {}) => {
                     <SecurityTab accent={user.accent} />
                   )}
                   {activeTab === "billing" && (
-                    <BillingTab user={user} accent={user.accent} />
+                    <BillingTab user={user} accent={user.accent} roleKey={roleKey} />
                   )}
                 </div>
               </div>

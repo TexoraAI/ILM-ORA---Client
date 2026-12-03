@@ -852,6 +852,19 @@ import {
 } from "@/services/assessmentService";
 
 import { progressService } from "@/services/progressService";
+// P4Z2: by-id entry (assignmentId in the URL) + access handling; P4Z building blocks used as delivered
+import AssignmentDetail from "./AssignmentDetail";
+import CourseItemAccessState from "../components/student/CourseItemAccessState";
+import { parseAccessError } from "../services/accessError";
+import { readItemContext, myCoursesHref } from "../services/courseItemRoutes";
+
+// Visible keyboard focus for the list controls (scoped; no global CSS touched)
+if (typeof document !== "undefined" && !document.getElementById("sa-focus-style")) {
+  const tag = document.createElement("style");
+  tag.id = "sa-focus-style";
+  tag.textContent = ".sa-focus:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }";
+  document.head.appendChild(tag);
+}
 
 // ── Golden Reference design system — same tokens + shell used by the
 // Student Dashboard (and now AssignmentDetail). No local CSS variables,
@@ -872,9 +885,10 @@ const getEmailFromToken = () => {
 };
 
 /* ─── Component ──────────────────────────────────────────────────────────── */
-export default function StudentAssignments() {
+function AssignmentsList() {
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [access, setAccess] = useState(null); // { code } when GET /assignments/student itself is denied
   const navigate = useNavigate();
 
   /* ── Progress state ── */
@@ -960,7 +974,9 @@ export default function StudentAssignments() {
         }
       }
     } catch (error) {
-      console.error("Error loading assignments:", error);
+      const denied = parseAccessError(error);
+      if (denied) setAccess({ code: denied.code });
+      else console.error("Error loading assignments:", error?.response?.status ?? "network error"); // status only: never log the error object
     } finally {
       setLoading(false);
     }
@@ -977,11 +993,20 @@ export default function StudentAssignments() {
     navigate(`/onboarding?section=${encodeURIComponent(`/student/assignments/${a.id}`)}`);
   };
 
+  /* ── Not allowed (contract B) ── */
+  if (access) {
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <CourseItemAccessState code={access.code} returnTo={myCoursesHref()} backLabel="Back to my courses" dark={isDark} />
+      </PageContainer>
+    );
+  }
+
   /* ── Loading ── */
   if (loading) {
     return (
       <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
-        <div style={{
+        <div role="status" style={{
           textAlign: "center", padding: "80px 20px", color: t.textMuted,
           fontSize: 14, fontWeight: 500, fontFamily: "'Poppins',sans-serif",
         }}>
@@ -1024,7 +1049,7 @@ export default function StudentAssignments() {
 
       {/* ── Locked toast ── */}
       {lockedMsg && (
-        <div style={{
+        <div role="status" style={{
           position: "fixed", top: 20, left: "50%", transform: "translateX(-50%)", zIndex: 9999,
           padding: "12px 20px", borderRadius: 14, background: t.cardBg,
           border: "1px solid rgba(251,146,60,0.3)", color: t.text,
@@ -1083,7 +1108,7 @@ export default function StudentAssignments() {
             <span style={{ width: 1, height: 14, background: t.actBorder }} />
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span style={{ color: "#34d399", fontWeight: 700 }}>
-                {completedAssignmentIds.length} / {assignments.length} submitted
+                {assignments.filter((x) => completedAssignmentIds.includes(x.id)).length} / {assignments.length} submitted
               </span>
               <div style={{ height: 4, background: t.barBg, borderRadius: 99, overflow: "hidden", width: 100 }}>
                 <div style={{ height: "100%", background: "#34d399", borderRadius: 99, width: `${progressPercentage}%`, transition: "width 0.7s ease" }} />
@@ -1218,6 +1243,8 @@ export default function StudentAssignments() {
 
                 {/* Button */}
                 <button
+                  type="button"
+                  className="sa-focus"
                   onClick={() => handleNavigate(a, index)}
                   style={{
                     marginTop: "auto", width: "100%", display: "flex", alignItems: "center",
@@ -1256,4 +1283,17 @@ function tagStyle(bg, color, border) {
     borderRadius: 8, fontSize: 11, fontWeight: 700, letterSpacing: "0.04em",
     background: bg, color, border: `1px solid ${border}`, fontFamily: "'Poppins',sans-serif",
   };
+}
+
+// P4Z2 entry: /onboarding?section=/student/assignments&assignmentId=<id>&courseId=<id>&returnTo=...
+// opens that assignment directly (nothing else is fetched, so nothing is preloaded for a student
+// without access); with no assignmentId the normal list shows. The context is read once after
+// mount (SSR-safe). The list's sequential "submit the previous one first" gate applies to the
+// list only, not to items opened from a course module.
+export default function StudentAssignments() {
+  const [ctx, setCtx] = useState(undefined);
+  useEffect(() => { setCtx(readItemContext()); }, []);
+  if (ctx === undefined) return null;
+  if (ctx.assignmentId) return <AssignmentDetail key={ctx.assignmentId} assignmentId={ctx.assignmentId} />;
+  return <AssignmentsList />;
 }

@@ -720,6 +720,7 @@ import {
   X,
 } from "lucide-react";
 import { useNavigate } from "@/lib/routerCompat";
+import { useRouter, useSearchParams } from "next/navigation";
 import auth from "../auth";
 import UpgradeModal from "../components/plan/UpgradeModal";
 import { parsePlanError } from "../services/planErrorHandler";
@@ -930,8 +931,17 @@ const getDefaultQuestion = (type) => {
 /* ═══════════════════════════════════════════════════════════
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════ */
-const CreateQuiz = () => {
+// Optional props (used when opened from a module): link the new quiz to a course module.
+// Link context passed by the module screen (?courseId=&contentItemId=&returnTo=). returnTo must stay inside /trainer/.
+const safeReturnTo = (v) => (typeof v === "string" && v.startsWith("/trainer/") && !v.includes("\\") ? v : null);
+
+const CreateQuiz = ({ linkCourseId: linkCourseIdProp, linkContentItemId: linkContentItemIdProp, onCreated } = {}) => {
   const navigate = useNavigate();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const linkCourseId = linkCourseIdProp ?? searchParams?.get("courseId") ?? null;
+  const linkContentItemId = linkContentItemIdProp ?? searchParams?.get("contentItemId") ?? null;
+  const returnTo = safeReturnTo(searchParams?.get("returnTo"));
   const [dark, setDark] = useState(isDarkFn);
   const t = dark ? T.dark : T.light;
 
@@ -1039,7 +1049,10 @@ const CreateQuiz = () => {
 
     try {
       setLoading(true);
-      const quizRes = await createQuiz({ title, batchId, instructions, quizType, difficulty, category, timeLimit, totalMarks });
+      const linkFields = linkCourseId && linkContentItemId
+        ? { linkedCourseId: Number(linkCourseId), contentItemId: Number(linkContentItemId) }
+        : {};
+      const quizRes = await createQuiz({ title, batchId, instructions, quizType, difficulty, category, timeLimit, totalMarks, ...linkFields });
       const quizId = quizRes.data.id;
 
       for (const q of questions) {
@@ -1063,6 +1076,8 @@ const CreateQuiz = () => {
       setQuestions([getDefaultQuestion("")]);
       clearUpload();
       fetchUsage();
+      if (onCreated) onCreated();
+      if (returnTo) router.push(returnTo);
     } catch (err) {
       console.error(err);
       const planError = parsePlanError(err);
@@ -1094,6 +1109,11 @@ const CreateQuiz = () => {
         @keyframes cq-spin { to { transform: rotate(360deg); } }
         @media (max-width:700px) { .cq-grid-2 { grid-template-columns: 1fr !important; } .cq-grid-3 { grid-template-columns: 1fr !important; } .cq-opt-grid { grid-template-columns: 1fr !important; } }
       `}</style>
+      {linkCourseId && linkContentItemId && (
+        <div style={{ marginBottom: 12, padding: "8px 14px", borderRadius: RADIUS.chip, border: `1px solid ${t.border}`, background: t.actBg || t.cardBg, color: t.text, fontSize: 12, fontFamily: FONT_FAMILY }}>
+          Creating for course {linkCourseId}, module {linkContentItemId}
+        </div>
+      )}
       {usage && (
         <div
           style={{

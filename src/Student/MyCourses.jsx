@@ -15,6 +15,8 @@ import {
 
 import { courseService } from "@/services/courseService";
 import { progressService } from "@/services/progressService";
+import { studentOnboardingService } from "@/services/studentOnboardingService";
+import MyLearningSection from "./MyLearningSection";
 
 // ── Same Global Design System the Dashboard (Golden Reference) uses.
 // Nothing page-specific is redefined here — tokens, StatCard, and
@@ -67,6 +69,8 @@ const MyCourses = () => {
   const [loading, setLoading] = useState(true);
   const [lockedCount, setLockedCount] = useState(0);
   const [planSummary, setPlanSummary] = useState(null);
+  const [learning, setLearning] = useState([]);
+  const [learningDone, setLearningDone] = useState(false);
 
   const [isDark, setIsDark] = useState(
     () =>
@@ -128,15 +132,50 @@ const MyCourses = () => {
     }).catch(() => setPlanSummary(null));
   }, [studentEmail]);
 
-  const filtered = courses.filter((c) => c.title?.toLowerCase().includes(search.toLowerCase()));
+  // Courses from GET /courses/my-learning (staff grant, landing, catalog...) that are not batch courses.
+  useEffect(() => {
+    let alive = true;
+    studentOnboardingService
+      .getMyLearning()
+      .then(async (r) => {
+        const list = Array.isArray(r?.data) ? r.data : [];
+        if (!alive) return;
+        setLearning(list);
+        if (!studentEmail) return;
+        const entries = await Promise.all(
+          list.map(async (c) => {
+            try {
+              const res = await progressService.getProgress(studentEmail, c.id);
+              return [c.id, res.data];
+            } catch {
+              return [c.id, null];
+            }
+          }),
+        );
+        if (alive) setProgressMap((prev) => ({ ...Object.fromEntries(entries.filter(([, v]) => v)), ...prev }));
+      })
+      .catch(() => {})
+      .finally(() => alive && setLearningDone(true));
+    return () => {
+      alive = false;
+    };
+  }, [studentEmail]);
 
-  const totalCourses = courses.length;
-  const completedCourses = courses.filter((c) => {
+  const extraCourses = learning.filter((c) => !courses.some((b) => String(b.id) === String(c.id)));
+  const allCourses = [...courses, ...extraCourses];
+  const isExtra = (c) => extraCourses.some((e) => e.id === c.id);
+  const pageLoading = loading || !learningDone;
+
+  const filtered = allCourses.filter((c) => c.title?.toLowerCase().includes(search.toLowerCase()));
+
+  const totalCourses = allCourses.length;
+  const completedCourses = allCourses.filter((c) => {
     const p = progressMap[c.id];
     return p && p.progressPercentage >= 100;
   }).length;
-  const inProgressCourses = courses.filter((c) => {
+  const inProgressCourses = allCourses.filter((c) => {
     const p = progressMap[c.id];
+    if (isExtra(c)) return !(p && p.progressPercentage >= 100);
     return p && p.progressPercentage > 0 && p.progressPercentage < 100;
   }).length;
 
@@ -207,9 +246,14 @@ const MyCourses = () => {
       {/* ═══ STAT CARDS — same StatCard component as Dashboard ═══ */}
       <div className="stat-grid" style={{ marginBottom: 20 }}>
         {stats.map((s, i) => (
-          <StatCard key={i} stat={s} index={i} loading={loading} />
+          <StatCard key={i} stat={s} index={i} loading={pageLoading} />
         ))}
       </div>
+
+      <MyLearningSection
+        t={t}
+        onOpen={(cid) => navigate(`/onboarding?section=${encodeURIComponent(`/student/course/${cid}`)}`)}
+      />
 
       {/* ═══ SEARCH ═══ */}
       <div style={{ marginBottom: 20 }}>
@@ -248,7 +292,7 @@ const MyCourses = () => {
       </div>
 
       {/* ═══ COURSE GRID — identical card design to Dashboard's CoursesTab ═══ */}
-      {loading ? (
+      {pageLoading ? (
         <div className="courses-grid">
           {[1, 2, 3].map((i) => (
             <div key={i} style={{ background: t.cardBg, border: `1px solid ${t.border}`, borderRadius: 20, padding: 22, animation: "pulse 1.5s ease-in-out infinite" }}>

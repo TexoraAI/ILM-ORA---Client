@@ -34,6 +34,11 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "@/lib/routerCompat";
 import { courseService } from "../../services/courseService";
+import {
+  useLandingStatus,
+  useStartLanding,
+} from "../../services/landingIntent";
+import { usePublicShell } from "@/context/PublicShellContext";
 import { getCourseSlug, resolveCourseId } from "@/lib/courseSlug";
 export default function CourseDetailsPage() {
   // const navigate = useNavigate();
@@ -70,7 +75,24 @@ export default function CourseDetailsPage() {
   // Defaulting to `true` so "Start Course" is reachable for now.
   const isEnrolled = true;
   const hasProgress = false; // TODO: wire real progress once available
-  const startCourseLabel = hasProgress ? "Continue Learning" : "Start Course";
+  // "Start free": all logic (login hand-off, intent saving, enroll, errors) lives in
+  // services/landingIntent.js. courseData.id is the FeaturedProgram id that
+  // courses.landing_course_id points to (same id the list/home cards use).
+  let publicShell = null;
+  try {
+    publicShell = usePublicShell();
+  } catch {
+    publicShell = null;
+  }
+  const openLogin =
+    typeof publicShell?.setShowLoginModal === "function"
+      ? () => publicShell.setShowLoginModal(true)
+      : undefined; // falls back to /login?intent=landing-<id>
+  const { start: startLanding, busyId } = useStartLanding({ navigate, openLogin });
+  const landingStatus = useLandingStatus(courseData?.id); // contract B
+  const startingFree = busyId != null && busyId === Number(courseData?.id);
+  const handleStartFree = () => startLanding(courseData?.id, courseData?.title);
+  const startCourseLabel = hasProgress ? "Continue Learning" : "Start free";
     const goToProgramPlayer = () =>
     navigate(`/program-player/${getCourseSlug(courseData)}`);
 
@@ -1060,13 +1082,28 @@ export default function CourseDetailsPage() {
                   </div>
 
                   {isEnrolled ? (
-                    <button
-                      onClick={goToProgramPlayer}
-                      className="w-full bg-gradient-to-r from-[#F97316] to-[#ea580c] hover:brightness-105 text-white py-3 sm:py-4 rounded-lg sm:rounded-xl font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all mb-2.5 sm:mb-3 flex items-center justify-center gap-2"
-                    >
-                      <PlayCircle size={18} />
-                      {startCourseLabel}
-                    </button>
+                    landingStatus === "soon" ? (
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        className="w-full bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 py-3 sm:py-4 rounded-lg sm:rounded-xl font-bold text-sm sm:text-base cursor-not-allowed mb-2.5 sm:mb-3 flex items-center justify-center gap-2"
+                      >
+                        <PlayCircle size={18} />
+                        Coming soon
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleStartFree}
+                        disabled={startingFree || landingStatus === "loading"}
+                        aria-busy={startingFree}
+                        className="w-full bg-gradient-to-r from-[#F97316] to-[#ea580c] hover:brightness-105 text-white py-3 sm:py-4 rounded-lg sm:rounded-xl font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all mb-2.5 sm:mb-3 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]"
+                      >
+                        <PlayCircle size={18} />
+                        {startingFree ? "Enrolling..." : startCourseLabel}
+                      </button>
+                    )
                   ) : (
                     <button
                       onClick={() => setShowEnrollModal(true)}
@@ -1075,6 +1112,16 @@ export default function CourseDetailsPage() {
                       Enroll Now
                     </button>
                   )}
+
+                  {/* The old "Start course" behaviour (open the program player) is kept here
+                      as a plain preview; it is not a Start/Enroll button. */}
+                  <button
+                    type="button"
+                    onClick={goToProgramPlayer}
+                    className="w-full border border-[#F97316] text-[#F97316] bg-transparent py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-semibold transition-all mb-2.5 sm:mb-3 text-xs sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]"
+                  >
+                    Preview program
+                  </button>
 
                   <button
                     onClick={scrollToSyllabus}
@@ -1210,14 +1257,30 @@ export default function CourseDetailsPage() {
             {courseData.price}
           </p>
         </div>
-        <button
-          onClick={
-            isEnrolled ? goToProgramPlayer : () => setShowEnrollModal(true)
-          }
-          className="bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md flex items-center gap-1.5 flex-shrink-0"
-        >
-          {isEnrolled ? startCourseLabel : "Enroll Now"}
-        </button>
+        {isEnrolled && landingStatus === "soon" ? (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 px-5 py-2.5 rounded-xl font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5 flex-shrink-0 min-w-[120px]"
+          >
+            Coming soon
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={isEnrolled ? handleStartFree : () => setShowEnrollModal(true)}
+            disabled={isEnrolled && (startingFree || landingStatus === "loading")}
+            aria-busy={startingFree}
+            className="bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-1.5 flex-shrink-0 min-w-[120px] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]"
+          >
+            {isEnrolled
+              ? startingFree
+                ? "Enrolling..."
+                : startCourseLabel
+              : "Enroll Now"}
+          </button>
+        )}
       </div>
 
       {/* ── Enroll Modal ── */}

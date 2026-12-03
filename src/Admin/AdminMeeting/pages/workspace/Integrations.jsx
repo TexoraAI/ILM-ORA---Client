@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CalendarDays, MailCheck } from "lucide-react";
+import { CalendarDays, MailCheck, Bot } from "lucide-react";
 import PageHead from "../../components/PageHead";
+import ToracxNotetakerPanel from "../../components/ToracxNotetakerPanel";
 import { getSyncStatus } from "../../../../services/calendarSyncService";
+import { canManageToracx } from "../../../../services/toracxService";
 
 export default function Integrations({ onNavigate }) {
   const [googleConnected, setGoogleConnected] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState("list"); // "list" | "toracx"
+  const [isOrgAdmin, setIsOrgAdmin] = useState(false);
 
   const loadStatus = () => {
     setLoading(true);
@@ -22,7 +26,12 @@ export default function Integrations({ onNavigate }) {
 
   useEffect(() => {
     loadStatus();
+    setIsOrgAdmin(canManageToracx());
   }, []);
+
+  if (view === "toracx" && isOrgAdmin) {
+    return <ToracxNotetakerPanel onBack={() => setView("list")} />;
+  }
 
   const items = [
     {
@@ -84,6 +93,26 @@ export default function Integrations({ onNavigate }) {
             </div>
           );
         })}
+
+        {isOrgAdmin && (
+          <div className="integration-card" key="toracx">
+            <div className="integration-top">
+              <div className="integration-icon">
+                <Bot size={19} />
+              </div>
+              <div>
+                <b>ToRA CX Notetaker</b>
+                <span className="muted">AI transcripts and notes</span>
+              </div>
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              Create an API key for the ToRA CX notetaker
+            </p>
+            <button className="btn-primary btn-sm" onClick={() => setView("toracx")}>
+              Manage
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

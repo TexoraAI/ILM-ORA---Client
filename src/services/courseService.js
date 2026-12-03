@@ -143,6 +143,15 @@ export const courseService = {
     });
   },
 
+  // P4T: active enrollment counts for the given course ids -> { "15": 1, "17": 0 }
+  getEnrollmentCounts(courseIds) {
+    const ids = Array.isArray(courseIds) ? courseIds.join(",") : String(courseIds ?? "");
+    return axios.get(`${API}/courses/enrollment-counts`, {
+      params: { courseIds: ids },
+      headers: authHeader(),
+    });
+  },
+
   // ===================== FEATURED COURSE ENDPOINTS =====================
   // Base path: /api/course/v1/featurecourse
 

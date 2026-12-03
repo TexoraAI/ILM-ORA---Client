@@ -89,6 +89,14 @@ const DEMO_ORGS = [
 ];
 
 // Map backend org shape → UI shape
+// Read-only display helper: empty -> "-" (a date may arrive as [y, m, d])
+const dash = (v) =>
+  v == null || v === ""
+    ? "-"
+    : Array.isArray(v)
+      ? v.map((n) => String(n).padStart(2, "0")).join("-")
+      : String(v);
+
 function mapOrg(o) {
   return {
     id: o.id,
@@ -100,6 +108,13 @@ function mapOrg(o) {
     status: (o.status || "active").toLowerCase(),
     managerName: o.managerName || "—",
     managerEmail: o.managerEmail || "—",
+    // plan expiry and limits: exact OrganizationResponse field names
+    planExpiryDate: o.planExpiryDate ?? null,
+    maxStudents: o.maxStudents ?? null,
+    maxTrainers: o.maxTrainers ?? null,
+    maxDepartments: o.maxDepartments ?? null,
+    maxBranchesPerDept: o.maxBranchesPerDept ?? null,
+    maxBatchesPerBranch: o.maxBatchesPerBranch ?? null,
         ownerId: o.ownerId || null,
     products: Array.isArray(o.products) ? o.products : [],
     createdAt: o.createdAt || null,
@@ -395,7 +410,11 @@ const OrgDetailsPanel = ({
   );
 
   const statusCfg = STATUS_CONFIG[(org.status || "active").toLowerCase()];
-  const planCfg = PLAN_CONFIG[(org.plan || "trial").toLowerCase()];
+  const planCfg = PLAN_CONFIG[(org.plan || "trial").toLowerCase()] || {
+    label: org.plan || "-",
+    bg: "#f1f5f9",
+    color: "#64748b",
+  };
 
   return (
     <div
@@ -1004,6 +1023,36 @@ const OrgDetailsPanel = ({
 
           {!editing && (
             <>
+              {/* Plan, expiry and limits: read-only, "-" when empty */}
+              {[
+                { label: "Plan", val: capacity?.plan ?? org.plan },
+                {
+                  label: "Plan Expiry",
+                  val: capacity?.planExpiryDate ?? org.planExpiryDate,
+                },
+                {
+                  label: "Max Students",
+                  val: capacity?.maxStudents ?? org.maxStudents,
+                },
+                {
+                  label: "Max Trainers",
+                  val: capacity?.maxTrainers ?? org.maxTrainers,
+                },
+                {
+                  label: "Max Departments",
+                  val: capacity?.maxDepartments ?? org.maxDepartments,
+                },
+                {
+                  label: "Max Branches/Dept",
+                  val: capacity?.maxBranchesPerDept ?? org.maxBranchesPerDept,
+                },
+                {
+                  label: "Max Batches/Branch",
+                  val: capacity?.maxBatchesPerBranch ?? org.maxBatchesPerBranch,
+                },
+              ].map(({ label, val }) => (
+                <Row key={label} label={label} value={dash(val)} />
+              ))}
               {capacity ? (
                 <>
                   {[
@@ -1017,20 +1066,7 @@ const OrgDetailsPanel = ({
                     { label: "Industry", val: capacity.industry },
                     { label: "Mobile Number", val: capacity.mobileNumber },
                     { label: "Description", val: capacity.description },
-                    { label: "Plan", val: capacity.plan },
                     { label: "Status", val: capacity.status },
-                    { label: "Plan Expiry", val: capacity.planExpiryDate },
-                    { label: "Max Students", val: capacity.maxStudents },
-                    { label: "Max Trainers", val: capacity.maxTrainers },
-                    { label: "Max Departments", val: capacity.maxDepartments },
-                    {
-                      label: "Max Branches/Dept",
-                      val: capacity.maxBranchesPerDept,
-                    },
-                    {
-                      label: "Max Batches/Branch",
-                      val: capacity.maxBatchesPerBranch,
-                    },
                   ]
                     .filter(({ val }) => val != null && val !== "")
                     .map(({ label, val }) => (
@@ -1461,7 +1497,11 @@ const OrgRow = ({
 }) => {
   const [hov, setHov] = useState(false);
   const statusCfg = STATUS_CONFIG[(org.status || "active").toLowerCase()];
-  const planCfg = PLAN_CONFIG[(org.plan || "trial").toLowerCase()];
+  const planCfg = PLAN_CONFIG[(org.plan || "trial").toLowerCase()] || {
+    label: org.plan || "-",
+    bg: "#f1f5f9",
+    color: "#64748b",
+  };
 
   return (
     <div

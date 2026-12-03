@@ -2947,6 +2947,30 @@ export const IM_STYLES = {
     flexShrink: 0,
     display: "block",
   },
+  // ToRA CX notetaker recording badge: solid red pill, visibly different
+  // from the host's own REC badge (blinking, tinted, top-left).
+  notetakerBadge: {
+    display: "flex",
+    alignItems: "center",
+    gap: 7,
+    fontSize: 12,
+    fontWeight: 600,
+    color: "var(--im-nt-text)",
+    background: "var(--im-nt-bg)",
+    border: "1px solid var(--im-nt-border)",
+    borderRadius: 999,
+    padding: "5px 11px",
+    whiteSpace: "nowrap",
+  },
+  notetakerDot: {
+    width: 8,
+    height: 8,
+    borderRadius: "50%",
+    background: "#ffffff",
+    flexShrink: 0,
+    animation: "livePulse 1.2s ease-in-out infinite",
+    display: "inline-block",
+  },
   peopleCountBadge: {
     display: "flex",
     alignItems: "center",

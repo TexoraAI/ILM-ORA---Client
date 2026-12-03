@@ -4066,6 +4066,7 @@ import Navbar from "./components/Navbar";
 import AnnouncementBanner from "./components/AnnouncementBanner";
 
 import { courseService } from "../../services/courseService";
+import { useLandingStatuses, useStartLanding } from "../../services/landingIntent";
 import { subscribeNewsletter } from "../../services/notificationService";
 import TexoraFloatingWidget from "./components/TexoraFloatingWidget";
 import HorizontalCarousel from "./components/HorizontalCarousel";
@@ -7714,6 +7715,19 @@ export default function LMSHomepage({ theme, toggleTheme }) {
  
   const navigate = useNavigate();
 
+  // Start / Choose on a Featured program card: shared flow in services/landingIntent.js.
+  // One batched "Coming soon" status call for every API card on the page (contract C).
+  const { start: startLanding, busyId: startingLandingId } = useStartLanding({
+    navigate,
+    openLogin: openLoginModal,
+  });
+  const landingStatusOf = useLandingStatuses(
+    Object.values(featuredPrograms)
+      .flat()
+      .filter((c) => c.fromApi)
+      .map((c) => c.id),
+  );
+
   const startCarouselTimer = () => {
     clearInterval(carouselTimerRef.current);
     carouselTimerRef.current = setInterval(() => {
@@ -7777,6 +7791,9 @@ export default function LMSHomepage({ theme, toggleTheme }) {
             projects: p.projects,
             syllabusWeeks: [],
             enrollmentUrl: p.enrollmentUrl || "",
+            // id above is the FeaturedProgram id (courses.landing_course_id points to it);
+            // the hard-coded fallback cards below have no such id, so they get no Start.
+            fromApi: true,
             liveSessions: p.liveSessions ?? "—",
             // ── NEW: real badge flags from superadmin, plus discount pricing.
             // Falls back to undefined/false if the backend hasn't been
@@ -8994,17 +9011,52 @@ export default function LMSHomepage({ theme, toggleTheme }) {
                                     </div>
                                   </div>
 
+                                  <div className="mt-auto flex items-center justify-between gap-2">
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       goDetails();
                                     }}
-                                    className="mt-auto inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8] bg-transparent border-none py-1.5 cursor-pointer"
+                                    className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8] bg-transparent border-none py-1.5 cursor-pointer"
                                   >
                                     View Details
                                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                   </button>
+                                  {/* Start free / Coming soon. Only for programs loaded from the
+                                      backend: course.id is the FeaturedProgram id. Same size in
+                                      every state, so nothing shifts when status arrives. */}
+                                  {course.fromApi &&
+                                    (() => {
+                                      const st = landingStatusOf(course.id);
+                                      const startingThis = startingLandingId === Number(course.id);
+                                      return st === "soon" ? (
+                                        <button
+                                          type="button"
+                                          disabled
+                                          aria-disabled="true"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="inline-flex items-center justify-center min-w-[96px] rounded-lg px-3 py-1.5 text-xs font-bold bg-gray-200 text-gray-500 dark:bg-gray-800 dark:text-gray-400 cursor-not-allowed"
+                                        >
+                                          Coming soon
+                                        </button>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          disabled={startingThis || st === "loading"}
+                                          aria-busy={startingThis}
+                                          aria-label={`Start ${course.title} free`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            startLanding(course.id, course.title);
+                                          }}
+                                          className="inline-flex items-center justify-center min-w-[96px] rounded-lg px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-[#F97316] to-[#ea580c] hover:brightness-105 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]"
+                                        >
+                                          {startingThis ? "Enrolling..." : "Start free"}
+                                        </button>
+                                      );
+                                    })()}
+                                  </div>
                                 </div>
                               </div>
                             );

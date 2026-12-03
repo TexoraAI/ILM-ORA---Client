@@ -84,7 +84,7 @@ import {
   playRaiseHandChime,
   primeNotificationAudio,
 } from "./utils/notificationSound";
-import { buildParticipantList } from "./utils/participants";
+import { buildParticipantList, isNotetaker } from "./utils/participants";
 import {
   detectScreenShareSupport,
   detectSpeechRecognitionSupport,
@@ -223,6 +223,7 @@ export function MeetingRoom({
   const [captionsOn, setCaptionsOn] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recToggling, setRecToggling] = useState(false);
+  const [notetakerPresent, setNotetakerPresent] = useState(false); // ToRA CX notetaker bot is in the room
   const [pipWindow, setPipWindow] = useState(null);
   const [copyToast, setCopyToast] = useState(false);
   const [endedToast, setEndedToast] = useState(false);
@@ -413,10 +414,29 @@ export function MeetingRoom({
       // FIX: publish-level events — refresh before subscribe round-trip.
       room.on(RoomEvent.TrackPublished, rebuild);
       room.on(RoomEvent.TrackUnpublished, rebuild);
+      // ToRA CX notetaker: true while any remote participant is the bot.
+      // `except` lets the disconnect handler ignore the leaving participant.
+      const syncNotetaker = (except) => {
+        try {
+          setNotetakerPresent(
+            Array.from(room.remoteParticipants.values()).some(
+              (x) => x !== except && isNotetaker(x),
+            ),
+          );
+        } catch (_) {}
+      };
+      room.on(RoomEvent.ParticipantAttributesChanged, () => {
+        rebuild();
+        syncNotetaker();
+      });
       room.on(RoomEvent.ParticipantConnected, (p) => {
         // The People list always updates immediately, for every event —
         // audio batching below never affects participant state.
         rebuild();
+        syncNotetaker();
+        // The notetaker is shown only as the recording badge: no notice,
+        // no join chime.
+        if (isNotetaker(p)) return;
         pushNotice(`${p.name || p.identity} joined the meeting`, "join");
 
         // Guard against the same identity firing ParticipantConnected
@@ -445,6 +465,8 @@ export function MeetingRoom({
       });
       room.on(RoomEvent.ParticipantDisconnected, (p) => {
         rebuild();
+        syncNotetaker(p);
+        if (isNotetaker(p)) return;
         pushNotice(`${p.name || p.identity} left the meeting`, "leave");
         knownIdentitiesRef.current.delete(p.identity);
         setRaisedHands((prev) => {
@@ -511,6 +533,7 @@ export function MeetingRoom({
           knownIdentitiesRef.current.add(p.identity),
         );
         initialSyncDoneRef.current = true;
+        syncNotetaker(); // the bot may already be in the room
 
         // ── Proactive token refresh for long-running sessions ──────
         // Renews the LiveKit token well before it expires. Does a clean
@@ -1631,6 +1654,20 @@ export function MeetingRoom({
           >
             <ExternalLink size={15} />
           </button>
+          {notetakerPresent && (
+            <div
+              style={S.notetakerBadge}
+              className="im-notetaker-badge"
+              role="status"
+              aria-label="Recording and transcribing: ToRA CX Notetaker is in this meeting"
+              title="ToRA CX Notetaker is recording and transcribing this meeting"
+            >
+              <span style={S.notetakerDot} aria-hidden="true" />
+              <span className="im-notetaker-text">
+                Recording · ToRA CX Notetaker
+              </span>
+            </div>
+          )}
           <div style={S.peopleCountBadge}>
             <Users size={14} />
             {participants.length || 1}
@@ -2288,6 +2325,7 @@ export function MeetingRoom({
           --im-ghost-bg:rgba(255,255,255,.08); --im-ghost-bg-soft:rgba(255,255,255,.04);
           --im-text:#e8eaed; --im-text-soft:#e8eaed; --im-text-mute:#9aa0a6; --im-text-mute2:#9aa0a6;
           --im-scrollbar: rgba(255,255,255,.2);
+          --im-nt-bg:#ea4335; --im-nt-border:rgba(255,255,255,.35); --im-nt-text:#ffffff;
         }
         [data-theme="light"] {
           --im-page:#f1f3f4; --im-panel:#ffffff; --im-panel-elevated:#ffffff;
@@ -2297,6 +2335,12 @@ export function MeetingRoom({
           --im-ghost-bg:rgba(32,33,36,.05); --im-ghost-bg-soft:rgba(32,33,36,.035);
           --im-text:#202124; --im-text-soft:#3c4043; --im-text-mute:#5f6368; --im-text-mute2:#5f6368;
           --im-scrollbar: rgba(32,33,36,.22);
+          --im-nt-bg:#d93025; --im-nt-border:rgba(165,14,14,.5); --im-nt-text:#ffffff;
+        }
+        .im-notetaker-badge { min-width: 0; }
+        @media (max-width: 640px) {
+          .im-notetaker-badge { max-width: 100%; padding: 5px 8px !important; font-size: 11px !important; }
+          .im-notetaker-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         }
         .im-root[data-theme="light"] .im-stage,
         .im-root[data-theme="light"] .im-grid-tile,

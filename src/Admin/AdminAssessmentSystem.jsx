@@ -1095,6 +1095,7 @@ import {
   Hero,
   StatCard,
 } from "@/design-system";
+import PracticeActivityPanel, { PracticeViewSwitch } from "@/components/practice/PracticeActivityPanel";
 
 /* =====================================================================
    NOTE ON ASSUMPTIONS
@@ -1658,6 +1659,7 @@ export default function AdminAssessmentSystem() {
   }, []);
   const t = dark ? T.dark : T.light;
 
+  const [view, setView] = useState("assessments"); // "assessments" | "practice"
   const [activeTab, setActiveTab] = useState("quiz");
   const [expandedId, setExpandedId] = useState(null);
   const [searchTerms, setSearchTerms] = useState({
@@ -1749,8 +1751,18 @@ export default function AdminAssessmentSystem() {
     change: HEADER_META[tab.key].subtitle,
   }));
 
+  if (view === "practice") {
+    return (
+      <PageContainer mode={dark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <PracticeViewSwitch scope="admin" value={view} onChange={setView} />
+        <PracticeActivityPanel scope="admin" />
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer mode={dark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+      <PracticeViewSwitch scope="admin" value={view} onChange={setView} />
       <style>{`
         @media (max-width:560px){
           .assessment-hero-badges{width:100%;}

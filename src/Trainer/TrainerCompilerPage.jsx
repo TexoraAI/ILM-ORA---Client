@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   getMyProblems,
   createCodingProblem,
@@ -498,7 +499,15 @@ const DARK_PALETTE = {
   emptyText: "#737373",
 };
 
+// Link context passed by the module screen (?courseId=&contentItemId=&returnTo=). returnTo must stay inside /trainer/.
+const safeReturnTo = (v) => (typeof v === "string" && v.startsWith("/trainer/") && !v.includes("\\") ? v : null);
+
 export default function TrainerCompilerPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const linkCourseId = searchParams?.get("courseId") ?? null;
+  const linkContentItemId = searchParams?.get("contentItemId") ?? null;
+  const returnTo = safeReturnTo(searchParams?.get("returnTo"));
   // ── dark-mode detection — same concept/pattern as Dashboard.jsx:
   // watch <html> for the `dark` class or `data-theme="dark"` attribute
   // so this page always matches the app-wide theme toggle.
@@ -624,9 +633,16 @@ export default function TrainerCompilerPage() {
         flash("Problem updated!");
       } else {
         // POST /api/v1/problems
-        await createCodingProblem(formData);
+        const linkFields = linkCourseId && linkContentItemId
+          ? { courseId: Number(linkCourseId), contentItemId: Number(linkContentItemId) }
+          : {};
+        await createCodingProblem({ ...formData, ...linkFields });
         flash("Problem created!");
         fetchUsage();
+        if (returnTo) {
+          router.push(returnTo);
+          return;
+        }
       }
       setFormData(emptyProblem);
       setEditingId(null);
@@ -800,6 +816,12 @@ export default function TrainerCompilerPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {linkCourseId && linkContentItemId && (
+        <div style={{ margin: "0 0 12px", padding: "8px 14px", borderRadius: 8, border: `1px solid ${palette.cardBorder}`, background: palette.cardBg, color: palette.text, fontSize: 12 }}>
+          Creating for course {linkCourseId}, module {linkContentItemId}
         </div>
       )}
 

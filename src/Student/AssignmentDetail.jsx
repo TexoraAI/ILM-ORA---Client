@@ -12,6 +12,11 @@ import {
 import { progressService } from "@/services/progressService";
 import UpgradeModal from "@/components/plan/UpgradeModal";
 import { parsePlanError } from "@/services/planErrorHandler";
+// P4Z2: access / context helpers (P4Z building blocks, used as delivered)
+import { parseAccessError, accessMessage } from "../services/accessError";
+import CourseItemAccessState from "../components/student/CourseItemAccessState";
+import { readItemContext, courseViewHref, myCoursesHref } from "../services/courseItemRoutes";
+import { notifyItemCompleted } from "../services/courseCompletionService";
 
 import {
   Award, Calendar, CheckCircle2, FileText,
@@ -46,11 +51,12 @@ const viewerAnimStyles = `
   @keyframes ad-fade-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes ad-slide-up { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
   @keyframes ad-spin { to { transform: rotate(360deg); } }
+  .ad-focus:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
 `;
 
-if (!document.getElementById("ad-viewer-anim")) {
+if (typeof document !== "undefined" && !document.getElementById("ad-viewer-anim2")) {
   const tag = document.createElement("style");
-  tag.id = "ad-viewer-anim";
+  tag.id = "ad-viewer-anim2";
   tag.textContent = viewerAnimStyles;
   document.head.appendChild(tag);
 }
@@ -139,6 +145,10 @@ function DocViewer({ file, objectUrl, onClose, t }) {
             {["small", "medium", "full"].map((s) => (
               <button
                 key={s}
+                type="button"
+                className="ad-focus"
+                aria-label={`Viewer size: ${sizeMap[s].label}`}
+                aria-pressed={size === s}
                 onClick={() => setSize(s)}
                 title={sizeMap[s].label}
                 style={{
@@ -157,6 +167,9 @@ function DocViewer({ file, objectUrl, onClose, t }) {
             <div style={{ width: 1, height: 20, background: t.border, margin: "0 2px" }} />
 
             <button
+              type="button"
+              className="ad-focus"
+              aria-label="Open in full tab"
               onClick={() => window.open(objectUrl, "_blank")}
               title="Open in full tab"
               style={{
@@ -169,6 +182,9 @@ function DocViewer({ file, objectUrl, onClose, t }) {
             </button>
 
             <button
+              type="button"
+              className="ad-focus"
+              aria-label="Close viewer"
               onClick={onClose}
               title="Close"
               style={{
@@ -210,8 +226,13 @@ function DocViewer({ file, objectUrl, onClose, t }) {
 }
 
 /* ─── Main Component ─────────────────────────────────────────────── */
-export default function AssignmentDetail() {
-  const { id } = useParams();
+export default function AssignmentDetail({ assignmentId: assignmentIdProp } = {}) {
+  const params = useParams();
+  // P4Z2: a by-id deep link (section=/student/assignments&assignmentId=..) passes assignmentId as a prop;
+  // the existing /student/assignments/:id route keeps working through useParams.
+  const id = assignmentIdProp ?? params?.id;
+  // Optional context from the URL (courseId, returnTo); every field may be null.
+  const [ctx] = useState(() => readItemContext());
 
   const [assignment, setAssignment]               = useState(null);
   const [files, setFiles]                         = useState([]);
@@ -228,11 +249,23 @@ export default function AssignmentDetail() {
   const [usage, setUsage] = useState(null);
   const [upgradeConfig, setUpgradeConfig] = useState(null);
 
+  // P4Z2 state
+  const [access, setAccess]               = useState(null);   // { code } when the assignment cannot be opened
+  const [loadIssue, setLoadIssue]         = useState(null);   // "notfound" | "error"
+  const [notice, setNotice]               = useState(null);   // inline { type: "access"|"error", text }
+  const [justSubmitted, setJustSubmitted] = useState(false);
+
   // Viewer state
   const [viewerFile, setViewerFile]       = useState(null);
   const [viewerObjectUrl, setViewerObjectUrl] = useState(null);
 
   const studentEmail = getEmailFromToken();
+
+  // Where "back" goes: returnTo, else the course view, else My courses.
+  const hasCtx    = !!(ctx.returnTo || ctx.courseId);
+  const backHref  = ctx.returnTo || (ctx.courseId ? courseViewHref(ctx.courseId) : null) || myCoursesHref();
+  const backLabel = hasCtx ? "Back to course" : "My courses";
+  const listHref  = `/onboarding?section=${encodeURIComponent("/student/assignments")}`;
 
   // Same dark-mode detection pattern as the Dashboard golden reference
   const [isDark, setIsDark] = useState(
@@ -255,11 +288,12 @@ export default function AssignmentDetail() {
   const t = isDark ? T.dark : T.light;
 
   useEffect(() => {
-    loadAssignment();
-    loadFiles();
+    let alive = true;
+    loadAll(() => alive);
     getAssignmentSubmitUsage()
       .then((res) => setUsage(res.data))
       .catch(() => setUsage(null));
+    return () => { alive = false; };
   }, [id]);
 
   // Cleanup object URL on unmount / close
@@ -267,43 +301,63 @@ export default function AssignmentDetail() {
     return () => { if (viewerObjectUrl) window.URL.revokeObjectURL(viewerObjectUrl); };
   }, [viewerObjectUrl]);
 
-  const loadAssignment = async () => {
+  // Resolves the assignment WITHOUT rendering anything until access is known:
+  //   1. GET /assignments/student (silently omits items the student may not open; may itself 403 with a code)
+  //   2. GET /assignment-files/{id} (the by-id call: an access 403 here wins even when the list omitted the item)
+  // The assignment and its files are only put on screen after both calls have resolved.
+  const loadAll = async (isAlive) => {
+    setAccess(null);
+    setLoadIssue(null);
+    let found;
+    let assignmentList = [];
     try {
       const assignmentRes = await getStudentAssignments();
       const list =
         assignmentRes?.data?.data ||
         assignmentRes?.data?.assignments ||
         assignmentRes?.data || [];
-      const assignmentList = Array.isArray(list) ? list : [];
-      const found = assignmentList.find((a) => a.id === Number(id));
-      setAssignment(found);
-
-      if (found?.batchId) {
-        const sameBlock = assignmentList.filter((a) => a.batchId === found.batchId);
-        setTotalAssignmentCount(sameBlock.length || 1);
-
-        if (studentEmail) {
-          try {
-            const prog = await progressService.getAssignmentProgress(studentEmail, found.batchId);
-            setCompletedAssignmentIds(prog.data.completedAssignmentIds || []);
-            setProgressPercentage(prog.data.percentage || 0);
-          } catch {
-            setCompletedAssignmentIds([]);
-            setProgressPercentage(0);
-          }
-        }
-      }
+      assignmentList = Array.isArray(list) ? list : [];
+      found = assignmentList.find((a) => a.id === Number(id));
     } catch (error) {
-      console.error("Error loading assignment:", error);
+      if (!isAlive()) return;
+      const denied = parseAccessError(error);
+      if (denied) { setAccess({ code: denied.code }); return; }
+      console.error("Error loading assignment:", error?.response?.status ?? "network error");
+      setLoadIssue("error");
+      return;
     }
-  };
 
-  const loadFiles = async () => {
+    let fileList = [];
     try {
       const res = await getAssignmentFiles(id);
-      setFiles(res.data);
+      fileList = Array.isArray(res.data) ? res.data : [];
     } catch (error) {
-      console.error(error);
+      if (!isAlive()) return;
+      const denied = parseAccessError(error);
+      if (denied) { setAccess({ code: denied.code }); return; }
+      console.error("Error loading assignment files:", error?.response?.status ?? "network error");
+    }
+    if (!isAlive()) return;
+
+    if (!found) { setLoadIssue("notfound"); return; }
+    setAssignment(found);
+    setFiles(fileList);
+
+    if (found?.batchId) {
+      const sameBlock = assignmentList.filter((a) => a.batchId === found.batchId);
+      setTotalAssignmentCount(sameBlock.length || 1);
+
+      if (studentEmail) {
+        try {
+          const prog = await progressService.getAssignmentProgress(studentEmail, found.batchId);
+          if (!isAlive()) return;
+          setCompletedAssignmentIds(prog.data.completedAssignmentIds || []);
+          setProgressPercentage(prog.data.percentage || 0);
+        } catch {
+          setCompletedAssignmentIds([]);
+          setProgressPercentage(0);
+        }
+      }
     }
   };
 
@@ -313,8 +367,11 @@ export default function AssignmentDetail() {
     if (!selectedFile) { alert("Please select a file"); return; }
     try {
       setLoading(true);
+      setNotice(null);
       const res = await submitAssignment(id, selectedFile);
       setSubmissionStatus(res.data.status);
+      setJustSubmitted(true);
+      notifyItemCompleted();            // course view refreshes its ticks
 
       const batchId = assignment?.batchId;
       const assignmentId = Number(id);
@@ -326,18 +383,21 @@ export default function AssignmentDetail() {
           setCompletedAssignmentIds(prog.data.completedAssignmentIds || []);
           setProgressPercentage(prog.data.percentage || 0);
         } catch (progressError) {
-          console.error("❌ Progress API error:", progressError?.response?.data || progressError.message);
+          console.error("Progress API error:", progressError?.response?.status ?? "network error");
         }
       }
 
-      alert("Assignment submitted successfully!");
       getAssignmentSubmitUsage()
         .then((res) => setUsage(res.data))
         .catch(() => {});
     } catch (error) {
-      console.error(error);
-      const planError = parsePlanError(error);
-      if (planError) {
+      console.error("Submit failed:", error?.response?.status ?? "network error");
+      const denied = parseAccessError(error);
+      const planError = denied ? null : parsePlanError(error);
+      if (denied) {
+        // keep the chosen file and the page; explain inline
+        setNotice({ type: "access", text: accessMessage(denied.code) });
+      } else if (planError) {
         setUpgradeConfig({ featureLabel: planError.message });
       } else {
         alert("You have already submitted this assignment.");
@@ -347,14 +407,38 @@ export default function AssignmentDetail() {
     }
   };
 
+  // Authenticated file fetch. A non-2xx answer is never turned into a "file": an access 403
+  // (contract B) becomes error.denied, anything else a plain error.
+  const fetchFileBlob = async (file) => {
+    const token = localStorage.getItem("lms_token");
+    const response = await fetch(
+      `${API_BASE_URL.replace("/api", "")}${file.downloadUrl}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!response.ok) {
+      let data = null;
+      try { data = await response.json(); } catch { /* body is not JSON */ }
+      const err = new Error("File request failed");
+      err.status = response.status;
+      err.denied = parseAccessError({ response: { status: response.status, data } });
+      throw err;
+    }
+    return response.blob();
+  };
+
+  const reportFileError = (error, verb) => {
+    if (error?.denied) {
+      setNotice({ type: "access", text: accessMessage(error.denied.code) });
+    } else {
+      console.error(`${verb} failed:`, error?.status ?? "network error");
+      setNotice({ type: "error", text: `Could not ${verb.toLowerCase()} the file. Please try again.` });
+    }
+  };
+
   const handleDownload = async (file) => {
     try {
-      const token = localStorage.getItem("lms_token");
-      const response = await fetch(
-        `${API_BASE_URL.replace("/api", "")}${file.downloadUrl}`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      const blob = await response.blob();
+      setNotice(null);
+      const blob = await fetchFileBlob(file);
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -364,24 +448,20 @@ export default function AssignmentDetail() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("Download failed:", error);
+      reportFileError(error, "Download");
     }
   };
 
   const handleView = async (file) => {
     try {
-      const token = localStorage.getItem("lms_token");
-      const response = await fetch(
-        `${API_BASE_URL.replace("/api", "")}${file.downloadUrl}`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      const blob = await response.blob();
+      setNotice(null);
+      const blob = await fetchFileBlob(file);
       const url = window.URL.createObjectURL(blob);
       if (viewerObjectUrl) window.URL.revokeObjectURL(viewerObjectUrl);
       setViewerObjectUrl(url);
       setViewerFile(file);
     } catch (error) {
-      console.error("View failed:", error);
+      reportFileError(error, "Open");
     }
   };
 
@@ -391,10 +471,38 @@ export default function AssignmentDetail() {
     setViewerFile(null);
   };
 
+  /* ── Not allowed to open this assignment (contract B) ── */
+  if (access) {
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <CourseItemAccessState code={access.code} courseId={ctx.courseId} returnTo={backHref} backLabel={hasCtx ? "Back to course" : "Back to my courses"} dark={isDark} />
+      </PageContainer>
+    );
+  }
+
+  /* ── Not returned by the list / failed to load: friendly state, never an endless spinner ── */
+  if (loadIssue) {
+    return (
+      <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
+        <div role="alert" style={{ ...{ background: t.cardBg, border: `1px solid ${t.border}`, borderRadius: 20, boxShadow: t.shadow }, padding: "48px 24px", textAlign: "center", fontFamily: FONT_FAMILY }}>
+          <p style={{ fontSize: 16, fontWeight: FONT_WEIGHT.bold, color: t.text, margin: "0 0 6px" }}>
+            {loadIssue === "notfound" ? "This assignment isn't available" : "We couldn't load this assignment"}
+          </p>
+          <p style={{ fontSize: 12, color: t.textMuted, margin: "0 0 18px" }}>
+            {loadIssue === "notfound" ? "It may have been removed, or it isn't open to you right now." : "Please try again in a moment."}
+          </p>
+          <a href={backHref} className="ad-focus" style={{ display: "inline-flex", padding: "10px 18px", borderRadius: 10, background: "linear-gradient(135deg,#7c3aed,#a855f7)", color: "#fff", fontSize: 13, fontWeight: FONT_WEIGHT.bold, textDecoration: "none" }}>
+            {backLabel}
+          </a>
+        </div>
+      </PageContainer>
+    );
+  }
+
   if (!assignment) {
     return (
       <PageContainer mode={isDark ? "dark" : "light"} pageBg={t.pageBg} textColor={t.text}>
-        <div style={{
+        <div role="status" style={{
           padding: 48, textAlign: "center", color: t.textMuted,
           fontSize: 14, fontWeight: FONT_WEIGHT.medium, fontFamily: FONT_FAMILY,
         }}>
@@ -472,6 +580,19 @@ export default function AssignmentDetail() {
           {assignment.description}
         </p>
       </div>
+
+      {notice && (
+        <div role="alert" style={{
+          marginBottom: 16, padding: "12px 16px", borderRadius: 12, fontSize: 12, fontWeight: FONT_WEIGHT.semibold,
+          fontFamily: FONT_FAMILY, color: t.text, background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)",
+          display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10,
+        }}>
+          <span>{notice.text}</span>
+          {notice.type === "access" && (
+            <a href={backHref} className="ad-focus" style={{ color: "#7c3aed", fontWeight: FONT_WEIGHT.bold, textDecoration: "none" }}>{backLabel}</a>
+          )}
+        </div>
+      )}
 
       {/* ═══ Stat cards ═══ */}
       <div className="stat-grid" style={{ marginBottom: 20 }}>
@@ -586,6 +707,8 @@ export default function AssignmentDetail() {
               </div>
               <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
                 <button
+                  type="button"
+                  className="ad-focus"
                   onClick={() => handleView(file)}
                   style={{
                     display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px",
@@ -596,6 +719,8 @@ export default function AssignmentDetail() {
                   <Eye size={13} /> View
                 </button>
                 <button
+                  type="button"
+                  className="ad-focus"
                   onClick={() => handleDownload(file)}
                   style={{
                     display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px",
@@ -670,7 +795,27 @@ export default function AssignmentDetail() {
             </div>
           )}
 
-          {submissionStatus && !isSubmitted && (
+          <div role="status" aria-live="polite">
+            {justSubmitted && (
+              <div style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10,
+                padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontFamily: FONT_FAMILY,
+                background: t.statusCompletedBg, color: t.statusCompletedText, fontSize: 13, fontWeight: FONT_WEIGHT.semibold,
+              }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <CheckCircle2 size={16} /> Assignment submitted successfully.
+                </span>
+                <span style={{ display: "inline-flex", gap: 14, flexWrap: "wrap" }}>
+                  <a href={backHref} className="ad-focus" style={{ color: t.statusCompletedText, fontWeight: FONT_WEIGHT.bold }}>{backLabel}</a>
+                  {!hasCtx && (
+                    <a href={listHref} className="ad-focus" style={{ color: t.statusCompletedText, fontWeight: FONT_WEIGHT.bold }}>Back to assignments</a>
+                  )}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {submissionStatus && !isSubmitted && !justSubmitted && (
             <div style={{
               display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", borderRadius: 12,
               background: t.statusCompletedBg, border: `1px solid ${t.statusCompletedBg}`,
@@ -695,6 +840,8 @@ export default function AssignmentDetail() {
           </div>
 
           <button
+            type="button"
+            className="ad-focus"
             onClick={handleSubmit}
             disabled={loading}
             style={{
