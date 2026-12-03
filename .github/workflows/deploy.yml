@@ -22,7 +22,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22.22.0"
           cache: npm
 
       - name: Install Dependencies
@@ -31,6 +31,7 @@ jobs:
       - name: Build Next.js
         run: npm run build
         env:
+          NODE_OPTIONS: --max-old-space-size=4096
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
           NEXT_PUBLIC_TORACX_API_KEY: ${{ secrets.NEXT_PUBLIC_TORACX_API_KEY }}
           NEXT_PUBLIC_API_BASE_URL: https://ilmora.texora.ai/api
