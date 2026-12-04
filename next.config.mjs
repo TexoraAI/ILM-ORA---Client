@@ -47,13 +47,14 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: "/student", destination: "/onboarding" },
-        { source: "/trainer", destination: "/onboarding" },
+        // { source: "/trainer", destination: "/onboarding" },
         { source: "/admin", destination: "/onboarding" },
         { source: "/business", destination: "/onboarding" },
         // /admin/workspace, /student/roadmap etc. bhi isi shell me khulenge
         // (login pages ko chhod kar, jaise /admin/login)
         {
-          source: "/:role(student|trainer|admin|business)/:path((?!login).+)",
+          // source: "/:role(student|trainer|admin|business)/:path((?!login).+)",
+                    source: "/:role(student|admin|business)/:path((?!login).+)",
           destination: "/onboarding",
         },
       ],

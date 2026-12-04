@@ -11,6 +11,15 @@ export const studentOnboardingService = {
   getOnboarding() {
     return apiClient.get("/courses/onboarding");
   },
+  skipOnboarding() {
+    return apiClient.post("/courses/onboarding-skip");
+  },
+  getRecommendedPrograms(limit = 10) {
+    return apiClient.get("/courses/recommended-programs", { params: { limit } });
+  },
+  getOnboardingTopics() {
+    return apiClient.get("/courses/onboarding-topics");
+  },
   saveOnboarding({ interests, goal, level }) {
     return apiClient.put("/courses/onboarding", {
       interests: interests || [],
