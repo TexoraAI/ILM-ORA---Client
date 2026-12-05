@@ -5022,6 +5022,8 @@ import ManagerHub from "../Landing/ManagerHub";
 // inside the /onboarding shell.
 import AllCoursesPage from "../Landing/AllCourses";
 import OnboardingLanding from "./OnboardingLanding";
+import AdminRoadmapUpgradedWizard from "@/Admin/AdminRoadmapUpgradedWizard";
+import AdminRoadmapUpgradedDetail from "@/Admin/AdminRoadmapUpgradedDetail";
 // ═══ REAL PRODUCTION CONTENT ═══
 // getRoleHomeComponent()/getSectionComponent() resolve the same
 // production components used by the main application.
@@ -7524,7 +7526,14 @@ if (!target || target === "/onboarding") return;
     const effectiveSection = productSection || activeSection;
     // Product user (Workspace/Calendar) ko hamesha Admin profile ka content dikhao
     const contentRoleKey = productSection ? "admin" : featureRoleKey;
-    if (effectiveSection) {
+        if (effectiveSection) {
+      // roadmap-upgraded sub pages (/new and /:id)
+      if (/^\/admin\/roadmap-upgraded\/new\/?$/.test(effectiveSection)) {
+        return AdminRoadmapUpgradedWizard;
+      }
+      if (/^\/admin\/roadmap-upgraded\/[^/]+\/?$/.test(effectiveSection)) {
+        return AdminRoadmapUpgradedDetail;
+      }
       return getSectionComponent(contentRoleKey, effectiveSection) || null;
     }
     return getRoleHomeComponent(contentRoleKey);

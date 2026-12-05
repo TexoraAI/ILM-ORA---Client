@@ -38,11 +38,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error?.response?.status === 401) {
+    const serverMsg = String(error?.response?.data?.message || "");
+    const isInfraError = /redis/i.test(serverMsg);
+    if (error?.response?.status === 401 && !error?.config?.skipAuthRedirect && !isInfraError) {
+      console.warn("[401 redirect]", error?.config?.method, error?.config?.url);
       localStorage.removeItem("lms_token");
             const publicPaths = ["/", "/login", "/register", "/forgot-password", "/workspace", "/calendry"];
       if (!publicPaths.includes(window.location.pathname)) {
-        window.location.href = "/";
+        window.location.href = "/login";
       }
     }
     return Promise.reject(error);

@@ -660,14 +660,17 @@ export default function IlmOraDemoPage() {
 
   // Profile photo shown in the navbar avatar (synced with AvatarContext via
   // localStorage + the "ilmora:profile-updated" event).
-  const [avatarSrc, setAvatarSrc] = useState(() => {
+    const [avatarSrc, setAvatarSrc] = useState(() => {
     try { return localStorage.getItem("lms_profile_avatar") || ""; } catch { return ""; }
   });
+  const [profileName, setProfileName] = useState("");
   useEffect(() => {
-    const onProfileUpdate = (e) => {
+        const onProfileUpdate = (e) => {
       if (e.detail && e.detail.profileImage !== undefined) {
         setAvatarSrc(e.detail.profileImage || "");
       }
+      const updatedName = e.detail && (e.detail.displayName || e.detail.name);
+      if (updatedName) setProfileName(updatedName);
     };
     const onStorage = (e) => {
       if (e.key === "lms_profile_avatar") setAvatarSrc(e.newValue || "");
@@ -736,8 +739,13 @@ const signupUser = (() => {
 const isLoggedIn = !!localStorage.getItem("lms_token") || !!localStorage.getItem("lms_user");
 
 const userName =
+  profileName ||
+  signupUser?.displayName ||
+  savedUser?.displayName ||
   signupUser?.name ||
   savedUser?.name ||
+  signupUser?.fullName ||
+  savedUser?.fullName ||
   signupUser?.email?.split("@")[0] ||
   savedUser?.email?.split("@")[0] ||
   "there";

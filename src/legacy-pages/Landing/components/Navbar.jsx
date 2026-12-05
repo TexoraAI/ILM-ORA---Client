@@ -725,9 +725,26 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
     }
 
     if (token || parsedUser) {
+            const rawRole = (
+        parsedUser?.role || localStorage.getItem("role") || "student"
+      )
+        .toString()
+        .trim()
+        .toLowerCase();
+      const fullNameRoleKey = [
+        "tenant_admin",
+        "admin",
+        "business",
+        "manager",
+        "partnership",
+      ].includes(rawRole)
+        ? "admin"
+        : rawRole;
+
       setUser({
         ...parsedUser,
         name:
+          localStorage.getItem(`ilmora_full_name:${fullNameRoleKey}`) ||
           parsedUser?.displayName ||
           parsedUser?.name ||
           parsedUser?.fullName ||
@@ -765,9 +782,10 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
   };
 
   const handleStorageChange = (event) => {
-    if (
+        if (
       event.key === "lms_user" ||
-      event.key === "lms_profile_avatar"
+      event.key === "lms_profile_avatar" ||
+      (event.key && event.key.startsWith("ilmora_full_name:"))
     ) {
       loadUser();
     }

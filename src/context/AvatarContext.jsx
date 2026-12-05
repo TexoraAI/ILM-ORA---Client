@@ -59,14 +59,11 @@ const AVATAR_KEY = "lms_profile_avatar";
 const AvatarCtx = createContext(null);
 
 export const AvatarProvider = ({ children }) => {
-  const [profileImage, setProfileImage] = useState(
-    () =>
-      (typeof window !== "undefined"
-        ? localStorage.getItem(AVATAR_KEY)
-        : null) || null
-  );
-  useEffect(() => {
-  const handleProfileUpdate = (event) => {
+    const [profileImage, setProfileImage] = useState(null);
+    useEffect(() => {
+    setProfileImage(localStorage.getItem(AVATAR_KEY) || null);
+
+    const handleProfileUpdate = (event) => {
     setProfileImage(event.detail?.profileImage ?? null);
   };
 

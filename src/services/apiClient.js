@@ -37,7 +37,9 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error?.response?.status === 401 && typeof window !== "undefined") {
+    const serverMsg = String(error?.response?.data?.message || "");
+    const isInfraError = /redis/i.test(serverMsg);
+    if (error?.response?.status === 401 && typeof window !== "undefined" && !isInfraError) {
       localStorage.removeItem("lms_token");
       if (!PUBLIC_PATHS.includes(window.location.pathname)) {
         window.location.href = "/login";

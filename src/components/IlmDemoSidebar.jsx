@@ -142,23 +142,23 @@ const studentMenus = [
     ],
   },
   { name: "Roadmap", path: "/student/roadmap-upgraded", icon: GitBranch },
-  // ================= Classes (dropdown) =================
-  {
-    name: "Classes",
-    icon: Radio,
-    children: [
-      {
-        name: "Live Classes",
-        path: "/student/live-classes",
-        icon: Radio,
-      },
-      {
-        name: "Recorded Classes",
-        path: "/student/recorded-classes",
-        icon: PlayCircle,
-      },
-    ],
-  },
+  // ================= Webinars (dropdown) =================
+{
+  name: "Webinars",
+  icon: Radio,
+  children: [
+    {
+      name: "Live Webinars",
+      path: "/student/live-classes",
+      icon: Radio,
+    },
+    {
+      name: "Recorded Webinars",
+      path: "/student/recorded-classes",
+      icon: PlayCircle,
+    },
+  ],
+},
 
   // ================= Workspace (top-level) =================
   {
@@ -327,19 +327,19 @@ const trainerMenus = [
   },
 
   // ═══════════════════════════════════════════════════════════════
-  // 9. LIVE CLASSES
-  // ═══════════════════════════════════════════════════════════════
-  {
-    name: "Live Classes",
-    icon: Video,
-    children: [
-      {
-        name: "Live Dashboard",
-        path: "/trainer/live",
-        icon: LayoutDashboard,
-      },
-    ],
-  },
+// 9. WEBINAR
+// ═══════════════════════════════════════════════════════════════
+{
+  name: "Webinar Management",
+  icon: Video,
+  children: [
+    {
+      name: "Live Webinars",
+      path: "/trainer/live",
+      icon: LayoutDashboard,
+    },
+  ],
+},
 
   // ═══════════════════════════════════════════════════════════════
   // 10. REPORTS & ANALYTICS
@@ -384,7 +384,7 @@ const adminMenus = [
     { name: "Batches", icon: Layers, path: "/admin/batches" },
   { name: "Members", icon: Users, path: "/admin/members" },
   {
-    name: "Organisation structure (optional)",
+    name: "Organisation structure ",
     icon: Building2,
     path: "/admin/organisation-overview",
   },
@@ -420,16 +420,16 @@ const adminMenus = [
     children: [{ name: "Admin Files", path: "/admin/files", icon: FileText }],
   },
   {
-    name: "Live & Recorded Control",
-    icon: Video,
-    children: [
-      {
-        name: "Admin Live Sessions",
-        path: "/admin/live-sessions",
-        icon: Radio,
-      },
-    ],
-  },
+  name: "Webinar Management",
+  icon: Video,
+  children: [
+    {
+      name: "Admin Webinars",
+      path: "/admin/live-sessions",
+      icon: Radio,
+    },
+  ],
+},
   {
     name: "Document Generator",
     icon: FileText,
