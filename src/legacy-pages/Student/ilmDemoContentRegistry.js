@@ -131,8 +131,7 @@ const TrainerSections = {
   "/trainer/course-management": lazy(
     () => import("../../Trainer/TrainerCourseManagement.jsx"),
   ),
-  "/trainer/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
-  "/trainer/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
+    "/trainer/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
   "/trainer/assessments": lazy(() => import("../../Trainer/Assessments.jsx")),
   "/trainer/templates": lazy(
     () => import("../../Trainer/templates/MyTemplates.jsx"),
@@ -198,7 +197,8 @@ const AdminSections = {
     () => import("../../Admin/AdminAssessmentSystem"),
   ),
   "/admin/access-control": lazy(() => import("../../Admin/AccessControlPage")),
-  "/admin/courses": lazy(() => import("../../Admin/AllCourses")),
+    "/admin/courses": lazy(() => import("../../Admin/AllCourses")),
+  "/admin/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
   "/admin/videos": lazy(() => import("../../Admin/AdminVideos")),
   "/admin/files": lazy(() => import("../../Admin/AdminFiles")),
   "/admin/live-sessions": lazy(() => import("../../Admin/AdminLiveSessions")),
