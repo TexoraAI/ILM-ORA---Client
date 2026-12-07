@@ -3309,25 +3309,23 @@ const getCategoryIcon = (name = "") => {
   return BookOpen;
 };
 // ─────────────────────────────────────────────────────────────────────────────
-// Hero "pill" mode — video shrinks into an oval and floating UI cards fly in.
+// Hero visual layer — real photo/video stage + floating UI cards (UI only).
 // ─────────────────────────────────────────────────────────────────────────────
-function HeroFloat({ show, from = "left", delay = 0, bob = 0, className = "", children }) {
+function HeroFloat({ show = true, from = "left", delay = 0, bob = 0, className = "", children }) {
   const off = {
-    left: "translate3d(-70px,0,0) scale(.96)",
-    right: "translate3d(70px,0,0) scale(.96)",
-    up: "translate3d(0,-40px,0) scale(.96)",
-    down: "translate3d(0,40px,0) scale(.96)",
-    zoom: "scale(.7)",
+    left: "translate3d(-36px,0,0) scale(.94)",
+    right: "translate3d(36px,0,0) scale(.94)",
+    up: "translate3d(0,-28px,0) scale(.94)",
+    down: "translate3d(0,28px,0) scale(.94)",
   }[from];
   const d = show ? delay : 0;
   return (
     <div
-      className={`absolute ${className}`}
+      className={`absolute z-20 ${className}`}
       style={{
         opacity: show ? 1 : 0,
         transform: show ? "none" : off,
         transition: `opacity .55s ease ${d}ms, transform .85s cubic-bezier(.22,1,.36,1) ${d}ms`,
-        willChange: "transform, opacity",
       }}
     >
       <div className="hx-bob" style={{ animationDelay: `${bob}s` }}>
@@ -3338,116 +3336,103 @@ function HeroFloat({ show, from = "left", delay = 0, bob = 0, className = "", ch
 }
 
 const HX_PANEL =
-  "rounded-xl bg-white text-[#1E293B] border border-[#F97316]/40 shadow-[0_12px_30px_rgba(15,23,42,0.18)]";
-const HX_BARS = [8, 14, 22, 12, 18, 24, 10, 20, 14, 22, 9, 16, 24, 12, 18, 10];
+  "rounded-2xl bg-white/95 backdrop-blur-md text-[#1E293B] border border-slate-100 shadow-[0_10px_28px_rgba(15,23,42,0.14)]";
+const HX_BARS = [8, 14, 22, 12, 18, 24, 10, 20, 14, 22, 9, 16];
+
+function HeroStyles() {
+  return (
+    <style>{`
+      @keyframes heroTextIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes heroRollIn { from { transform: translateY(140%); } to { transform: translateY(0); } }
+      @keyframes heroRollOut { from { transform: translateY(0); visibility: visible; } 99% { visibility: visible; } to { transform: translateY(-140%); visibility: hidden; } }
+      @keyframes hxBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+      @keyframes hxBar { 0%,100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+      @keyframes hxZoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+      @keyframes hxSpin { to { transform: rotate(360deg); } }
+      @keyframes hxDrift { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(30px,-24px,0); } }
+      @keyframes hxProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      .hx-bob { animation: hxBob 5s ease-in-out infinite; }
+      .hx-bar { width: 3px; border-radius: 3px; background: #F97316; transform-origin: center; animation: hxBar 1s ease-in-out infinite; }
+      .hx-zoom { animation: hxZoom 6s ease-out both; }
+      .hx-spin { animation: hxSpin 40s linear infinite; }
+      .hx-drift { animation: hxDrift 12s ease-in-out infinite; }
+      .hx-progress { transform-origin: left; animation: hxProgress 3.5s linear both; }
+      .hx-grid { background-image: linear-gradient(rgba(148,163,184,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.16) 1px, transparent 1px); background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse at 65% 45%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse at 65% 45%, #000 20%, transparent 75%); }
+      .hero-media { object-position: var(--pm, center); }
+      @media (min-width: 640px) { .hero-media { object-position: var(--pd, center top); } }
+      @media (prefers-reduced-motion: reduce) {
+        .hero-roll > span, .hx-bob, .hx-bar, .hx-zoom, .hx-spin, .hx-drift, .hx-progress { animation: none !important; }
+      }
+    `}</style>
+  );
+}
 
 function HeroFloatingCards({ show }) {
   return (
-    <>
-      <style>{`
-        .hx-media { clip-path: inset(0% 0% 0% 0% round 0px); transition: clip-path 1s cubic-bezier(.65,0,.35,1); will-change: clip-path; }
-        .hx-media[data-pill="1"] { clip-path: inset(10% 14% 10% 14% round 260px); }
-        @media (max-width: 639px) { .hx-media[data-pill="1"] { clip-path: inset(24% 4% 24% 4% round 260px); } }
-        @keyframes hxBob { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(.4deg); } }
-        @keyframes hxBar { 0%,100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
-        .hx-bob { animation: hxBob 4.5s ease-in-out infinite; }
-        .hx-bar { width: 3px; border-radius: 3px; background: #F97316; transform-origin: center; animation: hxBar 1s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .hx-bob, .hx-bar { animation: none !important; } }
-      `}</style>
-
-           <div className="pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
-        {/* AI Companion */}
-        <HeroFloat show={show} from="left" delay={700} bob={0} className="left-2 top-[14%] w-[150px] md:left-[7%] md:top-[24%] md:w-[230px]">
-          <div className={`${HX_PANEL} p-2 md:p-3`}>
-            <div className="flex items-center gap-1.5 md:gap-2 mb-1 md:mb-1.5">
-              <span className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-[#F97316]/15 flex items-center justify-center">
-                <Bot className="w-3 h-3 md:w-3.5 md:h-3.5 text-[#F97316]" />
-              </span>
-              <span className="text-[11px] md:text-[12px] font-bold">AI Companion</span>
-              <span className="relative ml-auto flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75 animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
-              </span>
-            </div>
-            <p className="text-[9.5px] md:text-[11px] leading-snug text-slate-600 line-clamp-2 md:line-clamp-none">
-              Here’s your recap. I’ll summarise today’s class and plan your next steps.
-            </p>
-          </div>
-        </HeroFloat>
-
-        {/* Mentor Copilot */}
-        <HeroFloat show={show} from="right" delay={850} bob={0.6} className="right-2 top-[21%] w-[138px] md:right-[9%] md:top-[17%] md:w-[215px]">
-          <div className={`${HX_PANEL} p-2 md:p-3`}>
-            <div className="flex items-center gap-1.5 md:gap-2">
-              <span className="text-[11px] md:text-[12px] font-bold flex items-center gap-1 md:gap-1.5">
-                <Sparkles className="w-3 h-3 md:w-3.5 md:h-3.5 text-[#F97316]" /> Mentor Copilot
-              </span>
-              <span
-                className="ml-auto w-5 h-5 md:w-7 md:h-7 rounded-full flex items-center justify-center text-[8px] md:text-[10px] font-bold"
-                style={{ background: "linear-gradient(135deg,#FFE8A3,#FFC7B8)" }}
-              >
-                MR
-              </span>
-            </div>
-            <div className="mt-1.5 md:mt-2 flex items-center gap-1 md:gap-1.5 rounded-lg bg-slate-100 px-1.5 md:px-2 py-1 md:py-1.5 text-[8.5px] md:text-[10px] font-semibold text-slate-600">
-              <FileText className="w-2.5 h-2.5 md:w-3 md:h-3 flex-shrink-0" /> <span className="truncate">REVIEW PROJECT FEEDBACK</span>
-            </div>
-          </div>
-        </HeroFloat>
-
-        {/* Class booked */}
-        <HeroFloat show={show} from="right" delay={1050} bob={1.1} className="right-3 top-[46%] md:right-[17%] md:top-[40%]">
-          <div className={`${HX_PANEL} px-2 py-1 md:px-3 md:py-1.5 flex items-center gap-1 md:gap-1.5 text-[10px] md:text-[11px] font-semibold`}>
-            <CalendarClock className="w-3 h-3 md:w-3.5 md:h-3.5 text-[#F97316]" /> Class booked
-          </div>
-        </HeroFloat>
-
-        {/* Certificate issued */}
-        <HeroFloat show={show} from="right" delay={1200} bob={1.6} className="right-8 top-[54%] md:right-[10%] md:top-[49%]">
-          <div className={`${HX_PANEL} px-2 py-1 md:px-3 md:py-1.5 flex items-center gap-1 md:gap-1.5 text-[10px] md:text-[11px] font-semibold`}>
-            <Award className="w-3 h-3 md:w-3.5 md:h-3.5 text-[#F97316]" /> Certificate issued
-          </div>
-        </HeroFloat>
-
-        {/* Live Notes */}
-        <HeroFloat show={show} from="left" delay={1000} bob={0.9} className="left-2 bottom-[22%] w-[150px] md:left-[10%] md:bottom-[24%] md:w-[250px]">
-          <div className={`${HX_PANEL} p-2 md:p-3`}>
-            <div className="flex items-center gap-1.5 md:gap-2 mb-0.5 md:mb-1">
-              <Mic className="w-3 h-3 md:w-3.5 md:h-3.5 text-[#F97316]" />
-              <span className="text-[11px] md:text-[12px] font-bold">Live Notes</span>
-            </div>
-            <p className="text-[9.5px] md:text-[11px] leading-snug text-slate-600 line-clamp-2 md:line-clamp-none">
-              Transcribing your session and tagging key moments…
-            </p>
-          </div>
-        </HeroFloat>
-
-        {/* Waveform + Improving */}
-        <HeroFloat show={show} from="down" delay={1300} bob={0.3} className="right-2 bottom-[12%] md:right-[20%] md:bottom-[17%]">
-          <div className="flex items-center gap-1.5 md:gap-3">
-            <div className={`${HX_PANEL} px-2 md:px-3 py-1.5 md:py-2 flex items-center gap-[2px] md:gap-[3px] h-[28px] md:h-[34px]`}>
-              {HX_BARS.map((h, i) => (
-                <span
-                  key={i}
-                  className={`hx-bar ${i > 9 ? "hidden md:block" : ""}`}
-                  style={{ height: h, animationDelay: `${i * 0.07}s` }}
-                />
-              ))}
-            </div>
-            <span className="inline-flex items-center gap-1 md:gap-1.5 rounded-lg bg-[#16a34a] text-white text-[10px] md:text-[11px] font-semibold px-2 py-1.5 md:px-3 md:py-2 shadow-lg">
-              <TrendingUp className="w-3 h-3 md:w-3.5 md:h-3.5" /> Improving
+    <div className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
+      {/* AI Companion — always visible */}
+      <HeroFloat from="left" className="-left-2 sm:-left-8 top-[7%] w-[150px] sm:w-[205px]">
+        <div className={`${HX_PANEL} p-2.5 sm:p-3`}>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#F97316]/15 flex items-center justify-center">
+              <Bot className="w-3.5 h-3.5 text-[#F97316]" />
+            </span>
+            <span className="text-[11px] sm:text-[12px] font-medium">AI Companion</span>
+            <span className="relative ml-auto flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
             </span>
           </div>
-        </HeroFloat>
+          <p className="text-[10px] sm:text-[11px] leading-snug text-slate-600 line-clamp-2">
+            Here’s your recap. I’ll summarise today’s class and plan your next steps.
+          </p>
+        </div>
+      </HeroFloat>
 
-        {/* Notes saved */}
-        <HeroFloat show={show} from="up" delay={1450} bob={1.4} className="left-6 bottom-[13%] md:left-[17%] md:bottom-[13%]">
-          <div className={`${HX_PANEL} px-2 py-1 md:px-3 md:py-1.5 flex items-center gap-1 md:gap-1.5 text-[10px] md:text-[11px] font-semibold`}>
-            <Zap className="w-3 h-3 md:w-3.5 md:h-3.5 text-[#F97316]" /> Notes saved
+      {/* Waveform + Live Notes — always visible */}
+      <HeroFloat from="down" bob={0.9} className="-left-1 sm:-left-5 bottom-[7%]">
+        <div className={`${HX_PANEL} px-3 py-2 flex items-center gap-3`}>
+          <span className="flex items-center gap-[3px] h-6">
+            {HX_BARS.map((h, i) => (
+              <span key={i} className="hx-bar" style={{ height: h, animationDelay: `${i * 0.07}s` }} />
+            ))}
+          </span>
+          <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-medium">
+            <Mic className="w-3.5 h-3.5 text-[#F97316]" /> Live Notes
+          </span>
+        </div>
+      </HeroFloat>
+
+      {/* These cards fly in and out with the existing heroPill cycle */}
+      <HeroFloat show={show} from="right" delay={100} bob={0.6} className="-right-2 sm:-right-6 top-[24%] w-[140px] sm:w-[185px]">
+        <div className={`${HX_PANEL} p-2.5 sm:p-3`}>
+          <div className="text-[11px] sm:text-[12px] font-medium flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#F97316]" /> Mentor Copilot
           </div>
-        </HeroFloat>
-      </div>
-    </>
+          <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1.5 text-[9px] sm:text-[10px] text-slate-600">
+            <FileText className="w-3 h-3 flex-shrink-0" /> <span className="truncate">Review project feedback</span>
+          </div>
+        </div>
+      </HeroFloat>
+
+      <HeroFloat show={show} from="right" delay={250} bob={1.4} className="-right-1 sm:-right-3 bottom-[24%]">
+        <div className={`${HX_PANEL} px-3 py-2 flex items-center gap-2 text-[10px] sm:text-[12px] font-medium`}>
+          <Award className="w-4 h-4 text-[#F97316]" /> Certificate issued
+        </div>
+      </HeroFloat>
+
+      <HeroFloat show={show} from="up" delay={400} bob={1.1} className="right-[14%] -top-3">
+        <div className={`${HX_PANEL} px-3 py-1.5 flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium`}>
+          <CalendarClock className="w-3.5 h-3.5 text-[#F97316]" /> Class booked
+        </div>
+      </HeroFloat>
+
+      <HeroFloat show={show} from="down" delay={550} bob={0.3} className="right-[10%] bottom-[7%]">
+        <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#16a34a] text-white text-[10px] sm:text-[11px] font-medium px-3 py-2 shadow-lg">
+          <TrendingUp className="w-3.5 h-3.5" /> Improving
+        </span>
+      </HeroFloat>
+    </div>
   );
 }
 function HeroRollText({ text, className = "", gradient = "", delay = 0 }) {
@@ -4561,105 +4546,54 @@ export default function LMSHomepage({ theme, toggleTheme }) {
         />
       </ClientOnly>
 
-      {/* ── Hero ── */}
-            <section className="relative pt-20 sm:pt-24 pb-16 sm:pb-14 px-4 sm:px-6 min-h-[440px] sm:min-h-[400px] lg:min-h-[56svh] flex items-center overflow-hidden bg-[#1E293B]">
-                {/* Media layer starts below the fixed navbar so heads are never hidden under it */}
-              <div className="hx-media absolute inset-x-0 bottom-0 top-14 sm:top-[62px]" data-pill={heroPill ? "1" : "0"}>
-        <video
-          ref={videoRef}
-          src={videoReady ? (heroVideo?.src || heroVideo) : undefined}
-          preload="auto"
-          disablePictureInPicture
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{
-            opacity: currentSlide === -1 ? 1 : 0,
-            transition: "opacity 0.6s ease",
-            zIndex: 0,
-            pointerEvents: currentSlide === -1 ? "auto" : "none",
-          }}
-        />
-        {/* Full-bleed background images — cover fills the section, positioned per-image to keep faces in frame */}
-        {heroImages.map((img, index) => (
-          <img
-            key={index}
-            src={img.src}
-            alt={`Hero Student ${index + 1}`}
-            loading={index === 0 ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={index === 0 ? "high" : "low"}
-            className="hero-media absolute inset-0 w-full h-full object-cover"
-            style={{
-              "--pm": heroPosMobile[index],
-              "--pd": heroPosDesktop[index],
-              opacity: currentSlide === index ? 1 : 0,
-              transition: "opacity 0.6s ease",
-              zIndex: 0,
-              pointerEvents: currentSlide === index ? "auto" : "none",
-            }}
-          />
-        ))}
-         </div>
-                {/* Solid dark overlay so text stays readable over any image/video */}
-        <div className="absolute inset-0 bg-black/45 z-[1]" style={{ opacity: heroPill ? 0 : 1, transition: "opacity .8s ease" }} />
-        {/* Directional gradient: top-to-bottom on mobile, left-to-right on desktop */}
-        <div className="absolute inset-0 bg-gradient-to-b sm:bg-gradient-to-r from-black/80 via-black/60 to-black/45 sm:from-black/85 sm:via-black/60 sm:to-black/25 z-[1]" style={{ opacity: heroPill ? 0 : 1, transition: "opacity .8s ease" }} />
+          {/* ── Hero ── */}
+      <section className="relative isolate overflow-hidden bg-white dark:bg-[#12141C] border-b border-slate-200/70 dark:border-white/10 pt-20 sm:pt-24 pb-5 sm:pb-6 px-4 sm:px-6">
+        <HeroStyles />
 
-        <div className="max-w-7xl mx-auto relative z-10 w-full">
-          <div
-  className="max-w-2xl text-center lg:text-left"
-  style={{
-    opacity: heroPill ? 0 : 1,
-    transform: heroPill ? "translateY(18px)" : "none",
-    pointerEvents: heroPill ? "none" : "auto",
-    transition: "opacity .6s ease, transform .8s cubic-bezier(.65,0,.35,1)",
-  }}
->
-            <div className="mb-4 sm:mb-5 inline-flex"></div>
-            <style>{`
-              @keyframes heroTextIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-              @keyframes heroRollIn { from { transform: translateY(140%); } to { transform: translateY(0); } }
-              @keyframes heroRollOut { from { transform: translateY(0); visibility: visible; } 99% { visibility: visible; } to { transform: translateY(-140%); visibility: hidden; } }
-              @media (prefers-reduced-motion: reduce) { .hero-roll > span { animation: none !important; } }
-                            .hero-media { object-position: var(--pm, center); }
-              @media (min-width: 640px) { .hero-media { object-position: var(--pd, center top); } }
-            `}</style>
-            <ClientOnly
+        {/* Background graphics */}
+        <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+          <div className="hx-grid absolute inset-0" />
+        </div>
+
+        <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] items-center gap-8 lg:gap-12">
+                    {/* ── Left: text ── */}
+          <div className="min-w-0 text-center lg:text-left">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 text-[#F97316]" />
+              AI-powered learning platform
+            </div>
+
+                       <ClientOnly
               fallback={
-                 <h1 className="mb-2 sm:mb-3 leading-[1.15] drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
-                  <span suppressHydrationWarning className="block whitespace-nowrap text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal text-white">
+                <h1 className="mb-2 tracking-tight">
+                  <span suppressHydrationWarning className="block whitespace-nowrap text-[26px] min-[400px]:text-3xl sm:text-4xl xl:text-5xl !leading-[1.3] font-medium text-slate-900 dark:text-white">
                     {heroTexts[currentSlide + 1].line1}
                   </span>
-                  <span suppressHydrationWarning className="block whitespace-nowrap text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal text-[#F97316]">
+                  <span suppressHydrationWarning className="block whitespace-nowrap text-[26px] min-[400px]:text-3xl sm:text-4xl xl:text-5xl !leading-[1.3] font-medium text-[#EA580C] dark:text-[#FB923C]">
                     {heroTexts[currentSlide + 1].line2}
                   </span>
                 </h1>
               }
             >
-                <h1 className="mb-2 sm:mb-3 leading-[1.15] drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
+              <h1 className="mb-2 tracking-tight">
                 <HeroRollText
                   text={heroTexts[currentSlide + 1].line1}
-                 className="text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal text-white"
+                  className="text-[26px] min-[400px]:text-3xl sm:text-4xl xl:text-5xl !leading-[1.3] font-medium text-slate-900 dark:text-white"
                 />
                 <HeroRollText
                   text={heroTexts[currentSlide + 1].line2}
                   delay={90}
-                  gradient="bg-gradient-to-r from-[#F97316] to-[#FBBF24] bg-clip-text text-transparent"
-                  className="text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal"
+                  gradient="bg-gradient-to-r from-[#EA580C] to-[#D97706] dark:from-[#F97316] dark:to-[#FBBF24] bg-clip-text text-transparent"
+                  className="text-[26px] min-[400px]:text-3xl sm:text-4xl xl:text-5xl !leading-[1.3] font-medium"
                 />
               </h1>
             </ClientOnly>
-                        <p
+
+            <p
               key={`p-${currentSlide}`}
               suppressHydrationWarning
-            className="text-xs sm:text-sm md:text-base text-white mb-4 sm:mb-5 max-w-xl mx-auto lg:mx-0 leading-snug font-normal line-clamp-3 min-h-[4.5em] sm:min-h-[3.25em]"
-              style={{
-                animation: "heroTextIn 0.5s ease both",
-                textShadow: "0 1px 8px rgba(0,0,0,0.6)",
-              }}
+              className="mx-auto lg:mx-0 mb-5 max-w-lg min-h-[6.5em] sm:min-h-[4.9em] text-sm sm:text-[15px] font-normal leading-relaxed text-slate-700 dark:text-slate-300"
+              style={{ animation: "heroTextIn 0.5s ease both" }}
             >
               {heroTexts[currentSlide + 1].desc}
             </p>
@@ -4675,66 +4609,106 @@ export default function LMSHomepage({ theme, toggleTheme }) {
                   key={cta.label}
                   type="button"
                   onClick={() => {
-                                        if (cta.action === "signup") openSignupModal();
+                    if (cta.action === "signup") openSignupModal();
                     else if (cta.action === "login") openLoginModal();
                     else if (cta.route) navigate(cta.route);
                     else if (cta.section) scrollToSection(cta.section);
                   }}
                   className={
                     i === 0
-                      ? "inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-[#F97316] to-[#ea580c] shadow-lg shadow-orange-500/30 hover:-translate-y-0.5 transition-all cursor-pointer"
-                                            : "inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-normal text-sm text-white/90 bg-transparent border border-white/25 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
+                      ? "group inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-medium text-sm text-white bg-gradient-to-r from-[#EA580C] to-[#C2410C] shadow-md shadow-slate-900/10 hover:-translate-y-0.5 transition-all cursor-pointer"
+                      : "group inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-medium text-sm text-slate-800 dark:text-white bg-white dark:bg-white/5 border border-slate-300 dark:border-white/20 shadow-sm hover:border-orange-400 transition-all cursor-pointer"
                   }
                 >
                   {cta.label}
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-5 flex flex-wrap justify-center lg:justify-start gap-x-5 gap-y-2 border-t border-slate-200 dark:border-white/10 pt-4 text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-300">
+              {[
+                { Icon: Target, text: "Project-based learning" },
+                { Icon: Users, text: "Live mentor sessions" },
+                { Icon: Award, text: "Verified certificates" },
+              ].map(({ Icon, text }) => (
+                <span key={text} className="inline-flex items-center gap-2">
+                  <Icon className="w-4 h-4 text-[#16A34A]" /> {text}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Right: real video / photos with graphics ── */}
+          <div className="relative mx-auto w-full min-w-0 max-w-[500px] px-2 sm:px-5 pt-3">
+            <div className="relative">
+              <div className="hx-spin pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full border border-dashed border-[#F97316]/40" aria-hidden="true">
+                <span className="absolute left-1/2 -top-1.5 h-3 w-3 rounded-full bg-[#F97316]" />
+              </div>
+              <div className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 rotate-2 rounded-[28px] bg-slate-100 dark:bg-white/5" aria-hidden="true" />
+
+              <div className="relative aspect-[4/3] sm:aspect-[16/11] overflow-hidden rounded-3xl border-4 border-white dark:border-white/10 bg-slate-100 dark:bg-[#1B1E29] shadow-[0_24px_50px_rgba(15,23,42,0.16)]">
+                <video
+                  ref={videoRef}
+                  src={videoReady ? (heroVideo?.src || heroVideo) : undefined}
+                  poster={heroImages[0]?.src}
+                  preload="auto"
+                  disablePictureInPicture
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="absolute inset-0 w-full h-full object-cover"
+                  style={{
+                    opacity: currentSlide === -1 ? 1 : 0,
+                    transition: "opacity 0.8s ease",
+                    pointerEvents: currentSlide === -1 ? "auto" : "none",
+                  }}
+                />
+                {heroImages.map((img, index) => (
+                  <img
+                    key={index}
+                    src={img.src}
+                    alt={`Hero Student ${index + 1}`}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    fetchPriority={index === 0 ? "high" : "low"}
+                    className={`hero-media absolute inset-0 w-full h-full object-cover ${currentSlide === index ? "hx-zoom" : ""}`}
+                    style={{
+                      "--pm": heroPosMobile[index],
+                      "--pd": heroPosDesktop[index],
+                      opacity: currentSlide === index ? 1 : 0,
+                      transition: "opacity 0.8s ease",
+                      pointerEvents: currentSlide === index ? "auto" : "none",
+                    }}
+                  />
+                ))}
+                {/* Soft bottom shade only, so photos stay bright and real */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/35 to-transparent" />
+                <div className="absolute inset-x-5 bottom-3 h-[3px] overflow-hidden rounded-full bg-white/25" aria-hidden="true">
+                  <div key={`bar-${currentSlide}`} className="hx-progress h-full w-full bg-[#F97316]" />
+                </div>
+              </div>
+
+              <HeroFloatingCards show={heroPill} />
+            </div>
+
+            {/* Slide dots (same goToSlide handler) */}
+            <div className="mt-4 flex items-center justify-center">
+              {[-1, ...heroImages.map((_, index) => index)].map((index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => goToSlide(index)}
+                  aria-label={index === -1 ? "Show video" : `Go to slide ${index + 1}`}
+                  aria-current={currentSlide === index}
+                  className="flex h-6 items-center px-1 cursor-pointer"
+                >
+                  <span className={`block h-2 rounded-full transition-all duration-300 ${currentSlide === index ? "w-7 bg-[#F97316]" : "w-2 bg-slate-300 dark:bg-white/25"}`} />
                 </button>
               ))}
             </div>
           </div>
-        </div>
-
-        {/* Slide indicator dots — bottom center, over the background */}
-        <HeroFloatingCards show={heroPill} />
-
-{/* Slide indicator dots — bottom center, over the background */}
-<div
-  className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5"
-  style={{ opacity: heroPill ? 0 : 1, pointerEvents: heroPill ? "none" : "auto", transition: "opacity .5s ease" }}
->
-          <button
-            onClick={() => goToSlide(-1)}
-            aria-label="Show video"
-            style={{
-              width: currentSlide === -1 ? "28px" : "10px",
-              height: "10px",
-              borderRadius: "9999px",
-                            background:
-                currentSlide === -1 ? "#F97316" : "rgba(255,255,255,0.4)",
-              border: "none",
-              cursor: "pointer",
-              padding: 0,
-              transition: "width 0.35s ease, background 0.35s ease",
-            }}
-          />
-          {heroImages.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => goToSlide(index)}
-              aria-label={`Go to slide ${index + 1}`}
-              style={{
-                width: currentSlide === index ? "28px" : "10px",
-                height: "10px",
-                borderRadius: "9999px",
-                background:
-                  currentSlide === index ? "#F97316" : "rgba(255,255,255,0.4)",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-                transition: "width 0.35s ease, background 0.35s ease",
-              }}
-            />
-          ))}
         </div>
       </section>
 

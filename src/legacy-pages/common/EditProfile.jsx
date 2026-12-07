@@ -14,9 +14,10 @@ const EditProfile = () => {
   const isAdmin = pathname.startsWith("/admin");
   const isBusiness = pathname.startsWith("/business");
 
-  const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState({
     name: "",
     role: "",
+    rawRoles: null, // backend ka asli role, bina badle wapas bhejne ke liye
     email: "",
     photo: null,
     photoPreview: null,
@@ -56,7 +57,8 @@ const EditProfile = () => {
           name: user?.displayName || "",
           email: user?.email || "",
           // normalise role: backend may return "TRAINER" or "trainer"
-          role: (user?.roles || getLockedRole()).toString().toLowerCase(),
+                    role: (user?.roles || getLockedRole()).toString().toLowerCase(),
+          rawRoles: user?.roles ?? null,
           photo: null,
           photoPreview: user?.photoUrl || null, // show existing photo if available
         }));
@@ -99,7 +101,7 @@ const EditProfile = () => {
     }
     const reader = new FileReader();
     reader.onloadend = () => {
-      setFormData({ ...formData, photo: file, photoPreview: reader.result });
+            setFormData((prev) => ({ ...prev, photo: file, photoPreview: reader.result }));
       if (errors.photo) setErrors({ ...errors, photo: "" });
     };
     reader.readAsDataURL(file);
@@ -115,17 +117,28 @@ const EditProfile = () => {
     setMessage({ type: "", text: "" });
 
     try {
-      const lockedRole = getLockedRole();
+            // FIX: `roles` mat bhejo. Isse DB ka role badal jata tha aur JWT se
+      // mismatch hone par agli request 401 deti thi, phir logout.
+            const payload = { displayName: formData.name.trim() };
 
-      // ── Send only what your backend UpdateUserRequest supports ──
-      // NOTE: To support photo upload, add a multipart endpoint on the backend.
-      // For now only displayName + roles are sent.
-      await userService.updateMyProfile({
-        displayName: formData.name,
-        roles: lockedRole.toUpperCase(),
-        // ✅ ADDED: send Base64 photo string if user selected one
-        photoUrl: formData.photoPreview || null,
-      });
+      // Asli role wapas bhejo (URL wala nahi), taaki role same rahe
+      if (formData.rawRoles) payload.roles = formData.rawRoles;
+
+      // Photo sirf tab bhejo jab user ne nayi chuni ho
+      if (formData.photo && formData.photoPreview) {
+        payload.photoUrl = formData.photoPreview;
+      }
+
+      await userService.updateMyProfile(payload);
+
+      // Header mein naya naam turant dikhane ke liye cache sync
+      try {
+        const stored = JSON.parse(localStorage.getItem("lms_user") || "{}");
+        localStorage.setItem(
+          "lms_user",
+          JSON.stringify({ ...stored, name: formData.name.trim() }),
+        );
+      } catch {}
 
       setMessage({ type: "success", text: "Profile updated successfully!" });
 
