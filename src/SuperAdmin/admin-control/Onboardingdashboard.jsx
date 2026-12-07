@@ -73,6 +73,40 @@ import {
   getAssessmentIndividualFeatureFlags,
   updateAssessmentIndividualFeatureFlags,
 } from "../../services/assessmentService";
+import { useTheme } from "../context/ThemeContext"; // path apne folder ke hisaab se adjust karo
+
+const FONT =
+  "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+const getTokens = (dark) => ({
+  cardBg: dark ? "rgba(255,255,255,0.03)" : "#ffffff",
+  cardBorder: dark
+    ? "1px solid rgba(255,255,255,0.08)"
+    : "1px solid #eef0f3",
+  textPrimary: dark ? "#e5e7eb" : "#1e293b",
+  textSecond: dark ? "#94a3b8" : "#64748b",
+    textMuted: dark ? "#64748b" : "#94a3b8",
+  textLabel: dark ? "#cbd5e1" : "#374151",
+  subtleBg: dark ? "rgba(255,255,255,0.04)" : "#f8fafc",
+  inputBg: dark ? "rgba(255,255,255,0.05)" : "#f9fafb",
+  inputBorder: dark ? "1px solid rgba(255,255,255,0.10)" : "1px solid #e2e8f0",
+  rowBorder: dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid #f1f5f9",
+  rowHover: dark ? "rgba(255,255,255,0.04)" : "#f9fafb",
+    trackBg: dark ? "rgba(255,255,255,0.10)" : "#e2e8f0",
+  panelBg: dark ? "#14141a" : "#ffffff",
+  panelHeadBg: dark ? "rgba(255,255,255,0.03)" : "#fafafa",
+  panelBorder: dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #e2e8f0",
+  cardShadow: dark
+    ? "0 6px 20px rgba(0,0,0,0.25)"
+    : "0 6px 20px rgba(15,23,42,0.06)",
+  heroBg: dark
+    ? "linear-gradient(120deg, rgba(139,92,246,0.14) 0%, rgba(56,189,248,0.08) 100%)"
+    : "linear-gradient(120deg, #f5f3ff 0%, #f0f9ff 100%)",
+  heroBorder: dark
+    ? "1px solid rgba(255,255,255,0.08)"
+    : "1px solid #ece9fb",
+});
+
 export const SERVICES_CONFIG = [
   {
     key: "assessment",
@@ -7241,8 +7275,10 @@ const UserView = ({ user, onEdit, onDelete, onToggle }) => {
 
 // ─── USER FORM ────────────────────────────────────────────────────────────────
 const UserForm = ({ user, onSave, onCancel }) => {
-  const isEdit = !!user;
+    const isEdit = !!user;
   const navigate = useNavigate();
+  const { dark } = useTheme();
+  const t = getTokens(dark);
   const [form, setForm] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -7260,10 +7296,11 @@ const UserForm = ({ user, onSave, onCancel }) => {
     padding: "9px 11px",
     borderRadius: 9,
     border: `1.5px solid ${c}30`,
-    fontSize: 13,
+        fontSize: 13,
     outline: "none",
-    color: "#1e293b",
-    background: c + "06",
+    color: t.textPrimary,
+    background: dark ? t.inputBg : c + "06",
+    colorScheme: dark ? "dark" : "light",
     boxSizing: "border-box",
     fontFamily: "inherit",
     transition: "border-color 0.2s",
@@ -7304,7 +7341,7 @@ const UserForm = ({ user, onSave, onCancel }) => {
             )}
           </div>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 800, color: "#fff" }}>
+                        <div style={{ fontSize: 15, fontWeight: 500, color: "#fff" }}>
               {isEdit ? "Edit User" : "Add New User"}
             </div>
             {isEdit && (
@@ -7356,9 +7393,9 @@ const UserForm = ({ user, onSave, onCancel }) => {
                       gap: 7,
                       padding: "7px 9px",
                       borderRadius: 9,
-                      border: `2px solid ${form.roleKey === key ? rc.color : "#e2e8f0"}`,
+                                            border: `2px solid ${form.roleKey === key ? rc.color : dark ? "rgba(255,255,255,0.10)" : "#e2e8f0"}`,
                       background:
-                        form.roleKey === key ? rc.color + "0d" : "#fff",
+                        form.roleKey === key ? rc.color + "0d" : t.inputBg,
                       cursor: "pointer",
                     }}
                   >
@@ -7382,7 +7419,7 @@ const UserForm = ({ user, onSave, onCancel }) => {
                       style={{
                         fontSize: 11,
                         fontWeight: 600,
-                        color: form.roleKey === key ? rc.color : "#475569",
+                        color: form.roleKey === key ? rc.color : t.textLabel,
                       }}
                     >
                       {rc.label.slice(0, -1)}
@@ -7395,7 +7432,7 @@ const UserForm = ({ user, onSave, onCancel }) => {
         {!isEdit && form.roleKey === "admin" && (
           <div
             style={{
-              background: "#eef2ff",
+                            background: dark ? "rgba(99,102,241,0.12)" : "#eef2ff",
               border: "1.5px solid #6366f140",
               borderRadius: 10,
               padding: "14px 14px",
@@ -7407,7 +7444,7 @@ const UserForm = ({ user, onSave, onCancel }) => {
               style={{
                 fontSize: 12,
                 fontWeight: 700,
-                color: "#4338ca",
+                color: dark ? "#a5b4fc" : "#4338ca",
                 marginBottom: 8,
               }}
             >
@@ -7544,9 +7581,9 @@ const UserForm = ({ user, onSave, onCancel }) => {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: "#1e293b",
+                                        fontSize: 12,
+                    fontWeight: 500,
+                    color: t.textPrimary,
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -7588,8 +7625,8 @@ const UserForm = ({ user, onSave, onCancel }) => {
                       fontWeight: 600,
                       padding: "1px 6px",
                       borderRadius: 20,
-                      background: "#f1f5f9",
-                      color: "#64748b",
+                      background: t.trackBg,
+                      color: t.textSecond,
                       marginLeft: 4,
                     }}
                   >
@@ -7603,11 +7640,11 @@ const UserForm = ({ user, onSave, onCancel }) => {
       </div>
       <div
         style={{
-          padding: "11px 15px",
-          borderTop: "1px solid #f1f5f9",
+              padding: "11px 15px",
+          borderTop: t.rowBorder,
           display: "flex",
           gap: 8,
-          background: "#fafafa",
+          background: t.panelHeadBg,
           flexShrink: 0,
         }}
       >
@@ -7615,11 +7652,11 @@ const UserForm = ({ user, onSave, onCancel }) => {
           onClick={onCancel}
           style={{
             flex: 1,
-            padding: "9px",
+                        padding: "9px",
             borderRadius: 9,
-            border: "1px solid #e2e8f0",
-            background: "#fff",
-            color: "#475569",
+            border: t.inputBorder,
+            background: t.inputBg,
+            color: t.textLabel,
             fontSize: 12,
             fontWeight: 700,
             cursor: "pointer",
@@ -7656,8 +7693,9 @@ const RightPanel = ({
   width,
   onClose,
   onDragStart,
-  title,
+    title,
   children,
+  t,
 }) => (
   <div
     style={{
@@ -7667,8 +7705,8 @@ const RightPanel = ({
       transform: visible ? "translateX(0)" : "translateX(105%)",
       transition:
         "transform 0.28s cubic-bezier(0.4,0,0.2,1), box-shadow 0.28s ease",
-      background: "#fff",
-      borderLeft: "1px solid #e2e8f0",
+            background: t.panelBg,
+      borderLeft: t.panelBorder,
       display: "flex",
       flexDirection: "column",
       position: "relative",
@@ -7714,16 +7752,16 @@ const RightPanel = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "9px 13px 9px 20px",
-        borderBottom: "1px solid #f1f5f9",
-        background: "#fafafa",
+                padding: "9px 13px 9px 20px",
+        borderBottom: t.rowBorder,
+        background: t.panelHeadBg,
         flexShrink: 0,
         zIndex: 10,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <GripVertical size={13} color="#c0cad8" />
-        <span style={{ fontSize: 11.5, fontWeight: 700, color: "#374151" }}>
+                <span style={{ fontSize: 12, fontWeight: 500, color: t.textPrimary }}>
           {title}
         </span>
       </div>
@@ -7733,15 +7771,15 @@ const RightPanel = ({
           width: 24,
           height: 24,
           borderRadius: "50%",
-          border: "1px solid #e2e8f0",
-          background: "#fff",
+                    border: t.inputBorder,
+          background: t.inputBg,
           cursor: "pointer",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <X size={12} color="#64748b" />
+        <X size={12} color="#94a3b8" />
       </button>
     </div>
     <div
@@ -7758,7 +7796,7 @@ const RightPanel = ({
 );
 
 // ─── DELETE CONFIRM ───────────────────────────────────────────────────────────
-const DeleteOverlay = ({ user, onConfirm, onCancel }) => (
+const DeleteOverlay = ({ user, onConfirm, onCancel, t }) => (
   <div
     style={{
       position: "fixed",
@@ -7772,7 +7810,8 @@ const DeleteOverlay = ({ user, onConfirm, onCancel }) => (
   >
     <div
       style={{
-        background: "#fff",
+                background: t.panelBg,
+        border: t.panelBorder,
         borderRadius: 16,
         padding: 22,
         maxWidth: 300,
@@ -7795,7 +7834,7 @@ const DeleteOverlay = ({ user, onConfirm, onCancel }) => (
         >
           <Trash2 size={20} color="#dc2626" />
         </div>
-        <div style={{ fontSize: 15, fontWeight: 800, color: "#1e293b" }}>
+          <div style={{ fontSize: 15, fontWeight: 500, color: t.textPrimary }}>
           Delete User?
         </div>
         <div
@@ -7817,9 +7856,9 @@ const DeleteOverlay = ({ user, onConfirm, onCancel }) => (
             flex: 1,
             padding: "8px",
             borderRadius: 9,
-            border: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            color: "#475569",
+              border: t.inputBorder,
+            background: t.inputBg,
+            color: t.textLabel,
             fontSize: 12,
             fontWeight: 700,
             cursor: "pointer",
@@ -7852,6 +7891,8 @@ const DeleteOverlay = ({ user, onConfirm, onCancel }) => (
 
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 export default function OnboardingManagement() {
+  const { dark } = useTheme();
+  const t = getTokens(dark);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState(null);
@@ -8048,16 +8089,17 @@ export default function OnboardingManagement() {
   const liveUser = activeUser
     ? users.find((u) => u.id === activeUser.id) || activeUser
     : null;
-  const sel = {
+   const sel = {
     padding: "6px 9px",
     borderRadius: 8,
-    border: "1px solid #e2e8f0",
-    background: "#fff",
+    border: t.inputBorder,
+    background: dark ? "#1a1a22" : "#fff",
     fontSize: 11.5,
-    color: "#374151",
+    color: t.textLabel,
     cursor: "pointer",
     outline: "none",
     fontFamily: "inherit",
+    colorScheme: dark ? "dark" : "light",
   };
 
   if (loading)
@@ -8128,11 +8170,10 @@ export default function OnboardingManagement() {
     );
 
   return (
-    <div
+       <div
       style={{
-        fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif",
-        background: "#f1f5f9",
+        fontFamily: FONT,
+        background: "transparent",
         height: "100vh",
         display: "flex",
         overflow: "hidden",
@@ -8142,7 +8183,13 @@ export default function OnboardingManagement() {
         *{box-sizing:border-box;margin:0;}
         ::-webkit-scrollbar{width:4px;height:4px;}
         ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px;}
-        button{font-family:inherit;}
+                button{font-family:inherit;}
+        input:-webkit-autofill,input:-webkit-autofill:focus{
+          -webkit-box-shadow:0 0 0 100px ${dark ? "#1a1a22" : "#ffffff"} inset !important;
+          -webkit-text-fill-color:${dark ? "#e5e7eb" : "#1e293b"} !important;
+          caret-color:${dark ? "#e5e7eb" : "#1e293b"};
+        }
+        input::placeholder{color:${dark ? "#64748b" : "#94a3b8"};}
         @keyframes spin{to{transform:rotate(360deg)}}
         @keyframes toastSlideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
         @keyframes drawerSlide{from{transform:translateX(100%)}to{transform:translateX(0)}}
@@ -8158,27 +8205,34 @@ export default function OnboardingManagement() {
         }}
       >
         <div style={{ padding: "20px 22px" }}>
-          {/* Header */}
+                   {/* Header */}
           <div
             style={{
               display: "flex",
-              alignItems: "flex-start",
+              alignItems: "center",
               justifyContent: "space-between",
-              marginBottom: 18,
+              gap: 12,
+              flexWrap: "wrap",
+              padding: "16px 20px",
+              borderRadius: 14,
+              background: t.heroBg,
+              border: t.heroBorder,
+              marginBottom: 16,
             }}
           >
             <div>
               <h1
                 style={{
-                  fontSize: 19,
-                  fontWeight: 700,
-                  color: "#0f172a",
-                  letterSpacing: "-0.3px",
+                  fontSize: 22,
+                  fontWeight: 400,
+                  color: t.textPrimary,
+                  letterSpacing: "-0.01em",
+                  lineHeight: 1.25,
                 }}
               >
                 Onboarding Management
               </h1>
-              <p style={{ fontSize: 12.5, color: "#64748b", marginTop: 3 }}>
+              <p style={{ fontSize: 12, color: t.textSecond, marginTop: 4 }}>
                 Track and manage user onboarding across all roles and stages.
               </p>
             </div>
@@ -8264,91 +8318,92 @@ export default function OnboardingManagement() {
                 bg: "#fff5f5",
                 light: "#fee2e2",
               },
-            ].map(({ label, val, Icon: Ic, color, bg, light }) => (
+                        ].map(({ label, val, Icon: Ic, color }) => (
               <div
                 key={label}
                 style={{
-                  background: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  background: t.cardBg,
+                  border: t.cardBorder,
                   borderRadius: 12,
-                  padding: "13px 15px",
-                  border: "1px solid #e5e7eb",
-                  boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-                  position: "relative",
-                  overflow: "hidden",
+                  padding: "12px 14px",
+                  transition: "transform 0.2s, box-shadow 0.2s",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.boxShadow = t.cardShadow;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "none";
+                  e.currentTarget.style.boxShadow = "none";
                 }}
               >
                 <div
                   style={{
-                    position: "absolute",
-                    right: -8,
-                    top: -8,
-                    width: 56,
-                    height: 56,
-                    borderRadius: "50%",
-                    background: light,
-                    opacity: 0.6,
-                  }}
-                />
-                <div
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 9,
-                    background: bg,
+                    width: 38,
+                    height: 38,
+                    borderRadius: 10,
+                    flexShrink: 0,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    marginBottom: 8,
-                    position: "relative",
+                    background: color + "1a",
+                    color,
                   }}
                 >
-                  <Ic size={15} color={color} />
+                  <Ic size={18} color={color} strokeWidth={1.6} />
                 </div>
-                <div
-                  style={{
-                    fontSize: 24,
-                    fontWeight: 800,
-                    color: "#0f172a",
-                    letterSpacing: "-0.5px",
-                  }}
-                >
-                  {val}
-                </div>
-                <div style={{ fontSize: 11.5, color: "#6b7280", marginTop: 2 }}>
-                  {label}
-                </div>
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: 3,
-                    background: color + "30",
-                  }}
-                >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span
+                      style={{
+                        fontSize: 18,
+                        fontWeight: 500,
+                        lineHeight: 1.2,
+                        color: t.textPrimary,
+                        letterSpacing: "-0.01em",
+                      }}
+                    >
+                      {Number(val).toLocaleString()}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 400,
+                        padding: "1px 6px",
+                        borderRadius: 999,
+                        background: color + "1a",
+                        color,
+                      }}
+                    >
+                      {total > 0 ? Math.round((val / total) * 100) : 0}%
+                    </span>
+                  </div>
                   <div
                     style={{
-                      height: "100%",
-                      width: `${total > 0 ? Math.round((val / total) * 100) : 0}%`,
-                      background: color,
-                      borderRadius: "0 2px 0 0",
+                      fontSize: 12,
+                      fontWeight: 400,
+                      color: t.textSecond,
+                      marginTop: 1,
                     }}
-                  />
+                  >
+                    {label}
+                  </div>
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Completion Rate */}
+                    {/* Completion Rate */}
           <div
             style={{
-              background: "#fff",
+              background: t.cardBg,
               borderRadius: 12,
-              padding: "12px 16px",
-              border: "1px solid #e5e7eb",
+              padding: 16,
+              border: t.cardBorder,
               marginBottom: 14,
-              boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
             }}
           >
             <div
@@ -8361,8 +8416,8 @@ export default function OnboardingManagement() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <TrendingUp size={13} color="#6366f1" />
-                <span
-                  style={{ fontSize: 12.5, fontWeight: 700, color: "#374151" }}
+                                <span
+                  style={{ fontSize: 13, fontWeight: 400, color: t.textPrimary }}
                 >
                   Overall Completion Rate
                 </span>
@@ -8371,11 +8426,11 @@ export default function OnboardingManagement() {
                 {overallPct}%
               </span>
             </div>
-            <div
+                        <div
               style={{
                 height: 7,
                 borderRadius: 4,
-                background: "#e2e8f0",
+                background: t.trackBg,
                 overflow: "hidden",
               }}
             >
@@ -8417,14 +8472,13 @@ export default function OnboardingManagement() {
               const ru = users.filter((u) => u.roleKey === key);
               const Ic = cfg.Icon;
               return (
-                <div
+                                <div
                   key={key}
                   style={{
-                    background: "#fff",
+                    background: t.cardBg,
                     borderRadius: 12,
-                    padding: "11px 13px",
-                    border: "1px solid #e5e7eb",
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                    padding: 14,
+                    border: t.cardBorder,
                   }}
                 >
                   <div
@@ -8448,11 +8502,11 @@ export default function OnboardingManagement() {
                     >
                       <Ic size={11} color={cfg.color} />
                     </div>
-                    <span
+                      <span
                       style={{
                         fontSize: 10.5,
-                        fontWeight: 700,
-                        color: "#374151",
+                        fontWeight: 500,
+                        color: t.textLabel,
                       }}
                     >
                       {cfg.label}
@@ -8507,11 +8561,11 @@ export default function OnboardingManagement() {
                             {p}%
                           </span>
                         </div>
-                        <div
+                                               <div
                           style={{
                             height: 3,
                             borderRadius: 2,
-                            background: "#f1f5f9",
+                            background: t.trackBg,
                             overflow: "hidden",
                           }}
                         >
@@ -8530,14 +8584,13 @@ export default function OnboardingManagement() {
                 </div>
               );
             })}
-            {/* Share card */}
+                        {/* Share card */}
             <div
               style={{
-                background: "#fff",
+                background: t.cardBg,
                 borderRadius: 12,
-                padding: "11px 13px",
-                border: "1px solid #e5e7eb",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                padding: 14,
+                border: t.cardBorder,
               }}
             >
               <div
@@ -8561,8 +8614,8 @@ export default function OnboardingManagement() {
                 >
                   <PieChart size={11} color="#6366f1" />
                 </div>
-                <span
-                  style={{ fontSize: 10.5, fontWeight: 700, color: "#374151" }}
+                                <span
+                  style={{ fontSize: 10.5, fontWeight: 500, color: t.textLabel }}
                 >
                   Share
                 </span>
@@ -8592,11 +8645,11 @@ export default function OnboardingManagement() {
                         {p}%
                       </span>
                     </div>
-                    <div
+                                        <div
                       style={{
                         height: 3,
                         borderRadius: 2,
-                        background: "#f1f5f9",
+                        background: t.trackBg,
                         overflow: "hidden",
                       }}
                     >
@@ -8615,13 +8668,12 @@ export default function OnboardingManagement() {
             </div>
           </div>
 
-          {/* Users Table */}
+                    {/* Users Table */}
           <div
             style={{
-              background: "#fff",
-              borderRadius: 14,
-              border: "1px solid #e5e7eb",
-              boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+              background: t.cardBg,
+              borderRadius: 12,
+              border: t.cardBorder,
               overflow: "hidden",
             }}
           >
@@ -8629,9 +8681,9 @@ export default function OnboardingManagement() {
               style={{
                 display: "flex",
                 alignItems: "center",
-                borderBottom: "1px solid #f1f5f9",
+                                borderBottom: t.rowBorder,
                 padding: "0 15px",
-                background: "#fafafa",
+                background: t.subtleBg,
               }}
             >
               <button
@@ -8670,8 +8722,8 @@ export default function OnboardingManagement() {
             {/* Toolbar */}
             <div
               style={{
-                padding: "11px 15px",
-                borderBottom: "1px solid #f1f5f9",
+                              padding: "11px 15px",
+                borderBottom: t.rowBorder,
                 display: "flex",
                 alignItems: "center",
                 gap: 7,
@@ -8685,10 +8737,10 @@ export default function OnboardingManagement() {
                   gap: 6,
                   flex: 1,
                   minWidth: 180,
-                  border: "1px solid #e2e8f0",
+                  border: t.inputBorder,
                   borderRadius: 8,
                   padding: "5px 9px",
-                  background: "#f9fafb",
+                  background: t.inputBg,
                 }}
               >
                 <Search size={12} color="#94a3b8" />
@@ -8703,7 +8755,7 @@ export default function OnboardingManagement() {
                     border: "none",
                     background: "transparent",
                     fontSize: 12,
-                    color: "#374151",
+                    color: t.textPrimary,
                     outline: "none",
                     width: "100%",
                     fontFamily: "inherit",
@@ -8776,8 +8828,8 @@ export default function OnboardingManagement() {
                   fontSize: 12.5,
                 }}
               >
-                <thead>
-                  <tr style={{ background: "#f8fafc" }}>
+                                <thead>
+                  <tr style={{ background: t.subtleBg }}>
                     {[
                       "#",
                       "Name",
@@ -8798,10 +8850,10 @@ export default function OnboardingManagement() {
                           textAlign: "left",
                           fontSize: 10,
                           fontWeight: 700,
-                          color: "#9ca3af",
+                          color: t.textMuted,
                           textTransform: "uppercase",
                           letterSpacing: "0.07em",
-                          borderBottom: "1px solid #f1f5f9",
+                          borderBottom: t.rowBorder,
                           whiteSpace: "nowrap",
                         }}
                       >
@@ -8844,8 +8896,8 @@ export default function OnboardingManagement() {
                     return (
                       <tr
                         key={user.id}
-                        style={{
-                          borderBottom: "1px solid #f8fafc",
+                          style={{
+                          borderBottom: t.rowBorder,
                           cursor: "pointer",
                           background: isAct ? cfg.color + "0a" : "transparent",
                           transition: "background 0.1s",
@@ -8853,7 +8905,7 @@ export default function OnboardingManagement() {
                         }}
                         onMouseEnter={(e) => {
                           if (!isAct)
-                            e.currentTarget.style.background = "#f9fafb";
+                            e.currentTarget.style.background = t.rowHover;
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.background = isAct
@@ -8888,7 +8940,7 @@ export default function OnboardingManagement() {
                               <div
                                 style={{
                                   fontWeight: 600,
-                                  color: "#111827",
+                                  color: t.textPrimary,
                                   fontSize: 12,
                                 }}
                               >
@@ -9228,7 +9280,8 @@ export default function OnboardingManagement() {
           width={panelWidth}
           onClose={closePanel}
           onDragStart={onDragStart}
-          title={panelTitle}
+                    title={panelTitle}
+          t={t}
         >
           {panelMode === "view" && liveUser && (
             <UserView
@@ -9256,7 +9309,8 @@ export default function OnboardingManagement() {
 
       {/* ── DELETE OVERLAY ── */}
       {deleteUser && (
-        <DeleteOverlay
+                <DeleteOverlay
+          t={t}
           user={deleteUser}
           onConfirm={handleDelete}
           onCancel={() => setDeleteUser(null)}

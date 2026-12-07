@@ -1,7 +1,7 @@
 "use client";
 
 // src/SuperAdmin/dashboard/SuperAdminDashboard.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import { useTheme } from "../context/ThemeContext";
 
@@ -16,111 +16,17 @@ try {
 // COLOR PALETTE
 // ============================================================
 const cardThemes = {
-  blue: {
-    gradient:     "linear-gradient(135deg, #e0f2fe 0%, #bae6fd 60%, #e0f2fe 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(14,165,233,0.18) 0%, rgba(56,189,248,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #38bdf8, #0ea5e9)",
-    accent:       "#0ea5e9",
-    accentDark:   "#38bdf8",
-    border:       "#bae6fd",
-    borderDark:   "rgba(56,189,248,0.3)",
-    trendPos:     { bg: "rgba(14,165,233,0.15)",  color: "#0369a1" },
-    trendPosDark: { bg: "rgba(56,189,248,0.15)",  color: "#38bdf8" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",   color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)", color: "#f87171" },
-  },
-  violet: {
-    gradient:     "linear-gradient(135deg, #ede9fe 0%, #ddd6fe 60%, #ede9fe 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(139,92,246,0.18) 0%, rgba(167,139,250,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #a78bfa, #7c3aed)",
-    accent:       "#7c3aed",
-    accentDark:   "#a78bfa",
-    border:       "#ddd6fe",
-    borderDark:   "rgba(167,139,250,0.3)",
-    trendPos:     { bg: "rgba(124,58,237,0.12)",  color: "#6d28d9" },
-    trendPosDark: { bg: "rgba(167,139,250,0.15)", color: "#a78bfa" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",   color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)", color: "#f87171" },
-  },
-  indigo: {
-    gradient:     "linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 60%, #e0e7ff 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(99,102,241,0.18) 0%, rgba(129,140,248,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #818cf8, #4f46e5)",
-    accent:       "#4f46e5",
-    accentDark:   "#818cf8",
-    border:       "#c7d2fe",
-    borderDark:   "rgba(129,140,248,0.3)",
-    trendPos:     { bg: "rgba(79,70,229,0.12)",   color: "#4338ca" },
-    trendPosDark: { bg: "rgba(129,140,248,0.15)", color: "#818cf8" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",   color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)", color: "#f87171" },
-  },
-  emerald: {
-    gradient:     "linear-gradient(135deg, #d1fae5 0%, #a7f3d0 60%, #d1fae5 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(16,185,129,0.18) 0%, rgba(52,211,153,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #34d399, #059669)",
-    accent:       "#059669",
-    accentDark:   "#34d399",
-    border:       "#a7f3d0",
-    borderDark:   "rgba(52,211,153,0.3)",
-    trendPos:     { bg: "rgba(5,150,105,0.12)",  color: "#047857" },
-    trendPosDark: { bg: "rgba(52,211,153,0.15)", color: "#34d399" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",  color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)",color: "#f87171" },
-  },
-  amber: {
-    gradient:     "linear-gradient(135deg, #fef3c7 0%, #fde68a 60%, #fef3c7 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(245,158,11,0.18) 0%, rgba(251,191,36,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #fbbf24, #d97706)",
-    accent:       "#d97706",
-    accentDark:   "#fbbf24",
-    border:       "#fde68a",
-    borderDark:   "rgba(251,191,36,0.3)",
-    trendPos:     { bg: "rgba(217,119,6,0.12)",  color: "#b45309" },
-    trendPosDark: { bg: "rgba(251,191,36,0.15)", color: "#fbbf24" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",  color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)",color: "#f87171" },
-  },
-  red: {
-    gradient:     "linear-gradient(135deg, #fee2e2 0%, #fecaca 60%, #fee2e2 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(239,68,68,0.18) 0%, rgba(248,113,113,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #f87171, #dc2626)",
-    accent:       "#dc2626",
-    accentDark:   "#f87171",
-    border:       "#fecaca",
-    borderDark:   "rgba(248,113,113,0.3)",
-    trendPos:     { bg: "rgba(220,38,38,0.12)",  color: "#b91c1c" },
-    trendPosDark: { bg: "rgba(248,113,113,0.15)",color: "#f87171" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",  color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)",color: "#f87171" },
-  },
-  pink: {
-    gradient:     "linear-gradient(135deg, #fce7f3 0%, #fbcfe8 60%, #fce7f3 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(236,72,153,0.18) 0%, rgba(244,114,182,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #f472b6, #db2777)",
-    accent:       "#db2777",
-    accentDark:   "#f472b6",
-    border:       "#fbcfe8",
-    borderDark:   "rgba(244,114,182,0.3)",
-    trendPos:     { bg: "rgba(219,39,119,0.12)", color: "#be185d" },
-    trendPosDark: { bg: "rgba(244,114,182,0.15)",color: "#f472b6" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",  color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)",color: "#f87171" },
-  },
-  cyan: {
-    gradient:     "linear-gradient(135deg, #cffafe 0%, #a5f3fc 60%, #cffafe 100%)",
-    gradientDark: "linear-gradient(135deg, rgba(6,182,212,0.18) 0%, rgba(34,211,238,0.10) 100%)",
-    iconBg:       "linear-gradient(135deg, #22d3ee, #0891b2)",
-    accent:       "#0891b2",
-    accentDark:   "#22d3ee",
-    border:       "#a5f3fc",
-    borderDark:   "rgba(34,211,238,0.3)",
-    trendPos:     { bg: "rgba(8,145,178,0.12)",  color: "#0e7490" },
-    trendPosDark: { bg: "rgba(34,211,238,0.15)", color: "#22d3ee" },
-    trendNeg:     { bg: "rgba(239,68,68,0.12)",  color: "#dc2626" },
-    trendNegDark: { bg: "rgba(248,113,113,0.15)",color: "#f87171" },
-  },
+  blue:    { accent: "#0284c7", accentDark: "#7dd3fc", tint: "rgba(14,165,233,0.10)",  tintDark: "rgba(56,189,248,0.12)",  pos: "#0369a1", posDark: "#7dd3fc" },
+  violet:  { accent: "#7c3aed", accentDark: "#c4b5fd", tint: "rgba(124,58,237,0.09)",  tintDark: "rgba(167,139,250,0.12)", pos: "#6d28d9", posDark: "#c4b5fd" },
+  indigo:  { accent: "#4f46e5", accentDark: "#a5b4fc", tint: "rgba(79,70,229,0.09)",   tintDark: "rgba(129,140,248,0.12)", pos: "#4338ca", posDark: "#a5b4fc" },
+  emerald: { accent: "#059669", accentDark: "#6ee7b7", tint: "rgba(5,150,105,0.09)",   tintDark: "rgba(52,211,153,0.12)",  pos: "#047857", posDark: "#6ee7b7" },
+  amber:   { accent: "#b45309", accentDark: "#fcd34d", tint: "rgba(217,119,6,0.10)",   tintDark: "rgba(251,191,36,0.12)",  pos: "#b45309", posDark: "#fcd34d" },
+  red:     { accent: "#dc2626", accentDark: "#fca5a5", tint: "rgba(239,68,68,0.09)",   tintDark: "rgba(248,113,113,0.12)", pos: "#b91c1c", posDark: "#fca5a5" },
+  pink:    { accent: "#db2777", accentDark: "#f9a8d4", tint: "rgba(219,39,119,0.09)",  tintDark: "rgba(244,114,182,0.12)", pos: "#be185d", posDark: "#f9a8d4" },
+  cyan:    { accent: "#0891b2", accentDark: "#67e8f9", tint: "rgba(8,145,178,0.09)",   tintDark: "rgba(34,211,238,0.12)",  pos: "#0e7490", posDark: "#67e8f9" },
 };
+
+const NEG = { light: { bg: "rgba(239,68,68,0.10)", color: "#dc2626" }, dark: { bg: "rgba(248,113,113,0.12)", color: "#fca5a5" } };
 
 // ============================================================
 // THEME TOKENS
@@ -128,122 +34,93 @@ const cardThemes = {
 const getTokens = (dark) => ({
   pageBg:       "transparent",
   cardBg:       dark ? "rgba(255,255,255,0.03)"           : "#ffffff",
-  cardBorder:   dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #e5e7eb",
-  innerCardBg:  dark ? "rgba(255,255,255,0.03)"           : "#f9fafb",
-  innerBorder:  dark ? "1px solid rgba(255,255,255,0.05)" : "1px solid #e5e7eb",
+  cardBorder:   dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #eef0f3",
+  innerCardBg:  dark ? "rgba(255,255,255,0.03)"           : "#f8fafc",
+  innerBorder:  dark ? "1px solid rgba(255,255,255,0.05)" : "1px solid #eef0f3",
   activityLine: dark ? "1px solid rgba(255,255,255,0.05)" : "1px solid #f1f5f9",
-  textPrimary:  dark ? "#ffffff"  : "#0f172a",
+  textPrimary:  dark ? "#e5e7eb"  : "#1e293b",
   textSecond:   dark ? "#94a3b8"  : "#64748b",
   textMuted:    dark ? "#64748b"  : "#94a3b8",
-  textAxisMth:  dark ? "#475569"  : "#94a3b8",
-  cardShadow:   dark ? "0 8px 30px rgba(0,0,0,0.3)" : "0 8px 30px rgba(0,0,0,0.08)",
+  textAxisMth:  dark ? "#475569"  : "#a0aec0",
+  cardShadow:   dark ? "0 6px 20px rgba(0,0,0,0.25)" : "0 6px 20px rgba(15,23,42,0.06)",
+  heroBg:       dark
+    ? "linear-gradient(120deg, rgba(139,92,246,0.14) 0%, rgba(56,189,248,0.08) 100%)"
+    : "linear-gradient(120deg, #f5f3ff 0%, #f0f9ff 100%)",
+  heroBorder:   dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #ece9fb",
 });
+
+const FONT = "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 // ============================================================
 // STAT CARD
 // ============================================================
 const StatCard = ({ label, value = 0, sub, icon, color, trend, onClick, dark }) => {
   const th = cardThemes[color] || cardThemes.blue;
+  const t  = getTokens(dark);
 
-  const bg         = dark ? th.gradientDark : th.gradient;
-  const borderCol  = dark ? th.borderDark   : th.border;
-  const accent     = dark ? th.accentDark   : th.accent;
+  const accent = dark ? th.accentDark : th.accent;
+  const tint   = dark ? th.tintDark : th.tint;
   const trendStyle = trend >= 0
-    ? (dark ? th.trendPosDark : th.trendPos)
-    : (dark ? th.trendNegDark : th.trendNeg);
-
-  const valuColor  = dark ? "#fff" : th.accent;
-  const labelColor = dark ? "#e2e8f0" : "#1e293b";
-  const subColor   = dark ? "#64748b" : "#64748b";
+    ? { bg: tint, color: dark ? th.posDark : th.pos }
+    : (dark ? NEG.dark : NEG.light);
 
   return (
     <button
       onClick={onClick}
+      className="sd-stat"
       style={{
-        textAlign: "left",
-        width: "100%",
-        cursor: "pointer",
-        background: bg,
-        border: `1.5px solid ${borderCol}`,
-        borderRadius: 14,
-        padding: 0,
-        overflow: "hidden",
+        display: "flex", alignItems: "center", gap: 12,
+        textAlign: "left", width: "100%", minWidth: 0,
+        cursor: "pointer", fontFamily: FONT,
+        background: t.cardBg, border: t.cardBorder,
+        borderRadius: 12, padding: "12px 14px",
         transition: "transform 0.2s, box-shadow 0.2s",
-        position: "relative",
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.transform = "translateY(-3px) scale(1.015)";
-        e.currentTarget.style.boxShadow = dark
-          ? `0 12px 32px ${th.borderDark}`
-          : `0 12px 32px ${th.border}`;
+        e.currentTarget.style.transform = "translateY(-2px)";
+        e.currentTarget.style.boxShadow = t.cardShadow;
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.transform = "none";
         e.currentTarget.style.boxShadow = "none";
       }}
     >
-      {/* Colored top stripe */}
       <div style={{
-        height: 4,
-        background: th.iconBg,
-        borderRadius: "14px 14px 0 0",
-      }} />
+        width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        background: tint, color: accent,
+      }}>
+        {icon}
+      </div>
 
-      {/* Card body */}
-      <div style={{ padding: "16px 18px 18px" }}>
-        {/* Icon + trend row */}
-        <div style={{
-          display: "flex", alignItems: "flex-start",
-          justifyContent: "space-between", marginBottom: 14,
-        }}>
-          <div style={{
-            width: 42, height: 42, borderRadius: 10,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            background: th.iconBg, color: "#fff",
-            boxShadow: `0 4px 12px ${borderCol}`,
-            flexShrink: 0,
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={{
+            fontSize: 18, fontWeight: 500, lineHeight: 1.2,
+            color: t.textPrimary, letterSpacing: "-0.01em",
           }}>
-            {icon}
-          </div>
+            {Number(value).toLocaleString()}
+          </span>
           {trend !== undefined && (
             <span style={{
-              fontSize: 11, fontWeight: 700,
-              padding: "3px 9px", borderRadius: 999,
-              background: trendStyle.bg,
-              color: trendStyle.color,
-              letterSpacing: "0.02em",
+              fontSize: 10, fontWeight: 400,
+              padding: "1px 6px", borderRadius: 999,
+              background: trendStyle.bg, color: trendStyle.color,
             }}>
               {trend >= 0 ? "+" : ""}{trend}%
             </span>
           )}
         </div>
 
-        {/* Value */}
-        <div style={{
-          fontSize: 28, fontWeight: 800,
-          color: valuColor,
-          letterSpacing: "-0.03em",
-          lineHeight: 1,
-          marginBottom: 4,
-        }}>
-          {Number(value).toLocaleString()}
-        </div>
-
-        {/* Label */}
-        <div style={{ fontSize: 13, fontWeight: 600, color: labelColor, marginTop: 4 }}>
+        <div style={{ fontSize: 12, fontWeight: 400, color: t.textSecond, marginTop: 1 }}>
           {label}
         </div>
 
-        {/* Sub */}
         {sub && (
           <div style={{
-            fontSize: 11, color: subColor, marginTop: 4,
-            display: "flex", alignItems: "center", gap: 4,
+            fontSize: 11, fontWeight: 400, marginTop: 1, color: accent, opacity: 0.85,
+            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           }}>
-            <span style={{
-              display: "inline-block", width: 6, height: 6,
-              borderRadius: "50%", background: accent, flexShrink: 0,
-            }} />
             {sub}
           </div>
         )}
@@ -264,12 +141,12 @@ const colorMap = {
 const MiniBarChart = ({ data = [], color = "violet" }) => {
   const max = Math.max(...data, 1);
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 64 }}>
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 56 }}>
       {data.map((v, i) => (
-        <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+        <div key={i} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end", height: "100%" }}>
           <div style={{
             height: `${(v / max) * 100}%`, minHeight: 2,
-            background: `${colorMap[color]}99`,
+            background: `${colorMap[color]}88`,
             borderRadius: "2px 2px 0 0",
             transition: "height 0.7s",
           }} />
@@ -286,34 +163,34 @@ const ActivityItem = ({ user = "", action, time, status, dark }) => {
   const t = getTokens(dark);
   return (
     <div style={{
-      display: "flex", alignItems: "center", gap: 12,
-      padding: "12px 0",
+      display: "flex", alignItems: "center", gap: 10,
+      padding: "9px 0",
       borderBottom: t.activityLine,
     }}>
       <div style={{
-        width: 32, height: 32, borderRadius: "50%", flexShrink: 0,
+        width: 30, height: 30, borderRadius: "50%", flexShrink: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
-        color: "#fff", fontSize: 12, fontWeight: 700,
+        color: "#fff", fontSize: 12, fontWeight: 400,
         background: "linear-gradient(135deg,rgba(139,92,246,0.7),rgba(99,102,241,0.7))",
       }}>
         {user[0] || "?"}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 13, color: t.textPrimary, fontWeight: 500, margin: 0 }}>{user}</p>
-        <p style={{ fontSize: 11, color: t.textMuted, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{action}</p>
+        <p style={{ fontSize: 13, color: t.textPrimary, fontWeight: 400, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user}</p>
+        <p style={{ fontSize: 11, fontWeight: 400, color: t.textMuted, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{action}</p>
       </div>
       <div style={{ textAlign: "right", flexShrink: 0 }}>
-        <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>{time}</p>
+        <p style={{ fontSize: 11, fontWeight: 400, color: t.textMuted, margin: 0 }}>{time}</p>
         <span style={{
-          fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 999,
+          fontSize: 10, fontWeight: 400, padding: "1px 6px", borderRadius: 999,
           marginTop: 2, display: "inline-block",
           background:
             status === "active"  ? "rgba(52,211,153,0.12)" :
             status === "pending" ? "rgba(251,191,36,0.12)"  :
                                    "rgba(148,163,184,0.12)",
           color:
-            status === "active"  ? "#34d399" :
-            status === "pending" ? "#fbbf24"  :
+            status === "active"  ? "#10b981" :
+            status === "pending" ? "#d97706"  :
                                    "#94a3b8",
         }}>
           {status}
@@ -329,15 +206,27 @@ const ActivityItem = ({ user = "", action, time, status, dark }) => {
 const Panel = ({ children, style = {}, dark }) => {
   const t = getTokens(dark);
   return (
-    <div style={{
+    <div className="sd-panel" style={{
       background: t.cardBg,
       border: t.cardBorder,
-      borderRadius: 12, padding: 20,
+      borderRadius: 12, padding: 16,
+      minWidth: 0,
       ...style,
     }}>
       {children}
     </div>
   );
+};
+
+// ============================================================
+// GREETING (local device time, updates every minute)
+// ============================================================
+const getGreeting = (d) => {
+  const h = d.getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  if (h < 21) return "Good evening";
+  return "Good night";
 };
 
 // ============================================================
@@ -348,6 +237,12 @@ const SuperAdminDashboard = () => {
   const { dark }  = useTheme();
   const t         = getTokens(dark);
 
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
   let ctxData = {};
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -357,6 +252,12 @@ const SuperAdminDashboard = () => {
   }
 
   const { getStats, trainers = [], pendingApprovals = [] } = ctxData;
+
+  const adminName =
+    ctxData?.currentUser?.name ||
+    ctxData?.user?.name ||
+    ctxData?.profile?.name ||
+    "Super Admin";
 
   const stats = (() => {
     try { return getStats?.() || {}; } catch { return {}; }
@@ -389,16 +290,14 @@ const SuperAdminDashboard = () => {
 
   const safePendingApprovals = Array.isArray(pendingApprovals) ? pendingApprovals : [];
 
-  // ── 8 cards → 4 per row (2 rows of 4) ──
+  const svgProps = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6 };
+
   const cardData = [
     {
-      label: "Total Students",
-      value: totalStudents,
-      color: "blue",
-      trend: 12,
+      label: "Total Students", value: totalStudents, color: "blue", trend: 12,
       sub: `${activeUsers} currently active`,
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <path d="M12 14l9-5-9-5-9 5 9 5z"/>
           <path d="M12 14l6.16-3.422a12 12 0 01.665 6.479A11.952 11.952 0 0012 20.055"/>
         </svg>
@@ -406,13 +305,10 @@ const SuperAdminDashboard = () => {
       onClick: () => navigate("/superadmin/students"),
     },
     {
-      label: "Total Trainers",
-      value: totalTrainers,
-      color: "violet",
-      trend: 5,
+      label: "Total Trainers", value: totalTrainers, color: "violet", trend: 5,
       sub: `${pendingTrainers} pending approval`,
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/>
           <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
         </svg>
@@ -420,26 +316,20 @@ const SuperAdminDashboard = () => {
       onClick: () => navigate("/superadmin/trainers"),
     },
     {
-      label: "Total Admins",
-      value: totalAdmins,
-      color: "indigo",
-      trend: 0,
+      label: "Total Admins", value: totalAdmins, color: "indigo", trend: 0,
       sub: `${totalAdmins} admin accounts`,
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
         </svg>
       ),
       onClick: () => navigate("/superadmin/admins"),
     },
     {
-      label: "Active Users",
-      value: activeUsers,
-      color: "emerald",
-      trend: 8,
+      label: "Active Users", value: activeUsers, color: "emerald", trend: 8,
       sub: "Online right now",
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <circle cx={12} cy={12} r={10}/>
           <path d="M12 6v6l4 2"/>
         </svg>
@@ -447,26 +337,20 @@ const SuperAdminDashboard = () => {
       onClick: () => navigate("/superadmin/users"),
     },
     {
-      label: "Pending Approvals",
-      value: safePendingApprovals.length,
-      color: "amber",
-      trend: -3,
+      label: "Pending Approvals", value: safePendingApprovals.length, color: "amber", trend: -3,
       sub: "Awaiting review",
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
         </svg>
       ),
       onClick: () => navigate("/superadmin/approvals"),
     },
     {
-      label: "Suspended",
-      value: suspendedUsers,
-      color: "red",
-      trend: -2,
+      label: "Suspended", value: suspendedUsers, color: "red", trend: -2,
       sub: "Blocked accounts",
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <circle cx={12} cy={12} r={10}/>
           <path d="M4.93 4.93l14.14 14.14"/>
         </svg>
@@ -474,13 +358,10 @@ const SuperAdminDashboard = () => {
       onClick: () => navigate("/superadmin/users"),
     },
     {
-      label: "Live Classes",
-      value: 4,
-      color: "pink",
-      trend: 25,
+      label: "Live Classes", value: 4, color: "pink", trend: 25,
       sub: "Sessions happening now",
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <polygon points="23 7 16 12 23 17 23 7"/>
           <rect x={1} y={5} width={15} height={14} rx={2}/>
         </svg>
@@ -488,13 +369,10 @@ const SuperAdminDashboard = () => {
       onClick: () => {},
     },
     {
-      label: "Total Courses",
-      value: 87,
-      color: "cyan",
-      trend: 7,
+      label: "Total Courses", value: 87, color: "cyan", trend: 7,
       sub: "Across all categories",
       icon: (
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+        <svg {...svgProps}>
           <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
         </svg>
@@ -505,125 +383,134 @@ const SuperAdminDashboard = () => {
 
   const months = ["J","F","M","A","M","J","J","A","S","O","N","D"];
 
+  const dateStr = now.toLocaleDateString("en-IN", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric",
+  });
+  const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+
   return (
     <>
-      {/* ── Responsive grid CSS ── */}
       <style>{`
-        .stats-grid {
-          display: grid;
-          /* ✅ Exactly 4 columns on large screens */
-          grid-template-columns: repeat(4, 1fr);
-          gap: 16px;
-        }
-        /* 2 columns on medium screens (tablets) */
-        @media (max-width: 900px) {
-          .stats-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-        /* 1 column on mobile */
-        @media (max-width: 480px) {
-          .stats-grid { grid-template-columns: 1fr; }
-        }
+        .sd-root { font-family: ${FONT}; width: 100%; max-width: 1600px; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+        .sd-root *, .sd-root *::before, .sd-root *::after { box-sizing: border-box; }
+        .sd-root h1, .sd-root h3, .sd-root p, .sd-root span, .sd-root button { font-weight: 400; }
 
-        .charts-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 16px;
+        .sd-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 20px; border-radius: 14px; }
+        .sd-hero-title { font-size: clamp(18px, 2.4vw, 26px); font-weight: 400; margin: 0; letter-spacing: -0.01em; line-height: 1.25; word-break: break-word; }
+        .sd-hero-sub { font-size: clamp(11px, 1.3vw, 13px); margin: 4px 0 0; }
+        .sd-hero-time { font-size: clamp(16px, 2vw, 22px); font-weight: 400; text-align: right; line-height: 1.2; }
+
+        /* Stats: auto-fit keeps cards tidy from phones to ultra-wide screens */
+        .sd-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .sd-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .sd-bottom { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+
+        /* Laptop / small desktop */
+        @media (max-width: 1280px) { .sd-stats { gap: 10px; } }
+        /* iPad landscape, tablets, iPad mini */
+        @media (max-width: 1024px) {
+          .sd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .sd-bottom { grid-template-columns: minmax(0, 1fr); }
         }
         @media (max-width: 768px) {
-          .charts-grid { grid-template-columns: 1fr; }
+          .sd-charts { grid-template-columns: minmax(0, 1fr); }
+          .sd-hero { padding: 14px 16px; }
         }
-
-        .bottom-grid {
-          display: grid;
-          grid-template-columns: 2fr 1fr;
-          gap: 16px;
+        /* Phones: iPhone, Pixel, small Android */
+        @media (max-width: 520px) {
+          .sd-root { gap: 12px; }
+          .sd-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+          .sd-hero-time { text-align: left; }
+          .sd-panel { padding: 12px !important; }
         }
-        @media (max-width: 768px) {
-          .bottom-grid { grid-template-columns: 1fr; }
+        /* Very small phones (iPhone SE, Galaxy Fold) */
+        @media (max-width: 360px) {
+          .sd-stat { padding: 10px 12px !important; }
         }
+        /* Large / retina / ultra-wide screens */
+        @media (min-width: 1920px) {
+          .sd-root { max-width: 1800px; gap: 20px; }
+          .sd-stats, .sd-charts, .sd-bottom { gap: 16px; }
+        }
+        @media (hover: none) { .sd-stat:hover { transform: none !important; box-shadow: none !important; } }
       `}</style>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <div className="sd-root">
 
-        {/* ── Page Header ── */}
-        <div>
-          <h1 style={{
-            fontSize: 22, fontWeight: 700,
-            color: t.textPrimary, margin: 0,
-            letterSpacing: "-0.02em",
-          }}>
-            Platform Overview
-          </h1>
-          <p style={{ fontSize: 13, color: t.textSecond, marginTop: 4 }}>
-            {new Date().toLocaleDateString("en-IN", {
-              weekday: "long", year: "numeric",
-              month: "long", day: "numeric",
-            })}
-          </p>
+        {/* ── Hero greeting ── */}
+        <div className="sd-hero" style={{ background: t.heroBg, border: t.heroBorder }}>
+          <div style={{ minWidth: 0 }}>
+            <h1 className="sd-hero-title" style={{ color: t.textPrimary }}>
+              {getGreeting(now)}, {adminName}
+            </h1>
+            <p className="sd-hero-sub" style={{ color: t.textSecond }}>
+              {dateStr} · Platform overview
+            </p>
+          </div>
+          <div className="sd-hero-time" style={{ color: t.textSecond }}>
+            {timeStr}
+          </div>
         </div>
 
-        {/* ── Stats Grid: 4 columns × 2 rows ── */}
-        <div className="stats-grid">
+        {/* ── Stats Grid ── */}
+        <div className="sd-stats">
           {cardData.map((c, i) => (
             <StatCard key={i} {...c} dark={dark} />
           ))}
         </div>
 
         {/* ── Charts Row ── */}
-        <div className="charts-grid">
-          {/* User Growth */}
+        <div className="sd-charts">
           <Panel dark={dark}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ fontSize: 13, fontWeight: 600, color: t.textPrimary, margin: 0 }}>User Growth</h3>
-                <p style={{ fontSize: 11, color: t.textMuted, margin: "2px 0 0" }}>Monthly registrations</p>
+                <h3 style={{ fontSize: 13, fontWeight: 400, color: t.textPrimary, margin: 0 }}>User Growth</h3>
+                <p style={{ fontSize: 11, fontWeight: 400, color: t.textMuted, margin: "2px 0 0" }}>Monthly registrations</p>
               </div>
               <span style={{
-                fontSize: 11, fontWeight: 500, padding: "3px 8px", borderRadius: 999,
-                background: "rgba(167,139,250,0.12)", color: "#a78bfa",
+                fontSize: 11, fontWeight: 400, padding: "2px 8px", borderRadius: 999,
+                background: "rgba(167,139,250,0.12)", color: dark ? "#c4b5fd" : "#7c3aed",
               }}>
                 +18% this month
               </span>
             </div>
             <MiniBarChart data={userGrowth} color="violet" />
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
               {months.map((m, i) => (
-                <span key={i} style={{ fontSize: 10, color: t.textAxisMth, flex: 1, textAlign: "center" }}>{m}</span>
+                <span key={i} style={{ fontSize: 10, fontWeight: 400, color: t.textAxisMth, flex: 1, textAlign: "center" }}>{m}</span>
               ))}
             </div>
           </Panel>
 
-          {/* Revenue */}
           <Panel dark={dark}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ fontSize: 13, fontWeight: 600, color: t.textPrimary, margin: 0 }}>Revenue</h3>
-                <p style={{ fontSize: 11, color: t.textMuted, margin: "2px 0 0" }}>Monthly earnings (₹ thousands)</p>
+                <h3 style={{ fontSize: 13, fontWeight: 400, color: t.textPrimary, margin: 0 }}>Revenue</h3>
+                <p style={{ fontSize: 11, fontWeight: 400, color: t.textMuted, margin: "2px 0 0" }}>Monthly earnings (₹ thousands)</p>
               </div>
               <span style={{
-                fontSize: 11, fontWeight: 500, padding: "3px 8px", borderRadius: 999,
-                background: "rgba(52,211,153,0.12)", color: "#34d399",
+                fontSize: 11, fontWeight: 400, padding: "2px 8px", borderRadius: 999,
+                background: "rgba(52,211,153,0.12)", color: dark ? "#6ee7b7" : "#059669",
               }}>
                 +24% YoY
               </span>
             </div>
             <MiniBarChart data={revenueData} color="emerald" />
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
               {months.map((m, i) => (
-                <span key={i} style={{ fontSize: 10, color: t.textAxisMth, flex: 1, textAlign: "center" }}>{m}</span>
+                <span key={i} style={{ fontSize: 10, fontWeight: 400, color: t.textAxisMth, flex: 1, textAlign: "center" }}>{m}</span>
               ))}
             </div>
           </Panel>
         </div>
 
         {/* ── Bottom Row ── */}
-        <div className="bottom-grid">
+        <div className="sd-bottom">
 
-          {/* Recent Activity */}
           <Panel dark={dark}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-              <h3 style={{ fontSize: 13, fontWeight: 600, color: t.textPrimary, margin: 0 }}>Recent Activity</h3>
-              <button style={{ fontSize: 11, color: "#a78bfa", background: "none", border: "none", cursor: "pointer" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+              <h3 style={{ fontSize: 13, fontWeight: 400, color: t.textPrimary, margin: 0 }}>Recent Activity</h3>
+              <button style={{ fontSize: 11, fontWeight: 400, color: dark ? "#c4b5fd" : "#7c3aed", background: "none", border: "none", cursor: "pointer", fontFamily: FONT }}>
                 View all
               </button>
             </div>
@@ -632,48 +519,47 @@ const SuperAdminDashboard = () => {
             ))}
           </Panel>
 
-          {/* Pending Approvals Panel */}
           <Panel dark={dark}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-              <h3 style={{ fontSize: 13, fontWeight: 600, color: t.textPrimary, margin: 0 }}>Pending Approvals</h3>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+              <h3 style={{ fontSize: 13, fontWeight: 400, color: t.textPrimary, margin: 0 }}>Pending Approvals</h3>
               <span style={{
-                fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999,
-                background: "rgba(251,191,36,0.15)", color: "#fbbf24",
+                fontSize: 11, fontWeight: 400, padding: "1px 8px", borderRadius: 999,
+                background: "rgba(251,191,36,0.15)", color: dark ? "#fcd34d" : "#b45309",
               }}>
                 {safePendingApprovals.length}
               </span>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {safePendingApprovals.slice(0, 5).map((u, i) => (
                 <div key={u?.id ?? i} style={{
                   display: "flex", alignItems: "center", gap: 10,
-                  padding: 12, borderRadius: 8,
+                  padding: 10, borderRadius: 8,
                   background: t.innerCardBg,
                   border: t.innerBorder,
                 }}>
                   <div style={{
-                    width: 32, height: 32, borderRadius: "50%", flexShrink: 0,
+                    width: 30, height: 30, borderRadius: "50%", flexShrink: 0,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    color: "#fff", fontSize: 12, fontWeight: 700,
+                    color: "#fff", fontSize: 12, fontWeight: 400,
                     background: "linear-gradient(135deg,rgba(245,158,11,0.7),rgba(234,88,12,0.7))",
                   }}>
                     {u?.name?.[0] || "?"}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{
-                      fontSize: 13, color: t.textPrimary, fontWeight: 500,
+                      fontSize: 13, color: t.textPrimary, fontWeight: 400,
                       margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                     }}>
                       {u?.name || "Unknown"}
                     </p>
-                    <p style={{ fontSize: 11, color: t.textMuted, margin: 0, textTransform: "capitalize" }}>
+                    <p style={{ fontSize: 11, fontWeight: 400, color: t.textMuted, margin: 0, textTransform: "capitalize" }}>
                       {u?.role || ""}
                     </p>
                   </div>
                   <button
                     onClick={() => navigate("/superadmin/approvals")}
-                    style={{ fontSize: 11, color: "#a78bfa", background: "none", border: "none", cursor: "pointer", flexShrink: 0 }}
+                    style={{ fontSize: 11, fontWeight: 400, color: dark ? "#c4b5fd" : "#7c3aed", background: "none", border: "none", cursor: "pointer", flexShrink: 0, fontFamily: FONT }}
                   >
                     Review →
                   </button>
@@ -681,7 +567,7 @@ const SuperAdminDashboard = () => {
               ))}
 
               {safePendingApprovals.length === 0 && (
-                <div style={{ textAlign: "center", padding: "32px 0", color: t.textMuted, fontSize: 13 }}>
+                <div style={{ textAlign: "center", padding: "24px 0", color: t.textMuted, fontSize: 13, fontWeight: 400 }}>
                   No pending approvals
                 </div>
               )}
@@ -690,9 +576,9 @@ const SuperAdminDashboard = () => {
                 <button
                   onClick={() => navigate("/superadmin/approvals")}
                   style={{
-                    width: "100%", textAlign: "center", fontSize: 11,
-                    color: "#a78bfa", background: "none", border: "none",
-                    cursor: "pointer", padding: "8px 0",
+                    width: "100%", textAlign: "center", fontSize: 11, fontWeight: 400,
+                    color: dark ? "#c4b5fd" : "#7c3aed", background: "none", border: "none",
+                    cursor: "pointer", padding: "6px 0", fontFamily: FONT,
                   }}
                 >
                   View {safePendingApprovals.length - 5} more →
