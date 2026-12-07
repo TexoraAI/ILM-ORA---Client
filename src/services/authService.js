@@ -41,7 +41,20 @@ api.interceptors.response.use(
     const serverMsg = String(error?.response?.data?.message || "");
     const isInfraError = /redis/i.test(serverMsg);
     if (error?.response?.status === 401 && !error?.config?.skipAuthRedirect && !isInfraError) {
-      console.warn("[401 redirect]", error?.config?.method, error?.config?.url);
+          console.warn("[401 redirect]", error?.config?.method, error?.config?.url);
+      // DEBUG: redirect ke baad console saaf ho jata hai, isliye culprit yahan save hota hai
+      try {
+        sessionStorage.setItem(
+          "lms_last_401",
+          JSON.stringify({
+            method: error?.config?.method,
+            url: `${error?.config?.baseURL || ""}${error?.config?.url || ""}`,
+            hadToken: !!error?.config?.headers?.Authorization,
+            serverMessage: error?.response?.data?.message || null,
+            at: new Date().toISOString(),
+          }),
+        );
+      } catch {}
       localStorage.removeItem("lms_token");
             const publicPaths = ["/", "/login", "/register", "/forgot-password", "/workspace", "/calendry"];
       if (!publicPaths.includes(window.location.pathname)) {
@@ -193,7 +206,9 @@ const authService = {
 
   // GET capacity + full profile (admin profile tab uses this)
   getOrgCapacity(orgId) {
-    return api.get(`/organizations/${orgId}/capacity`).then((res) => res.data);
+      return api
+      .get(`/organizations/${orgId}/capacity`, { skipAuthRedirect: true })
+      .then((res) => res.data);
   },
 
   // PUT full update (super admin edit org)
@@ -211,7 +226,7 @@ const authService = {
   // PATCH admin self-update (only editable fields, locked fields untouched)
   updateAdminOrgProfile(orgId, payload) {
     return api
-      .patch(`/organizations/${orgId}/profile`, payload)
+    .patch(`/organizations/${orgId}/profile`, payload, { skipAuthRedirect: true })
       .then((res) => res.data);
   },
 
@@ -373,15 +388,17 @@ const authService = {
   // roleKey. Resolves the admin's org via their email, then returns the same
   // shape as getOrgCapacity(). NOT unwrapped (.data) — component reads res.data.
   getAdminProfileByEmail(email) {
-    return api.get(`/organizations/by-admin-email`, {
+      return api.get(`/organizations/by-admin-email`, {
       params: { email },
+      skipAuthRedirect: true,
     });
   },
 
   // PATCH admin org profile by email (editable fields only, locked fields untouched)
   updateAdminProfileByEmail(email, payload) {
-    return api.patch(`/organizations/by-admin-email/profile`, payload, {
+        return api.patch(`/organizations/by-admin-email/profile`, payload, {
       params: { email },
+      skipAuthRedirect: true,
     });
   },
 
