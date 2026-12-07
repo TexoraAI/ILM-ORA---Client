@@ -19,6 +19,7 @@ export const SUB_NAV = [
     items: [
       { key: 'payments', label: 'Payments', icon: 'card' },
       { key: 'refunds-coupons', label: 'Refunds & Coupons', icon: 'tag' },
+      { key: 'registrations', label: 'Registrations', icon: 'users' },
       { key: 'enrollments', label: 'Enrollments', icon: 'users' },
       { key: 'certificates', label: 'Certificates', icon: 'award' },
     ],

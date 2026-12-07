@@ -8,6 +8,7 @@ import WorkshopsCohorts from './WorkshopsCohorts';
 import WorkshopDetail from './WorkshopDetail';
 import CohortDetail from './CohortDetail';
 import Enrollments from './Enrollments';
+import Registrations from './Registrations';
 import MediaLibrary from './MediaLibrary';
 
 export default function WorkshopsManagementView({ section = 'overview', rest = [] }) {
@@ -20,6 +21,8 @@ export default function WorkshopsManagementView({ section = 'overview', rest = [
       if (rest[0] === 'c' && rest[1]) return <>{header}<CohortDetail id={rest[1]} /></>;
       return <>{header}<WorkshopsCohorts /></>;
     }
+    case 'registrations':
+      return <Registrations />;
     case 'enrollments':
       return <Enrollments />;
     case 'media':
