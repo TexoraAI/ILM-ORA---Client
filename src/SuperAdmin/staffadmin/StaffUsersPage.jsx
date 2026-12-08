@@ -4,11 +4,12 @@
 // Block/unblock uses PATCH /auth/users/{id}/block (not in backend_ref, see staffAdminApi.js).
 // There is no resend-password endpoint, so that action is not built.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Search, Pencil, Ban, CheckCircle2, X } from "lucide-react";
+import { Plus, Search, Pencil, Ban, CheckCircle2, Users, UserCheck, UserX, ShieldCheck } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { listStaff, listStaffRoles, setStaffBlocked } from "./staffAdminApi";
 import StaffUserDialog from "./StaffUserDialog";
+import DockPanel from "./DockPanel";
 import styles from "./staffadmin.module.css";
 
 const PAGE_SIZE = 10;
@@ -49,6 +50,11 @@ export default function StaffUsersPage() {
   const [blockBusy, setBlockBusy] = useState(false);
   const [blockError, setBlockError] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
+  const [expanded, setExpanded] = useState(false); // docked panel full width
+  const panelOpen = Boolean(dialog || blockTarget);
+  useEffect(() => {
+    if (!panelOpen) setExpanded(false);
+  }, [panelOpen]);
 
   useEffect(() => {
     setCurrentUser(readCurrentUser());
@@ -130,148 +136,196 @@ export default function StaffUsersPage() {
     load();
   };
 
+  const activeCount = users.filter((u) => !u.blocked).length;
+  const blockedCount = users.length - activeCount;
+  const stats = [
+    { key: "total", label: "Total", value: users.length, Icon: Users, tone: styles.toneIndigo },
+    { key: "active", label: "Active", value: activeCount, Icon: UserCheck, tone: styles.toneGreen },
+    { key: "blocked", label: "Blocked", value: blockedCount, Icon: UserX, tone: styles.toneRed },
+    { key: "roles", label: "Roles", value: roles.length, Icon: ShieldCheck, tone: styles.toneAmber },
+  ];
+  const selectedId = dialog && dialog.user ? dialog.user.id : blockTarget ? blockTarget.id : null;
+
   return (
     <div className={`${styles.root} ${dark ? styles.dark : ""}`}>
-      <div className={styles.header}>
+      <div className={styles.hero}>
         <div>
           <h1 className={styles.title}>Staff</h1>
-          <p className={styles.subtitle}>Internal staff users and the roles they hold.</p>
+          <p className={styles.subtitle}>
+            {users.length} total · {activeCount} active · Internal staff users and the roles they hold.
+          </p>
         </div>
-        <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => { setNotice(""); setDialog({ mode: "create" }); }} disabled={loading && roles.length === 0}>
+        <button
+          className={`${styles.btn} ${styles.btnGradient}`}
+          onClick={() => { setNotice(""); setBlockTarget(null); setDialog({ mode: "create" }); }}
+          disabled={loading && roles.length === 0}
+        >
           <Plus size={16} /> New staff user
         </button>
       </div>
 
-      {notice && (
-        <div className={`${styles.banner} ${styles.bannerOk}`} role="status">
-          <span>{notice}</span>
-          <button className={styles.linkBtn} onClick={() => setNotice("")}>Dismiss</button>
-        </div>
-      )}
-      {error && (
-        <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
-          <span>{error}</span>
-          <button className={styles.linkBtn} onClick={load}>Retry</button>
-        </div>
-      )}
-
-      <div className={styles.toolbar}>
-        <div className={styles.searchWrap}>
-          <Search size={15} className={styles.searchIcon} />
-          <input
-            className={styles.search}
-            placeholder="Search name, email or role"
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(0); }}
-          />
-        </div>
-      </div>
-
-      <div className={styles.card}>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Roles</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && (
-                <tr><td colSpan={4} className={styles.loading}>Loading…</td></tr>
-              )}
-              {!loading && rows.length === 0 && (
-                <tr><td colSpan={4} className={styles.empty}>{users.length === 0 ? "No staff users yet." : "No staff user matches your search."}</td></tr>
-              )}
-              {!loading && rows.map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <div className={styles.name}>{u.name}</div>
-                    <div className={styles.sub}>{u.email}</div>
-                  </td>
-                  <td>
-                    <div className={styles.chips}>
-                      {(u.roleCodes || []).length === 0 && <span className={styles.sub}>No roles</span>}
-                      {(u.roleCodes || []).map((c) => (
-                        <span key={c} className={styles.chip} title={c}>{roleName[c] || c}</span>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`${styles.badge} ${u.blocked ? styles.badgeBad : styles.badgeOk}`}>
-                      {u.blocked ? "Blocked" : "Active"}
-                    </span>
-                  </td>
-                  <td>
-                    <button className={`${styles.btn} ${styles.btnSmall}`} onClick={() => { setNotice(""); setDialog({ mode: "edit", user: u }); }}>
-                      <Pencil size={13} /> Edit
-                    </button>
-                    {!isSuperAdminRow(u) && !isOwnRow(u, currentUser) && (
-                      <button
-                        className={`${styles.btn} ${styles.btnSmall}`}
-                        style={{ marginLeft: 6 }}
-                        onClick={() => { setNotice(""); setBlockError(""); setBlockTarget(u); }}
-                      >
-                        {u.blocked ? <CheckCircle2 size={13} /> : <Ban size={13} />} {u.blocked ? "Unblock" : "Block"}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!loading && filtered.length > PAGE_SIZE && (
-          <div className={styles.pager}>
-            <span>
-              {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
-            </span>
-            <div className={styles.pagerBtns}>
-              <button className={`${styles.btn} ${styles.btnSmall}`} disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Previous</button>
-              <button className={`${styles.btn} ${styles.btnSmall}`} disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>Next</button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className={`${styles.banner} ${styles.bannerInfo}`} style={{ marginTop: 14 }}>
-        <span>Resend set-password is not available: the backend has no endpoint for it yet.</span>
-      </div>
-
-      {roles.length > 0 && (
-        <div className={styles.rolesRef}>
-          <h2 className={styles.rolesRefTitle}>Roles and permissions</h2>
-          <div className={styles.card}>
-            {roles.map((r) => (
-              <div key={r.code} className={styles.roleCard}>
-                <span className={styles.name}>{r.name || r.code}</span> <span className={styles.sub}>({r.code})</span>
-                {r.description && <div className={styles.sub}>{r.description}</div>}
-                <div className={styles.perms}>
-                  {(r.permissions || []).length === 0 && <span className={styles.sub}>No permissions</span>}
-                  {(r.permissions || []).map((p) => (
-                    <span key={p} className={styles.perm}>{p}</span>
-                  ))}
+      <div className={`${styles.split} ${panelOpen && expanded ? styles.splitExpanded : ""}`}>
+        <div className={styles.listCol}>
+          <div className={styles.stats}>
+            {stats.map(({ key, label, value, Icon, tone }) => (
+              <div key={key} className={styles.stat}>
+                <span className={`${styles.statIcon} ${tone}`}><Icon size={18} /></span>
+                <div>
+                  <div className={styles.statValue}>{value}</div>
+                  <div className={styles.statLabel}>{label}</div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      )}
 
-      {blockTarget && (
-        <div className={`${styles.root} ${dark ? styles.dark : ""} ${styles.overlay}`} style={{ padding: 16 }}>
-          <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="block-title">
-            <div className={styles.dialogHead}>
-              <h2 id="block-title" className={styles.dialogTitle}>
-                {blockTarget.blocked ? "Unblock" : "Block"} {blockTarget.email}?
-              </h2>
-              <button type="button" className={styles.iconBtn} onClick={closeBlock} disabled={blockBusy} aria-label="Close">
-                <X size={18} />
-              </button>
+          {notice && (
+            <div className={`${styles.banner} ${styles.bannerOk}`} role="status">
+              <span>{notice}</span>
+              <button className={styles.linkBtn} onClick={() => setNotice("")}>Dismiss</button>
             </div>
-            <div className={styles.dialogBody}>
+          )}
+          {error && (
+            <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
+              <span>{error}</span>
+              <button className={styles.linkBtn} onClick={load}>Retry</button>
+            </div>
+          )}
+
+          <div className={styles.toolbar}>
+            <div className={styles.searchWrap}>
+              <Search size={15} className={styles.searchIcon} />
+              <input
+                className={styles.search}
+                placeholder="Search name, email or role"
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); setPage(0); }}
+              />
+            </div>
+          </div>
+
+          <div className={styles.card}>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading && (
+                    <tr><td colSpan={4} className={styles.loading}>Loading…</td></tr>
+                  )}
+                  {!loading && rows.length === 0 && (
+                    <tr><td colSpan={4} className={styles.empty}>{users.length === 0 ? "No staff users yet." : "No staff user matches your search."}</td></tr>
+                  )}
+                  {!loading && rows.map((u) => (
+                    <tr key={u.id} className={selectedId != null && String(selectedId) === String(u.id) ? styles.rowSelected : ""}>
+                      <td>
+                        <div className={styles.name}>{u.name}</div>
+                        <div className={styles.sub}>{u.email}</div>
+                      </td>
+                      <td>
+                        <div className={styles.chips}>
+                          {(u.roleCodes || []).length === 0 && <span className={styles.sub}>No roles</span>}
+                          {(u.roleCodes || []).map((c) => (
+                            <span key={c} className={styles.chip} title={c}>{roleName[c] || c}</span>
+                          ))}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`${styles.badge} ${u.blocked ? styles.badgeBad : styles.badgeOk}`}>
+                          {u.blocked ? "Blocked" : "Active"}
+                        </span>
+                      </td>
+                      <td>
+                        <button className={`${styles.btn} ${styles.btnSmall}`} onClick={() => { setNotice(""); setBlockTarget(null); setDialog({ mode: "edit", user: u }); }}>
+                          <Pencil size={13} /> Edit
+                        </button>
+                        {!isSuperAdminRow(u) && !isOwnRow(u, currentUser) && (
+                          <button
+                            className={`${styles.btn} ${styles.btnSmall}`}
+                            style={{ marginLeft: 6 }}
+                            onClick={() => { setNotice(""); setBlockError(""); setDialog(null); setBlockTarget(u); }}
+                          >
+                            {u.blocked ? <CheckCircle2 size={13} /> : <Ban size={13} />} {u.blocked ? "Unblock" : "Block"}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!loading && filtered.length > PAGE_SIZE && (
+              <div className={styles.pager}>
+                <span>
+                  {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
+                </span>
+                <div className={styles.pagerBtns}>
+                  <button className={`${styles.btn} ${styles.btnSmall}`} disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Previous</button>
+                  <button className={`${styles.btn} ${styles.btnSmall}`} disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>Next</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className={`${styles.banner} ${styles.bannerInfo}`} style={{ marginTop: 14 }}>
+            <span>Resend set-password is not available: the backend has no endpoint for it yet.</span>
+          </div>
+
+          {roles.length > 0 && (
+            <div className={styles.rolesRef}>
+              <h2 className={styles.rolesRefTitle}>Roles and permissions</h2>
+              <div className={styles.card}>
+                {roles.map((r) => (
+                  <div key={r.code} className={styles.roleCard}>
+                    <span className={styles.name}>{r.name || r.code}</span> <span className={styles.sub}>({r.code})</span>
+                    {r.description && <div className={styles.sub}>{r.description}</div>}
+                    <div className={styles.perms}>
+                      {(r.permissions || []).length === 0 && <span className={styles.sub}>No permissions</span>}
+                      {(r.permissions || []).map((p) => (
+                        <span key={p} className={styles.perm}>{p}</span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Docked panel: create / change roles form, or block / unblock confirmation */}
+        {dialog && (
+          <DockPanel
+            title={dialog.mode === "edit" ? "Change roles" : "New staff user"}
+            subtitle={dialog.mode === "edit" ? dialog.user?.email : undefined}
+            expanded={expanded}
+            onToggleExpand={() => setExpanded((v) => !v)}
+            onClose={() => setDialog(null)}
+          >
+            <StaffUserDialog
+              mode={dialog.mode}
+              user={dialog.user}
+              roles={roles}
+              onClose={() => setDialog(null)}
+              onSaved={onSaved}
+              onReload={onReload}
+            />
+          </DockPanel>
+        )}
+
+        {!dialog && blockTarget && (
+          <DockPanel
+            title={`${blockTarget.blocked ? "Unblock" : "Block"} user?`}
+            subtitle={blockTarget.email}
+            expanded={expanded}
+            onToggleExpand={() => setExpanded((v) => !v)}
+            onClose={closeBlock}
+          >
+            <div className={styles.dockSimple}>
               {blockError && (
                 <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
                   <span>{blockError}</span>
@@ -288,26 +342,15 @@ export default function StaffUsersPage() {
                 </p>
               )}
             </div>
-            <div className={styles.dialogFoot}>
+            <div className={styles.dockFormFoot}>
               <button type="button" className={styles.btn} onClick={closeBlock} disabled={blockBusy}>Cancel</button>
               <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={confirmBlock} disabled={blockBusy}>
                 {blockBusy ? "Saving…" : blockTarget.blocked ? "Unblock" : "Block"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {dialog && (
-        <StaffUserDialog
-          mode={dialog.mode}
-          user={dialog.user}
-          roles={roles}
-          onClose={() => setDialog(null)}
-          onSaved={onSaved}
-          onReload={onReload}
-        />
-      )}
+          </DockPanel>
+        )}
+      </div>
     </div>
   );
 }

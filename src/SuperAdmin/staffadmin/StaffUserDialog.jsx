@@ -1,11 +1,9 @@
 "use client";
 
-// Create and edit dialog for a staff user.
+// Create and edit form for a staff user (opens in the docked panel, not a popup).
 // create: name + email + role codes (POST /auth/staff; the backend sends the set-password email)
 // edit:   role codes only (PUT /auth/staff/{id}/roles); the backend cannot change name or email.
 import { useRef, useState, useEffect } from "react";
-import { X } from "lucide-react";
-import { useTheme } from "../context/ThemeContext";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { createStaff, changeStaffRoles } from "./staffAdminApi";
 import styles from "./staffadmin.module.css";
@@ -13,7 +11,6 @@ import styles from "./staffadmin.module.css";
 const CHANGED_PREFIX = "This record was changed by someone else";
 
 export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, onReload }) {
-  const { dark } = useTheme();
   const isEdit = mode === "edit";
   const [name, setName] = useState(isEdit ? user?.name || "" : "");
   const [email, setEmail] = useState(isEdit ? user?.email || "" : "");
@@ -70,17 +67,10 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
     }
   };
 
+  // Rendered inside the docked panel (title and close button come from the panel).
   return (
-    <div className={`${styles.root} ${dark ? styles.dark : ""} ${styles.overlay}`} style={{ padding: 16 }}>
-      <form className={styles.dialog} onSubmit={submit} noValidate role="dialog" aria-modal="true">
-        <div className={styles.dialogHead}>
-          <h2 className={styles.dialogTitle}>{isEdit ? "Change roles" : "New staff user"}</h2>
-          <button type="button" className={styles.iconBtn} onClick={onClose} disabled={saving} aria-label="Close">
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className={styles.dialogBody}>
+    <form className={styles.dockForm} onSubmit={submit} noValidate>
+        <div className={styles.dockFormBody}>
           {error && (
             <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
               <span>{error}</span>
@@ -154,13 +144,12 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
           </div>
         </div>
 
-        <div className={styles.dialogFoot}>
+        <div className={styles.dockFormFoot}>
           <button type="button" className={styles.btn} onClick={onClose} disabled={saving}>Cancel</button>
           <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={saving}>
             {saving ? "Saving…" : isEdit ? "Save roles" : "Create user"}
           </button>
         </div>
-      </form>
-    </div>
+    </form>
   );
 }
