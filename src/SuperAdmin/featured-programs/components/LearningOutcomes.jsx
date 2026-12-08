@@ -8,6 +8,11 @@ const SKILL_EXAMPLES = ["React", "Node.js", "MongoDB", "Git", "Docker", "TypeScr
 
 const DIFFICULTY_OPTIONS = ["Beginner", "Intermediate", "Advanced"];
 
+const OUTCOME_MAX = 200; // backend: each learning outcome <= 200
+const SKILL_MAX = 50;
+const PROJECT_TITLE_MAX = 100;
+const PROJECT_DESC_MAX = 255;
+
 const emptyProject = { title: "", description: "", image: null, difficulty: "Beginner" };
 
 const EXAMPLES = [
@@ -21,33 +26,53 @@ const ProjectCard = ({ project, onUpdate, onDelete }) => {
   return (
     <div className="border border-gray-200 rounded-xl p-3 bg-white space-y-2.5">
       <div className="flex gap-3">
-        <div className="w-20 flex-shrink-0">
-          <ImageUploadField value={project.image} onChange={(val) => set("image", val)} aspect="aspect-square" />
+        <div className="w-24 flex-shrink-0">
+          <ImageUploadField label="Project Image" fieldName="project-image" value={project.image} onChange={(val) => set("image", val)} aspect="aspect-square" />
         </div>
-        <div className="flex-1 space-y-2">
-          <input
-            type="text"
-            value={project.title}
-            onChange={(e) => set("title", e.target.value)}
-            placeholder="Project title"
-            className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
-          />
-          <select
-            value={project.difficulty}
-            onChange={(e) => set("difficulty", e.target.value)}
-            className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
-          >
-            {DIFFICULTY_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+        <div className="flex-1 min-w-0 space-y-2">
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-500 mb-0.5 uppercase tracking-wide">
+              Project Title
+            </label>
+            <input
+              type="text"
+              value={project.title}
+              maxLength={PROJECT_TITLE_MAX}
+              onChange={(e) => set("title", e.target.value)}
+              placeholder="Project title"
+              className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-500 mb-0.5 uppercase tracking-wide">
+              Difficulty
+            </label>
+            <select
+              value={project.difficulty}
+              onChange={(e) => set("difficulty", e.target.value)}
+              className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+            >
+              {DIFFICULTY_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
         </div>
       </div>
-      <textarea
-        value={project.description}
-        onChange={(e) => set("description", e.target.value)}
-        placeholder="Brief project description..."
-        rows={2}
-        className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500 resize-none bg-white"
-      />
+      <div>
+        <label className="block text-[10px] font-semibold text-gray-500 mb-0.5 uppercase tracking-wide">
+          Project Description
+        </label>
+        <textarea
+          value={project.description}
+          maxLength={PROJECT_DESC_MAX}
+          onChange={(e) => set("description", e.target.value)}
+          placeholder="Brief project description..."
+          rows={2}
+          className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500 resize-none bg-white"
+        />
+        <p className="text-[10px] text-gray-400 text-right">
+          {(project.description || "").length}/{PROJECT_DESC_MAX}
+        </p>
+      </div>
       <button onClick={onDelete} className="text-xs text-red-500 hover:text-red-600 font-medium">🗑 Remove Project</button>
     </div>
   );
@@ -118,7 +143,7 @@ export default function LearningOutcomes({ data, onChange }) {
         <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
           <div className="flex gap-2">
             <input
-              autoFocus type="text" value={newText}
+              autoFocus type="text" value={newText} maxLength={OUTCOME_MAX}
               onChange={(e) => setNewText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAdding(false); setNewText(""); } }}
               placeholder="e.g. Product Strategy"
@@ -127,7 +152,10 @@ export default function LearningOutcomes({ data, onChange }) {
             <button onClick={handleAdd} className="px-3 py-2 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700">Add</button>
             <button onClick={() => { setAdding(false); setNewText(""); }} className="px-3 py-2 border border-indigo-200 rounded-lg text-xs text-indigo-600 hover:bg-white">✕</button>
           </div>
-          <p className="text-xs text-indigo-400 mt-1.5">Press Enter to add • Escape to cancel</p>
+          <p className="text-xs text-indigo-400 mt-1.5 flex justify-between">
+            <span>Press Enter to add • Escape to cancel</span>
+            <span>{newText.length}/{OUTCOME_MAX}</span>
+          </p>
         </div>
       )}
 
@@ -156,7 +184,7 @@ export default function LearningOutcomes({ data, onChange }) {
               {editingId === item.id ? (
                 <div className="flex-1 flex gap-2">
                   <input
-                    autoFocus type="text" value={editText}
+                    autoFocus type="text" value={editText} maxLength={OUTCOME_MAX}
                     onChange={(e) => setEditText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") handleSaveEdit(item.id); if (e.key === "Escape") setEditingId(null); }}
                     className="flex-1 px-2 py-1 border border-indigo-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
@@ -165,7 +193,7 @@ export default function LearningOutcomes({ data, onChange }) {
                   <button onClick={() => setEditingId(null)} className="px-2 py-1 border border-gray-200 rounded-lg text-xs text-gray-600">✕</button>
                 </div>
               ) : (
-                <span className="flex-1 text-sm text-gray-800 font-medium">{item.text}</span>
+                <span className="flex-1 min-w-0 text-sm text-gray-800 font-medium break-words">{item.text}</span>
               )}
               {editingId !== item.id && (
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -202,6 +230,7 @@ export default function LearningOutcomes({ data, onChange }) {
           onChange={setSkills}
           placeholder="e.g. React"
           suggestions={SKILL_EXAMPLES}
+          maxLength={SKILL_MAX}
           colorClass="bg-violet-50 text-violet-700 border-violet-200"
         />
       </div>

@@ -51,6 +51,7 @@ function AddableDropdown({
   onAddNew,
   addLabel,
   error,
+  maxLength = 100,
 }) {
   const [open, setOpen] = useState(false);
   const [addMode, setAddMode] = useState(false);
@@ -111,10 +112,12 @@ function AddableDropdown({
         ].join(" ")}
       >
         <span
+          title={displayLabel || undefined}
           className={
-            displayLabel
+            "min-w-0 flex-1 truncate " +
+            (displayLabel
               ? "text-gray-900 dark:text-gray-100"
-              : "text-gray-400 dark:text-gray-500"
+              : "text-gray-400 dark:text-gray-500")
           }
         >
           {displayLabel || placeholder}
@@ -127,7 +130,7 @@ function AddableDropdown({
 
       {/* Dropdown panel */}
       {open && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg overflow-hidden">
+        <div className="absolute z-50 top-full left-0 right-0 min-w-[220px] mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg overflow-hidden">
           <div className="max-h-52 overflow-y-auto">
             {options.map((opt) => {
               const val = typeof opt === "string" ? opt : String(opt.id);
@@ -148,8 +151,10 @@ function AddableDropdown({
                       : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700",
                   ].join(" ")}
                 >
-                  {label}
-                  {isSelected && <Check size={13} className="flex-shrink-0" />}
+                  <span className="min-w-0 flex-1 truncate" title={label}>
+                    {label}
+                  </span>
+                  {isSelected && <Check size={13} className="flex-shrink-0 ml-2" />}
                 </button>
               );
             })}
@@ -158,10 +163,11 @@ function AddableDropdown({
           {/* Divider + Add New */}
           <div className="border-t border-gray-100 dark:border-gray-700">
             {addMode ? (
-              <div className="p-2 flex gap-1.5">
+              <div className="p-2 flex gap-1.5 items-center">
                 <input
                   ref={inputRef}
                   type="text"
+                  maxLength={maxLength}
                   value={newValue}
                   onChange={(e) => setNewValue(e.target.value)}
                   onKeyDown={(e) => {
@@ -172,12 +178,12 @@ function AddableDropdown({
                     }
                   }}
                   placeholder={`Enter ${addLabel.toLowerCase()}…`}
-                  className="flex-1 px-2.5 py-1.5 text-sm border border-indigo-300 dark:border-indigo-600 rounded-md outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 text-gray-900 dark:text-gray-100 placeholder-gray-400"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 text-sm border border-indigo-300 dark:border-indigo-600 rounded-md outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 text-gray-900 dark:text-gray-100 placeholder-gray-400"
                 />
                 <button
                   type="button"
                   onClick={handleAdd}
-                  className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-md transition-colors flex items-center gap-1"
+                  className="flex-shrink-0 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-md transition-colors flex items-center gap-1"
                 >
                   <Check size={11} /> Add
                 </button>
@@ -227,8 +233,14 @@ export default function ProgramBasicInfo({
   };
 
   const handleAddCompany = (name) => {
-    setCompanies((prev) => [...prev, name]);
-    onChange("instructorCompany", name);
+    const clean = name.trim().slice(0, 100);
+    if (!clean) return;
+    setCompanies((prev) =>
+      prev.some((c) => c.toLowerCase() === clean.toLowerCase())
+        ? prev
+        : [...prev, clean],
+    );
+    onChange("instructorCompany", clean);
   };
 
   return (
@@ -247,6 +259,7 @@ export default function ProgramBasicInfo({
         <input
           type="text"
           value={data.title}
+          maxLength={150}
           onChange={(e) => handleTitle(e.target.value)}
           placeholder="e.g. Product Management Mastery"
           className={inputCls(errors.title)}
@@ -340,6 +353,7 @@ export default function ProgramBasicInfo({
               <input
                 type="text"
                 value={data.instructorName}
+                maxLength={100}
                 onChange={(e) => onChange("instructorName", e.target.value)}
                 placeholder="Full Name"
                 className={inputCls(errors.instructorName)}
@@ -349,6 +363,7 @@ export default function ProgramBasicInfo({
               <input
                 type="text"
                 value={data.instructorRole || ""}
+                maxLength={100}
                 onChange={(e) => onChange("instructorRole", e.target.value)}
                 placeholder="e.g. Senior Product Manager"
                 className={inputCls(false)}
@@ -373,6 +388,7 @@ export default function ProgramBasicInfo({
             <input
               type="text"
               value={data.experience || ""}
+              maxLength={50}
               onChange={(e) => onChange("experience", e.target.value)}
               placeholder="e.g. 8+ years"
               className={inputCls(false)}

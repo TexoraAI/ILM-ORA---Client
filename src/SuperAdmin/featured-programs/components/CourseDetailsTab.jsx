@@ -7,6 +7,55 @@ const inputCls =
 
 const CURRENCIES = ["INR", "USD", "EUR", "GBP"];
 
+/* Upper limits mirror the backend validation so the admin is stopped
+   in the form instead of getting a 400 on save. */
+const LIMITS = {
+  durationWeeks: 520,
+  liveSessionsCount: 9999,
+  lessonsCount: 9999,
+  projectsCount: 999,
+  assignmentsCount: 9999,
+  quizzesCount: 9999,
+  studentsCount: 99999999,
+  rating: 5,
+  reviewsCount: 9999999,
+  displayOrder: 9999,
+  originalPrice: 9999999,
+  price: 9999999,
+  discountPercent: 100,
+};
+const DECIMAL_FIELDS = ["rating"];
+
+/* Number input that cannot exceed its max and rejects e / + / - characters. */
+const NumInput = ({ field, data, onChange, className, ...rest }) => {
+  const max = LIMITS[field];
+  const decimal = DECIMAL_FIELDS.includes(field);
+  return (
+    <input
+      type="number"
+      inputMode={decimal ? "decimal" : "numeric"}
+      value={data[field] ?? ""}
+      min="0"
+      max={max}
+      step={decimal ? "0.1" : "1"}
+      className={className}
+      onKeyDown={(e) => {
+        if (["e", "E", "+", "-"].includes(e.key)) e.preventDefault();
+        if (!decimal && e.key === ".") e.preventDefault();
+      }}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v === "") return onChange(field, "");
+        const n = Number(v);
+        if (Number.isNaN(n) || n < 0) return;
+        if (n > max) return onChange(field, String(max));
+        onChange(field, v);
+      }}
+      {...rest}
+    />
+  );
+};
+
 const Field = ({ label, children, hint }) => (
   <div>
     <label className="block text-xs font-semibold text-gray-600 mb-1 uppercase tracking-wide">
@@ -68,13 +117,12 @@ export default function CourseDetailsTab({ data, onChange }) {
           },
         ].map(({ key, label, placeholder, hint }) => (
           <Field key={key} label={label} hint={hint}>
-            <input
-              type="number"
-              value={data[key] || ""}
-              onChange={(e) => onChange(key, e.target.value)}
+            <NumInput
+              field={key}
+              data={data}
+              onChange={onChange}
               placeholder={placeholder}
               className={inputCls}
-              min="0"
             />
           </Field>
         ))}
@@ -103,25 +151,22 @@ export default function CourseDetailsTab({ data, onChange }) {
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                 ₹
               </span>
-              <input
-                type="number"
-                value={data.originalPrice || ""}
-                onChange={(e) => onChange("originalPrice", e.target.value)}
+              <NumInput
+                field="originalPrice"
+                data={data}
+                onChange={onChange}
                 placeholder="19999"
                 className={inputCls + " pl-7"}
-                min="0"
               />
             </div>
           </Field>
           <Field label="Discount %">
-            <input
-              type="number"
-              value={data.discountPercent || ""}
-              onChange={(e) => onChange("discountPercent", e.target.value)}
+            <NumInput
+              field="discountPercent"
+              data={data}
+              onChange={onChange}
               placeholder="35"
               className={inputCls}
-              min="0"
-              max="100"
             />
           </Field>
         </div>
@@ -131,13 +176,12 @@ export default function CourseDetailsTab({ data, onChange }) {
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                 ₹
               </span>
-              <input
-                type="number"
-                value={data.price || ""}
-                onChange={(e) => onChange("price", e.target.value)}
+              <NumInput
+                field="price"
+                data={data}
+                onChange={onChange}
                 placeholder="12999"
                 className={inputCls + " pl-7"}
-                min="0"
               />
             </div>
           </Field>
@@ -145,6 +189,7 @@ export default function CourseDetailsTab({ data, onChange }) {
             <input
               type="text"
               value={data.offerText || ""}
+              maxLength={100}
               onChange={(e) => onChange("offerText", e.target.value)}
               placeholder="50% OFF"
               className={inputCls}
@@ -189,6 +234,7 @@ export default function CourseDetailsTab({ data, onChange }) {
             <input
               type="text"
               value={data.enrollmentButtonText || ""}
+              maxLength={50}
               onChange={(e) => onChange("enrollmentButtonText", e.target.value)}
               placeholder="Enroll Now"
               className={inputCls}
@@ -198,6 +244,7 @@ export default function CourseDetailsTab({ data, onChange }) {
             <input
               type="url"
               value={data.enrollmentUrl || ""}
+              maxLength={500}
               onChange={(e) => onChange("enrollmentUrl", e.target.value)}
               placeholder="https://..."
               className={inputCls}
@@ -207,6 +254,7 @@ export default function CourseDetailsTab({ data, onChange }) {
             <input
               type="text"
               value={data.syllabusButtonText || ""}
+              maxLength={50}
               onChange={(e) => onChange("syllabusButtonText", e.target.value)}
               placeholder="Download Syllabus"
               className={inputCls}
@@ -217,11 +265,11 @@ export default function CourseDetailsTab({ data, onChange }) {
 
       {/* Preview Card */}
       {(data.price || data.offerText) && (
-        <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl p-4">
+        <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl p-4 overflow-hidden">
           <p className="text-xs font-semibold text-indigo-700 mb-2 uppercase tracking-wide">
             Preview
           </p>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-2 min-w-0 break-all">
             {data.price && (
               <span className="text-2xl font-bold text-gray-900">
                 {data.currency === "USD"
@@ -265,7 +313,7 @@ export default function CourseDetailsTab({ data, onChange }) {
               )}
             </div>
           )}
-          <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-gray-500">
             {data.durationWeeks && <span>⏱ {data.durationWeeks} weeks</span>}
             {data.lessonsCount && <span>📚 {data.lessonsCount} lessons</span>}
             {data.projectsCount && (

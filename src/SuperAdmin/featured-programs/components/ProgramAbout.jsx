@@ -2,8 +2,11 @@
 
 import { useRef, useState } from "react";
 
-const RichTextEditor = ({ value, onChange, placeholder }) => {
+const FULL_DESC_MAX = 5000; // matches backend @Size(max = 5000) on the stored HTML
+
+const RichTextEditor = ({ value, onChange, placeholder, maxLength }) => {
   const editorRef = useRef(null);
+  const lastGood = useRef(value || "");
   const [activeFormats, setActiveFormats] = useState({});
 
   const execCmd = (cmd, val = null) => {
@@ -23,7 +26,21 @@ const RichTextEditor = ({ value, onChange, placeholder }) => {
   };
 
   const handleInput = () => {
-    onChange && onChange(editorRef.current?.innerHTML || "");
+    const el = editorRef.current;
+    let html = el?.innerHTML || "";
+    if (maxLength && html.length > maxLength) {
+      // Over the limit: roll back to the last accepted content.
+      el.innerHTML = lastGood.current;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return;
+    }
+    lastGood.current = html;
+    onChange && onChange(html);
     updateActiveFormats();
   };
 
@@ -98,7 +115,13 @@ export default function ProgramAbout({ data, onChange }) {
           value={data.aboutContent || ""}
           onChange={(val) => set("aboutContent", val)}
           placeholder="Write a detailed description of your program..."
+          maxLength={FULL_DESC_MAX}
         />
+        <p
+          className={`text-xs mt-1 text-right ${(data.aboutContent || "").length >= FULL_DESC_MAX ? "text-red-500" : "text-gray-400"}`}
+        >
+          {(data.aboutContent || "").length}/{FULL_DESC_MAX}
+        </p>
         <div className="mt-2 p-2.5 bg-blue-50 border border-blue-200 rounded-lg">
           <p className="text-xs text-blue-700 font-medium">💡 Tips: Explain who it's for, what makes it unique, and real-world outcomes.</p>
         </div>

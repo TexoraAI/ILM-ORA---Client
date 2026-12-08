@@ -21,6 +21,7 @@ import ProgramHighlights from "../components/ProgramHighlights";
 import ProgramFaqs from "../components/ProgramFaqs";
 import SyllabusManager from "../components/SyllabusManager";
 import { courseService } from "../../../services/courseService";
+import { friendlyError } from "../utils/apiError";
 
 // ─── TAB DEFINITIONS ───────────────────────────────────────────────────────────
 const TABS = [
@@ -900,8 +901,7 @@ export default function AddEditProgram({
     } catch (err) {
       setSaving(false);
       setSaveStatus(null);
-      const msg =
-        "Save failed: " + (err?.response?.data?.message || err.message);
+      const msg = "Save failed: " + friendlyError(err);
       if (onNotify) onNotify("error", msg);
       else alert(msg);
     }

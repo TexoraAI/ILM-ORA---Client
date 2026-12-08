@@ -4,8 +4,12 @@
 // GET/PATCH /organizations/{orgId}/tenant, GET /organizations/slug-available.
 // Server rules (TenantService): slug 3-40 chars, a-z 0-9 and "-", no leading/trailing "-",
 // no "--", not reserved, not taken. displayName max 150, logoUrl max 500, colors #RRGGBB or empty.
+//
+// TenantEditForm is used in two places:
+//   - embedded in the docked side panel of TenantsPage (embedded=true)
+//   - as the standalone page for the route /superadmin/tenants/:orgId (default export)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X, Maximize2, Minimize2 } from "lucide-react";
 import { useNavigate, useParams } from "@/lib/routerCompat";
 import { useTheme } from "../context/ThemeContext";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -49,11 +53,8 @@ const fromServer = (t) => ({
   secondaryColor: t?.secondaryColor || "",
 });
 
-export default function TenantEditPage() {
-  const { dark } = useTheme();
+export function TenantEditForm({ orgId, embedded = false, onClose, expanded = false, onToggleExpand, onDirtyChange }) {
   const navigate = useNavigate();
-  const params = useParams();
-  const orgId = params?.orgId;
 
   const [tenant, setTenant] = useState(null);
   const [form, setForm] = useState(fromServer(null));
@@ -65,19 +66,22 @@ export default function TenantEditPage() {
   const [success, setSuccess] = useState("");
   const [check, setCheck] = useState({ state: "idle", message: "" }); // idle | checking | ok | bad
   const busy = useRef(false);
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
     if (!orgId) return;
+    const seq = ++loadSeq.current; // ignore late responses of an older call / another org
     setLoading(true);
     setLoadError("");
     try {
       const t = await getTenant(orgId);
+      if (seq !== loadSeq.current) return;
       setTenant(t);
       setForm(fromServer(t));
     } catch (err) {
-      setLoadError(getApiErrorMessage(err));
+      if (seq === loadSeq.current) setLoadError(getApiErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [orgId]);
 
@@ -98,7 +102,8 @@ export default function TenantEditPage() {
   const slug = form.slug.trim();
   const slugErr = slugProblem(slug);
   const displayErr = form.displayName.trim().length > 150 ? "At most 150 characters" : "";
-  const logoErr = form.logoUrl.trim().length > 500 ? "At most 500 characters" : "";
+  const logoVal = form.logoUrl.trim();
+  const logoErr = logoVal.length > 500 ? "At most 500 characters" : logoVal && !/^https?:\/\/\S+$/i.test(logoVal) ? "Use a full link starting with http:// or https://" : "";
   const c1 = form.primaryColor.trim();
   const c2 = form.secondaryColor.trim();
   const c1Err = c1 && !COLOR_RE.test(c1) ? "Use a color like #1A2B3C" : "";
@@ -141,9 +146,28 @@ export default function TenantEditPage() {
   }, [form, slug, c1, c2, original]);
   const dirty = Object.keys(changes).length > 0;
 
+  // tell the parent (so it can ask before closing / switching) and warn on tab close
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const reset = () => {
+    setForm(fromServer(tenant));
+    setSaveError("");
+    setShowReload(false);
+    setSuccess("");
+  };
+
   const save = async (e) => {
     e.preventDefault();
-    if (busy.current || !dirty || invalid || check.state === "bad") return;
+    if (busy.current || !dirty || invalid || check.state === "bad" || check.state === "checking") return;
     if (
       changes.slug &&
       !window.confirm(`Change the sign-in address of this organization to "${slug}"? The old address stops working.`)
@@ -171,141 +195,206 @@ export default function TenantEditPage() {
   };
 
   const url = tenantUrl(slug);
+  const secStyle = embedded ? { padding: 0, border: "none" } : undefined;
+  const orgTitle = tenant?.organizationName || "Organization";
 
+  const banners = (
+    <>
+      {success && <div className={`${styles.banner} ${styles.bannerOk}`} role="status" style={{ margin: 0 }}><span>{success}</span></div>}
+      {saveError && (
+        <div className={`${styles.banner} ${styles.bannerBad}`} role="alert" style={{ margin: 0 }}>
+          <span>{saveError}</span>
+          {showReload && <button type="button" className={styles.linkBtn} onClick={load}>Reload</button>}
+        </div>
+      )}
+    </>
+  );
+
+  const sections = tenant && (
+    <>
+      <div className={styles.section} style={secStyle}>
+        <h2 className={styles.sectionTitle}>Sign-in address</h2>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="t-slug">Slug</label>
+          <input
+            id="t-slug"
+            className={`${styles.input} ${slugErr || check.state === "bad" ? styles.inputBad : ""}`}
+            value={form.slug}
+            maxLength={60}
+            onChange={set("slug")}
+            disabled={saving}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {slugErr && <span className={styles.fieldError}>{slugErr}</span>}
+          {!slugErr && check.state === "checking" && <span className={styles.hint}>Checking…</span>}
+          {!slugErr && check.state === "bad" && <span className={styles.fieldError}>{check.message}</span>}
+          {!slugErr && check.state === "ok" && <span className={styles.fieldOk}>{check.message}</span>}
+          <span className={styles.hint}>3 to 40 characters: lowercase letters, digits and single hyphens, not at the start or end.</span>
+        </div>
+        <div className={styles.preview}>
+          <span className={styles.sub}>Tenant URL</span>
+          {url ? (
+            <span className={styles.previewUrl}>{url}</span>
+          ) : (
+            <>
+              <span className={styles.previewUrl}>{slug || "—"}</span>
+              <span className={styles.hint}>The full address is built by the server; the API does not return it.</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className={styles.section} style={secStyle}>
+        <h2 className={styles.sectionTitle}>Branding</h2>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="t-display">Display name</label>
+          <input id="t-display" className={`${styles.input} ${displayErr ? styles.inputBad : ""}`} value={form.displayName} maxLength={200} onChange={set("displayName")} disabled={saving} placeholder={tenant.organizationName || ""} />
+          {displayErr && <span className={styles.fieldError}>{displayErr}</span>}
+          <span className={styles.hint}>Leave empty to use the organization name.</span>
+        </div>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="t-logo">Logo URL</label>
+          <input id="t-logo" className={`${styles.input} ${logoErr ? styles.inputBad : ""}`} value={form.logoUrl} maxLength={600} onChange={set("logoUrl")} disabled={saving} placeholder="https://" />
+          {logoErr && <span className={styles.fieldError}>{logoErr}</span>}
+        </div>
+        <div className={styles.grid2}>
+          {[
+            ["primaryColor", "Primary color", c1, c1Err],
+            ["secondaryColor", "Secondary color", c2, c2Err],
+          ].map(([key, label, val, err]) => (
+            <div key={key} className={styles.field}>
+              <label className={styles.label} htmlFor={`t-${key}`}>{label}</label>
+              <div className={styles.colorRow}>
+                <input
+                  type="color"
+                  className={styles.colorPick}
+                  value={COLOR_RE.test(val) ? val : "#000000"}
+                  onChange={set(key)}
+                  disabled={saving}
+                  aria-label={`${label} picker`}
+                />
+                <input id={`t-${key}`} className={`${styles.input} ${err ? styles.inputBad : ""}`} value={form[key]} maxLength={9} onChange={set(key)} disabled={saving} placeholder="#RRGGBB" />
+              </div>
+              {err && <span className={styles.fieldError}>{err}</span>}
+            </div>
+          ))}
+        </div>
+        <div
+          className={styles.brandPreview}
+          style={{ background: COLOR_RE.test(c1) ? c1 : "#7c3aed", borderBottom: `4px solid ${COLOR_RE.test(c2) ? c2 : "#a78bfa"}` }}
+        >
+          {logoVal && /^https?:\/\//i.test(logoVal) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={styles.brandLogo} src={logoVal} alt="" onError={(ev) => { ev.currentTarget.style.display = "none"; }} />
+          )}
+          <strong>{form.displayName.trim() || tenant.organizationName || "Organization"}</strong>
+        </div>
+      </div>
+
+      <div className={styles.section} style={secStyle}>
+        <h2 className={styles.sectionTitle}>Read only</h2>
+        <dl className={styles.facts}>
+          <dt>Organization</dt><dd>{tenant.organizationName || "—"}</dd>
+          <dt>Plan</dt><dd>{tenant.plan || "—"}</dd>
+          <dt>Status</dt><dd>{tenant.status || "—"}</dd>
+          <dt>Storage level</dt><dd>{tenant.storageLevel || "—"}</dd>
+          <dt>Storage ref</dt><dd>{tenant.storageRef || "—"}</dd>
+          <dt>Created</dt><dd>{tenant.createdAt ? new Date(tenant.createdAt).toLocaleString() : "—"}</dd>
+        </dl>
+      </div>
+    </>
+  );
+
+  const buttons = (
+    <>
+      <button type="button" className={styles.btn} onClick={reset} disabled={saving || !dirty}>Reset</button>
+      <button type="submit" className={`${styles.btn} ${styles.btnGradient}`} disabled={saving || !dirty || invalid || check.state === "bad" || check.state === "checking"}>
+        {saving ? "Saving…" : "Save changes"}
+      </button>
+    </>
+  );
+
+  const statusBlock = (
+    <>
+      {loading && <div className={styles.loading}>Loading…</div>}
+      {!loading && loadError && (
+        <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
+          <span>{loadError}</span>
+          <button type="button" className={styles.linkBtn} onClick={load}>Retry</button>
+        </div>
+      )}
+    </>
+  );
+
+  // ---------- embedded: docked side panel ----------
+  if (embedded) {
+    return (
+      <>
+        <div className={styles.dockHead}>
+          <div className={styles.dockHeadText}>
+            <h2 className={styles.dockTitle}>{loading ? "Loading…" : orgTitle}</h2>
+            <div className={styles.dockSub}>Slug and branding</div>
+          </div>
+          <div className={styles.dockActions}>
+            <button type="button" className={styles.btn + " " + styles.btnSmall} onClick={() => navigate(`/superadmin/tenants/${orgId}/limits`)} style={{ marginRight: 6 }}>Limit overrides</button>
+            <button type="button" className={`${styles.dockIconBtn} ${styles.dockExpandBtn}`} onClick={onToggleExpand} aria-label={expanded ? "Shrink panel" : "Expand panel"} title={expanded ? "Shrink" : "Expand"}>
+              {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            </button>
+            <button type="button" className={styles.dockIconBtn} onClick={onClose} aria-label="Close panel" title="Close">
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+        {tenant ? (
+          <form className={styles.dockForm} onSubmit={save} noValidate>
+            <div className={styles.dockFormBody}>
+              {banners}
+              {sections}
+            </div>
+            <div className={styles.dockFormFoot}>{buttons}</div>
+          </form>
+        ) : (
+          <div className={styles.dockSimple}>{statusBlock}</div>
+        )}
+      </>
+    );
+  }
+
+  // ---------- standalone page ----------
+  return (
+    <>
+      <button type="button" className={`${styles.btn} ${styles.btnSmall} ${styles.back}`} onClick={() => navigate("/superadmin/tenants")}>
+        <ArrowLeft size={14} /> Tenants
+      </button>
+      {statusBlock}
+      {!loading && tenant && (
+        <form className={styles.card} onSubmit={save} noValidate>
+          <div className={styles.section}>
+            <div className={styles.hero}>
+              <div>
+                <h1 className={styles.title}>{orgTitle}</h1>
+                <p className={styles.subtitle}>Slug and branding</p>
+              </div>
+              <button type="button" className={`${styles.btn} ${styles.btnSmall}`} onClick={() => navigate(`/superadmin/tenants/${orgId}/limits`)}>Limit overrides</button>
+            </div>
+            {banners}
+          </div>
+          {sections}
+          <div className={styles.actions}>{buttons}</div>
+        </form>
+      )}
+    </>
+  );
+}
+
+export default function TenantEditPage() {
+  const { dark } = useTheme();
+  const params = useParams();
   return (
     <div className={`${styles.root} ${dark ? styles.dark : ""}`}>
       <div className={styles.page}>
-        <button className={`${styles.btn} ${styles.btnSmall} ${styles.back}`} onClick={() => navigate("/superadmin/tenants")}>
-          <ArrowLeft size={14} /> Tenants
-        </button>
-
-        {loading && <div className={styles.loading}>Loading…</div>}
-
-        {!loading && loadError && (
-          <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
-            <span>{loadError}</span>
-            <button className={styles.linkBtn} onClick={load}>Retry</button>
-          </div>
-        )}
-
-        {!loading && tenant && (
-          <form className={styles.card} onSubmit={save} noValidate>
-            <div className={styles.section}>
-              <div>
-                <h1 className={styles.title}>{tenant.organizationName || "Organization"}</h1>
-                <p className={styles.subtitle}>Slug and branding</p>
-              </div>
-              <div>
-                <button type="button" className={`${styles.btn} ${styles.btnSmall}`} onClick={() => navigate(`/superadmin/tenants/${orgId}/limits`)}>Limit overrides</button>
-              </div>
-              {success && <div className={`${styles.banner} ${styles.bannerOk}`} role="status" style={{ margin: 0 }}><span>{success}</span></div>}
-              {saveError && (
-                <div className={`${styles.banner} ${styles.bannerBad}`} role="alert" style={{ margin: 0 }}>
-                  <span>{saveError}</span>
-                  {showReload && <button type="button" className={styles.linkBtn} onClick={load}>Reload</button>}
-                </div>
-              )}
-            </div>
-
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Sign-in address</h2>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="t-slug">Slug</label>
-                <input
-                  id="t-slug"
-                  className={`${styles.input} ${slugErr || check.state === "bad" ? styles.inputBad : ""}`}
-                  value={form.slug}
-                  onChange={set("slug")}
-                  disabled={saving}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                {slugErr && <span className={styles.fieldError}>{slugErr}</span>}
-                {!slugErr && check.state === "checking" && <span className={styles.hint}>Checking…</span>}
-                {!slugErr && check.state === "bad" && <span className={styles.fieldError}>{check.message}</span>}
-                {!slugErr && check.state === "ok" && <span className={styles.fieldOk}>{check.message}</span>}
-                <span className={styles.hint}>3 to 40 characters: lowercase letters, digits and single hyphens, not at the start or end.</span>
-              </div>
-              <div className={styles.preview}>
-                <span className={styles.sub}>Tenant URL</span>
-                {url ? (
-                  <span className={styles.previewUrl}>{url}</span>
-                ) : (
-                  <>
-                    <span className={styles.previewUrl}>{slug || "—"}</span>
-                    <span className={styles.hint}>The full address is built by the server; the API does not return it.</span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Branding</h2>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="t-display">Display name</label>
-                <input id="t-display" className={`${styles.input} ${displayErr ? styles.inputBad : ""}`} value={form.displayName} onChange={set("displayName")} disabled={saving} placeholder={tenant.organizationName || ""} />
-                {displayErr && <span className={styles.fieldError}>{displayErr}</span>}
-                <span className={styles.hint}>Leave empty to use the organization name.</span>
-              </div>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="t-logo">Logo URL</label>
-                <input id="t-logo" className={`${styles.input} ${logoErr ? styles.inputBad : ""}`} value={form.logoUrl} onChange={set("logoUrl")} disabled={saving} placeholder="https://" />
-                {logoErr && <span className={styles.fieldError}>{logoErr}</span>}
-              </div>
-              <div className={styles.grid2}>
-                {[
-                  ["primaryColor", "Primary color", c1, c1Err],
-                  ["secondaryColor", "Secondary color", c2, c2Err],
-                ].map(([key, label, val, err]) => (
-                  <div key={key} className={styles.field}>
-                    <label className={styles.label} htmlFor={`t-${key}`}>{label}</label>
-                    <div className={styles.colorRow}>
-                      <input
-                        type="color"
-                        className={styles.colorPick}
-                        value={COLOR_RE.test(val) ? val : "#000000"}
-                        onChange={set(key)}
-                        disabled={saving}
-                        aria-label={`${label} picker`}
-                      />
-                      <input id={`t-${key}`} className={`${styles.input} ${err ? styles.inputBad : ""}`} value={form[key]} onChange={set(key)} disabled={saving} placeholder="#RRGGBB" />
-                    </div>
-                    {err && <span className={styles.fieldError}>{err}</span>}
-                  </div>
-                ))}
-              </div>
-              <div
-                className={styles.brandPreview}
-                style={{ background: COLOR_RE.test(c1) ? c1 : "#7c3aed", borderBottom: `4px solid ${COLOR_RE.test(c2) ? c2 : "#a78bfa"}` }}
-              >
-                {form.logoUrl.trim() && /^https?:\/\//i.test(form.logoUrl.trim()) && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className={styles.brandLogo} src={form.logoUrl.trim()} alt="" onError={(ev) => { ev.currentTarget.style.display = "none"; }} />
-                )}
-                <strong>{form.displayName.trim() || tenant.organizationName || "Organization"}</strong>
-              </div>
-            </div>
-
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Read only</h2>
-              <dl className={styles.facts}>
-                <dt>Organization</dt><dd>{tenant.organizationName || "—"}</dd>
-                <dt>Plan</dt><dd>{tenant.plan || "—"}</dd>
-                <dt>Status</dt><dd>{tenant.status || "—"}</dd>
-                <dt>Storage level</dt><dd>{tenant.storageLevel || "—"}</dd>
-                <dt>Storage ref</dt><dd>{tenant.storageRef || "—"}</dd>
-                <dt>Created</dt><dd>{tenant.createdAt ? new Date(tenant.createdAt).toLocaleString() : "—"}</dd>
-              </dl>
-            </div>
-
-            <div className={styles.actions}>
-              <button type="button" className={styles.btn} onClick={() => setForm(fromServer(tenant))} disabled={saving || !dirty}>Reset</button>
-              <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={saving || !dirty || invalid || check.state === "bad" || check.state === "checking"}>
-                {saving ? "Saving…" : "Save changes"}
-              </button>
-            </div>
-          </form>
-        )}
+        <TenantEditForm orgId={params?.orgId} />
       </div>
     </div>
   );

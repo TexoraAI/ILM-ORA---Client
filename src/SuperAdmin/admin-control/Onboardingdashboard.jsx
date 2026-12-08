@@ -7274,14 +7274,32 @@ const UserView = ({ user, onEdit, onDelete, onToggle }) => {
 };
 
 // ─── USER FORM ────────────────────────────────────────────────────────────────
+// ── Form validation helpers (UI only) ──
+const FORM_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const cleanFormText = (v) => (v == null || v === "—" ? "" : String(v));
+const validateUserForm = (form, isEdit) => {
+  const e = {};
+  const name = form.name.trim();
+  const email = form.email.trim();
+  if (!name) e.name = "Full name is required";
+  else if (name.length < 2) e.name = "Name must be at least 2 characters";
+  else if (name.length > 100) e.name = "Name must be 100 characters or fewer";
+  if (!email) e.email = "Email address is required";
+  else if (email.length > 254 || !FORM_EMAIL_RE.test(email))
+    e.email = "Enter a valid email address";
+  if (!isEdit && form.roleKey !== "admin" && !form.password)
+    e.password = "Password is required";
+  return e;
+};
+
 const UserForm = ({ user, onSave, onCancel }) => {
     const isEdit = !!user;
   const navigate = useNavigate();
   const { dark } = useTheme();
   const t = getTokens(dark);
   const [form, setForm] = useState({
-    name: user?.name || "",
-    email: user?.email || "",
+    name: cleanFormText(user?.name),
+    email: cleanFormText(user?.email),
     password: "",
     status: user?.status || "Pending",
     subscription: user?.subscription || "Free",
@@ -7289,8 +7307,48 @@ const UserForm = ({ user, onSave, onCancel }) => {
     roleKey: user?.roleKey || "student",
     role: user?.role || "Student",
   });
+  const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const isAdminAdd = !isEdit && form.roleKey === "admin";
   const cfg = ROLE_CONFIG[form.roleKey] || ROLE_CONFIG.student;
   const color = cfg.color;
+
+  const setField = (key, val) => {
+    setForm((f) => ({ ...f, [key]: val }));
+    setErrors((p) => (p[key] ? { ...p, [key]: "" } : p));
+    setSubmitError("");
+  };
+
+  const handleSubmit = async () => {
+    if (submittingRef.current || isAdminAdd) return;
+    const errs = validateUserForm(form, isEdit);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const msg = await onSave({
+        ...form,
+        name: form.name.trim(),
+        email: form.email.trim(),
+      });
+      // A string means the save failed: show it here and allow a retry.
+      // On success the panel closes, so the button stays locked (no double create).
+      if (typeof msg === "string") {
+        setSubmitError(msg);
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    } catch (err) {
+      setSubmitError(err?.response?.data?.message || err?.message || "Something went wrong. Please try again.");
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
   const inputStyle = (c) => ({
     width: "100%",
     padding: "9px 11px",
@@ -7380,13 +7438,18 @@ const UserForm = ({ user, onSave, onCancel }) => {
                 .map(([key, rc]) => (
                   <button
                     key={key}
-                    onClick={() =>
+                    type="button"
+                    aria-pressed={form.roleKey === key}
+                    disabled={submitting}
+                    onClick={() => {
                       setForm((f) => ({
                         ...f,
                         roleKey: key,
                         role: rc.label.slice(0, -1),
-                      }))
-                    }
+                      }));
+                      setErrors({});
+                      setSubmitError("");
+                    }}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -7473,85 +7536,76 @@ const UserForm = ({ user, onSave, onCancel }) => {
             </button>
           </div>
         )}
-        {[
-          {
-            label: "Full Name",
-            key: "name",
-            type: "text",
-            placeholder: "Enter full name...",
-          },
-          {
-            label: "Email Address",
-            key: "email",
-            type: "email",
-            placeholder: "Enter email address...",
-          },
-        ].map(({ label, key, type, placeholder }) => (
-          <div key={key} style={{ marginBottom: 13 }}>
-            <label
-              style={{
-                display: "block",
-                fontSize: 10,
-                fontWeight: 700,
-                color: "#64748b",
-                textTransform: "uppercase",
-                letterSpacing: "0.07em",
-                marginBottom: 5,
-              }}
-            >
-              {label}
-            </label>
-            <input
-              type={type}
-              value={form[key]}
-              placeholder={placeholder}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, [key]: e.target.value }))
-              }
-              style={inputStyle(color)}
-              onFocus={(e) => {
-                e.target.style.borderColor = color;
-                e.target.style.background = color + "0d";
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = color + "30";
-                e.target.style.background = color + "06";
-              }}
-            />
-          </div>
-        ))}
-        {!isEdit && form.roleKey !== "admin" && (
-          <div style={{ marginBottom: 13 }}>
-            <label
-              style={{
-                display: "block",
-                fontSize: 10,
-                fontWeight: 700,
-                color: "#64748b",
-                textTransform: "uppercase",
-                letterSpacing: "0.07em",
-                marginBottom: 5,
-              }}
-            >
-              Password
-            </label>
-            <input
-              type="password"
-              value={form.password}
-              placeholder="Enter password..."
-              onChange={(e) =>
-                setForm((f) => ({ ...f, password: e.target.value }))
-              }
-              style={inputStyle(color)}
-              onFocus={(e) => {
-                e.target.style.borderColor = color;
-                e.target.style.background = color + "0d";
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = color + "30";
-                e.target.style.background = color + "06";
-              }}
-            />
+        {!isAdminAdd &&
+          [
+            { label: "Full Name", key: "name", type: "text", placeholder: "Enter full name...", maxLength: 100, autoComplete: "off" },
+            { label: "Email Address", key: "email", type: "email", placeholder: "Enter email address...", maxLength: 254, autoComplete: "off" },
+            ...(!isEdit
+              ? [{ label: "Password", key: "password", type: "password", placeholder: "Enter password...", maxLength: 128, autoComplete: "new-password" }]
+              : []),
+          ].map(({ label, key, type, placeholder, maxLength, autoComplete }) => (
+            <div key={key} style={{ marginBottom: 13 }}>
+              <label
+                htmlFor={`user-form-${key}`}
+                style={{
+                  display: "block",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.07em",
+                  marginBottom: 5,
+                }}
+              >
+                {label}
+              </label>
+              <input
+                id={`user-form-${key}`}
+                type={type}
+                value={form[key]}
+                placeholder={placeholder}
+                maxLength={maxLength}
+                autoComplete={autoComplete}
+                disabled={submitting}
+                aria-invalid={!!errors[key]}
+                onChange={(e) => setField(key, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSubmit();
+                }}
+                style={{
+                  ...inputStyle(color),
+                  ...(errors[key] ? { border: "1.5px solid #ef4444" } : null),
+                }}
+                onFocus={(e) => {
+                  e.target.style.borderColor = errors[key] ? "#ef4444" : color;
+                  e.target.style.background = color + "0d";
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = errors[key] ? "#ef4444" : color + "30";
+                  e.target.style.background = dark ? t.inputBg : color + "06";
+                }}
+              />
+              {errors[key] && (
+                <div role="alert" style={{ fontSize: 11, color: "#ef4444", marginTop: 4 }}>
+                  {errors[key]}
+                </div>
+              )}
+            </div>
+          ))}
+        {submitError && (
+          <div
+            role="alert"
+            style={{
+              fontSize: 12,
+              color: "#dc2626",
+              background: dark ? "rgba(220,38,38,0.12)" : "#fef2f2",
+              border: "1px solid #fecaca",
+              borderRadius: 8,
+              padding: "8px 10px",
+              marginBottom: 13,
+            }}
+          >
+            {submitError}
           </div>
         )}
         {form.roleKey !== "admin" && (
@@ -7650,6 +7704,7 @@ const UserForm = ({ user, onSave, onCancel }) => {
       >
         <button
           onClick={onCancel}
+          disabled={submitting}
           style={{
             flex: 1,
                         padding: "9px",
@@ -7666,7 +7721,9 @@ const UserForm = ({ user, onSave, onCancel }) => {
           Cancel
         </button>
         <button
-          onClick={() => onSave(form)}
+          onClick={handleSubmit}
+          disabled={submitting || isAdminAdd}
+          title={isAdminAdd ? "Admins are created from Organizations > New Organization" : undefined}
           style={{
             flex: 2,
             padding: "9px",
@@ -7676,11 +7733,12 @@ const UserForm = ({ user, onSave, onCancel }) => {
             color: "#fff",
             fontSize: 12,
             fontWeight: 700,
-            cursor: "pointer",
+            cursor: submitting || isAdminAdd ? "not-allowed" : "pointer",
+            opacity: submitting || isAdminAdd ? 0.6 : 1,
             fontFamily: "inherit",
           }}
         >
-          {isEdit ? "Save Changes" : "Add User"}
+          {submitting ? "Saving…" : isEdit ? "Save Changes" : "Add User"}
         </button>
       </div>
     </div>
@@ -7796,8 +7854,9 @@ const RightPanel = ({
 );
 
 // ─── DELETE CONFIRM ───────────────────────────────────────────────────────────
-const DeleteOverlay = ({ user, onConfirm, onCancel, t }) => (
+const DeleteOverlay = ({ user, onConfirm, onCancel, t, busy, error }) => (
   <div
+    onClick={() => { if (!busy) onCancel(); }}
     style={{
       position: "fixed",
       inset: 0,
@@ -7809,6 +7868,9 @@ const DeleteOverlay = ({ user, onConfirm, onCancel, t }) => (
     }}
   >
     <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => e.stopPropagation()}
       style={{
                 background: t.panelBg,
         border: t.panelBorder,
@@ -7848,9 +7910,15 @@ const DeleteOverlay = ({ user, onConfirm, onCancel, t }) => (
           Permanently delete <strong>{user?.name}</strong>? This cannot be
           undone.
         </div>
+        {error && (
+          <div role="alert" style={{ marginTop: 10, fontSize: 12, color: "#dc2626", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "7px 10px", textAlign: "left" }}>
+            {error}
+          </div>
+        )}
       </div>
       <div style={{ display: "flex", gap: 8 }}>
         <button
+          disabled={busy}
           onClick={onCancel}
           style={{
             flex: 1,
@@ -7868,6 +7936,7 @@ const DeleteOverlay = ({ user, onConfirm, onCancel, t }) => (
           Cancel
         </button>
         <button
+          disabled={busy}
           onClick={onConfirm}
           style={{
             flex: 1,
@@ -7878,11 +7947,12 @@ const DeleteOverlay = ({ user, onConfirm, onCancel, t }) => (
             color: "#fff",
             fontSize: 12,
             fontWeight: 700,
-            cursor: "pointer",
+            cursor: busy ? "not-allowed" : "pointer",
+            opacity: busy ? 0.6 : 1,
             fontFamily: "inherit",
           }}
         >
-          Delete
+          {busy ? "Deleting…" : "Delete"}
         </button>
       </div>
     </div>
@@ -7915,6 +7985,9 @@ export default function OnboardingManagement() {
   const [panelVisible, setPanelVisible] = useState(false);
   const [panelWidth, setPanelWidth] = useState(480);
   const [deleteUser, setDeleteUser] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const togglingRef = useRef(new Set());
 
   useEffect(() => {
     authService
@@ -8006,9 +8079,9 @@ export default function OnboardingManagement() {
   const overallPct = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   const filtered = users.filter((u) => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return (
-      (!search ||
+      (!q ||
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.id.toLowerCase().includes(q)) &&
@@ -8021,6 +8094,10 @@ export default function OnboardingManagement() {
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const paged = filtered.slice((page - 1) * perPage, page * perPage);
+  // If rows disappear (delete / filter) while on a later page, step back
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   const handleSave = (form) => {
     setUsers((prev) =>
@@ -8030,11 +8107,11 @@ export default function OnboardingManagement() {
     setPanelMode("view");
   };
 
+  // Returns an error string when it fails so the form can show it inline
   const handleAdd = async (form) => {
     const roleMap = { student: "STUDENT", trainer: "TRAINER" };
     if (form.roleKey === "admin") {
-      alert("Organization admins are created from Organizations > New organization, so they get the set-password email. Nothing was created.");
-      return;
+      return "Organization admins are created from Organizations > New organization, so they get the set-password email. Nothing was created.";
     }
     try {
       await authService.register({
@@ -8046,33 +8123,55 @@ export default function OnboardingManagement() {
       closePanel();
       authService
         .getOnboardingResponses()
-        .then((data) => setUsers((data.users || []).map(mapBackendUser)));
+        .then((data) => setUsers((data.users || []).map(mapBackendUser)))
+        .catch((err) => console.error(err));
     } catch (err) {
-      alert(
+      return (
         "Failed to create user: " +
-          (err?.response?.data?.message || err.message),
+        (err?.response?.data?.message || err.message)
       );
     }
   };
 
+  const askDelete = (u) => {
+    setDeleteError("");
+    setDeleteUser(u);
+  };
+
   const handleDelete = async () => {
+    if (deleteBusy || !deleteUser) return;
+    setDeleteBusy(true);
+    setDeleteError("");
     try {
       await authService.deleteUser(deleteUser.id);
       setUsers((prev) => prev.filter((u) => u.id !== deleteUser?.id));
       if (activeUser?.id === deleteUser?.id) closePanel();
       setDeleteUser(null);
     } catch (err) {
-      alert(
+      setDeleteError(
         "Failed to delete user: " +
           (err?.response?.data?.message || err.message),
       );
-      setDeleteUser(null);
+    } finally {
+      setDeleteBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (!deleteUser) return;
+    const onKey = (e) => {
+      if (e.key === "Escape" && !deleteBusy) setDeleteUser(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [deleteUser, deleteBusy]);
 
   const handleToggle = async (id) => {
     const user = users.find((u) => u.id === id);
     if (!user) return;
+    // ignore a second click while the first request is still running
+    if (togglingRef.current.has(id)) return;
+    togglingRef.current.add(id);
     try {
       await authService.toggleUserBlock(user.id, user.active);
       setUsers((prev) =>
@@ -8083,6 +8182,8 @@ export default function OnboardingManagement() {
     } catch (err) {
       alert("Failed to update user status.");
       console.error(err);
+    } finally {
+      togglingRef.current.delete(id);
     }
   };
 
@@ -9140,7 +9241,7 @@ export default function OnboardingManagement() {
                               {
                                 label: "Del",
                                 ic: Trash2,
-                                onClick: () => setDeleteUser(user),
+                                onClick: () => askDelete(user),
                                 borderC: "#fee2e2",
                                 hoverBg: "#fee2e2",
                                 textC: "#dc2626",
@@ -9230,7 +9331,8 @@ export default function OnboardingManagement() {
                 </button>
                 {Array.from(
                   { length: Math.min(totalPages, 7) },
-                  (_, i) => i + 1,
+                  (_, i) =>
+                    i + Math.max(1, Math.min(page - 3, totalPages - 6)),
                 ).map((p) => (
                   <button
                     key={p}
@@ -9289,7 +9391,7 @@ export default function OnboardingManagement() {
               onEdit={() => setPanelMode("edit")}
               onDelete={() => {
                 closePanel();
-                setTimeout(() => setDeleteUser(liveUser), 310);
+                setTimeout(() => askDelete(liveUser), 310);
               }}
               onToggle={handleToggle}
             />
@@ -9313,6 +9415,8 @@ export default function OnboardingManagement() {
           t={t}
           user={deleteUser}
           onConfirm={handleDelete}
+          busy={deleteBusy}
+          error={deleteError}
           onCancel={() => setDeleteUser(null)}
         />
       )}

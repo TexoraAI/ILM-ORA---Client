@@ -7,12 +7,12 @@ import { X } from "lucide-react";
  * Shared dynamic add/remove chip list.
  * value: string[]  onChange: (string[]) => void
  */
-export default function TagInput({ value = [], onChange, placeholder, suggestions = [], colorClass = "bg-indigo-50 text-indigo-700 border-indigo-200" }) {
+export default function TagInput({ value = [], onChange, placeholder, suggestions = [], colorClass = "bg-indigo-50 text-indigo-700 border-indigo-200", maxLength = 50, maxTags = 30 }) {
   const [text, setText] = useState("");
 
   const addTag = (raw) => {
     const t = raw.trim();
-    if (!t || value.includes(t)) return;
+    if (!t || value.includes(t) || value.length >= maxTags) return;
     onChange([...value, t]);
     setText("");
   };
@@ -28,6 +28,7 @@ export default function TagInput({ value = [], onChange, placeholder, suggestion
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          maxLength={maxLength}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {
               e.preventDefault();
@@ -46,12 +47,16 @@ export default function TagInput({ value = [], onChange, placeholder, suggestion
         </button>
       </div>
 
+      <p className="text-xs text-gray-400 mt-1 text-right">
+        {text.length}/{maxLength} · {value.length}/{maxTags} added
+      </p>
+
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2">
           {value.map((t) => (
-            <span key={t} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${colorClass}`}>
-              {t}
-              <button type="button" onClick={() => removeTag(t)} className="hover:opacity-60">
+            <span key={t} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border max-w-full ${colorClass}`}>
+              <span className="truncate" title={t}>{t}</span>
+              <button type="button" onClick={() => removeTag(t)} className="hover:opacity-60 flex-shrink-0">
                 <X size={11} />
               </button>
             </span>

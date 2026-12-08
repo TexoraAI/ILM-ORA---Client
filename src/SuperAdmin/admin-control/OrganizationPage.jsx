@@ -4,12 +4,17 @@
 // OrganizationPage.jsx — connected to real backend API
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from "react";
 import {
-  X, Plus, Pencil, Save, AlertTriangle, Building2, Maximize2, Minimize2,
+  X, Plus, Pencil, Save, AlertTriangle, Building2, Maximize2, Minimize2, Eye, Archive,
 } from "lucide-react";
 import { useNavigate } from "@/lib/routerCompat";
 import authService from "../../services/authService";
 import userService from "../../services/userService";
 import { useTheme } from "../context/ThemeContext";
+// Shared closed-organization rules (adjust the path if orgClosed.js lives elsewhere)
+import {
+  isClosedOrg, CLOSED_BADGE, statusLabel, orgActionRules,
+  CLOSE_TITLE, CLOSE_BUTTON, closeConfirmText, closeRestoreErrorMessage,
+} from "./orgClosed";
 
 const ICON_INLINE = { display: "inline-block", verticalAlign: "-2px", marginRight: 4, flexShrink: 0 };
 // Full details open inside the docked panel (no page change)
@@ -56,6 +61,40 @@ const STATUS_CONFIG = {
   },
   trial: { label: "Trial", bg: "#fef9c3", color: "#ca8a04", dot: "#ca8a04" },
 };
+
+// One grid for the table header and every row (keeps columns aligned)
+const GRID_COLS = "2.2fr 1fr 1fr 1fr 190px";
+
+// Badge for any status (closed + unknown values never render an empty cell)
+const statusBadgeFor = (org) => {
+  if (isClosedOrg(org)) return CLOSED_BADGE;
+  const s = String(org?.status || "active").toLowerCase();
+  return (
+    STATUS_CONFIG[s] || { label: statusLabel(s), bg: "#f1f5f9", color: "#64748b", dot: "#94a3b8" }
+  );
+};
+
+// Edit-form limits: blank is allowed (backend default), otherwise a whole number >= 1
+const LIMIT_FIELDS = [
+  { key: "maxStudents", label: "Max Students" },
+  { key: "maxTrainers", label: "Max Trainers" },
+  { key: "maxDepartments", label: "Max Departments" },
+  { key: "maxBranchesPerDept", label: "Max Branches Per Dept" },
+  { key: "maxBatchesPerBranch", label: "Max Batches Per Branch" },
+];
+const limitFieldError = (v) => {
+  const t = String(v ?? "").trim();
+  if (t === "") return "";
+  if (!/^\d+$/.test(t)) return "Enter a whole number";
+  if (Number(t) < 1) return "Must be at least 1";
+  return "";
+};
+const toLimit = (v) => {
+  const t = String(v ?? "").trim();
+  return t === "" ? null : parseInt(t, 10);
+};
+// Display placeholder "—" (from mapOrg) must never be sent back to the server
+const cleanText = (v) => (v == null || v === "—" || String(v).trim() === "" ? null : String(v).trim());
 
 const PLAN_CONFIG = {
   free: { label: "Free", bg: "#f1f5f9", color: "#64748b" },
@@ -240,6 +279,7 @@ const OrgDetailsPanel = ({
   dark,
   expanded,
   onToggleExpand,
+  busy,
 }) => {
   const [capacity, setCapacity] = useState(null);
 
@@ -247,6 +287,9 @@ const OrgDetailsPanel = ({
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const [formErrors, setFormErrors] = useState({});
+  const [notice, setNotice] = useState("");
+  const [prodNotice, setProdNotice] = useState("");
 
   // const [onboardingData, setOnboardingData] = useState(null);
   // const [resending, setResending] = useState(false);
@@ -334,7 +377,8 @@ const OrgDetailsPanel = ({
 
   // Re-send the set-password email to the organization admin
   const handleResendInvite = async () => {
-    if (!org?.managerEmail || org.managerEmail === "—") return;
+    if (!org?.managerEmail || org.managerEmail === "—" || resending) return;
+    if (org.isDemo) { alert("Demo data: no invite is sent."); return; }
     setResending(true);
     try {
       await authService.adminResendSetPasswordEmailByEmail(org.managerEmail);
@@ -361,6 +405,7 @@ const OrgDetailsPanel = ({
   };
 
   const handleRegenerateInvite = async () => {
+    if (org.isDemo) { alert("Demo data: nothing is changed."); return; }
     if (!window.confirm("Regenerate code/link? The old link will stop working.")) return;
     setInviteBusy(true);
     try {
@@ -374,6 +419,7 @@ const OrgDetailsPanel = ({
   };
 
   const handleRevokeInvite = async () => {
+    if (org.isDemo) { alert("Demo data: nothing is changed."); return; }
     if (!window.confirm("Deactivate this invite link? New users will not be able to join with it.")) return;
     setInviteBusy(true);
     try {
@@ -392,6 +438,7 @@ const OrgDetailsPanel = ({
       d[p.product] = p.roles || [];
     });
     setProdDraft(d);
+    setProdNotice("");
     setProdEditing(true);
   };
 
@@ -420,9 +467,14 @@ const OrgDetailsPanel = ({
         prodDraft[k].length === 0,
     );
     if (keys.length === 0 || invalid) {
-      alert("Select at least one product, and at least one role for products with roles.");
+      setProdNotice("Select at least one product, and at least one role for products with roles.");
       return;
     }
+    if (org.isDemo) {
+      setProdNotice("Demo data: changes are not saved.");
+      return;
+    }
+    setProdNotice("");
     setProdSaving(true);
     try {
       await authService.updateOrgProducts(
@@ -433,9 +485,70 @@ const OrgDetailsPanel = ({
       onClose();
       window.location.reload();
     } catch (e) {
-      alert("Failed to save products. Please try again.");
+      setProdNotice("Failed to save products. Please try again.");
     } finally {
       setProdSaving(false);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (saving) return;
+    const errs = {};
+    LIMIT_FIELDS.forEach(({ key }) => {
+      const m = limitFieldError(editForm[key]);
+      if (m) errs[key] = m;
+    });
+    setFormErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setNotice("Please fix the highlighted fields.");
+      return;
+    }
+    if (org.isDemo) {
+      setNotice("Demo data: changes are not saved.");
+      return;
+    }
+    setNotice("");
+    setSaving(true);
+    let firstDone = false;
+    try {
+      // Call 1: super admin fields (plan, status, limits)
+      await authService.updateOrganization(org.id, {
+        name: cleanText(editForm.name),
+        email: cleanText(editForm.email),
+        city: cleanText(editForm.city),
+        phone: cleanText(editForm.phone),
+        plan: editForm.plan,
+        status: editForm.status,
+        managerName: cleanText(editForm.managerName),
+        managerEmail: cleanText(editForm.managerEmail),
+        maxStudents: toLimit(editForm.maxStudents),
+        maxTrainers: toLimit(editForm.maxTrainers),
+        maxDepartments: toLimit(editForm.maxDepartments),
+        maxBranchesPerDept: toLimit(editForm.maxBranchesPerDept),
+        maxBatchesPerBranch: toLimit(editForm.maxBatchesPerBranch),
+      });
+      firstDone = true;
+      // Call 2: admin self-fill profile fields
+      await authService.updateAdminOrgProfile(org.id, {
+        organizationName: editForm.organizationName,
+        domain: editForm.domain,
+        contactEmail: editForm.contactEmail,
+        location: editForm.location,
+        industry: editForm.industry,
+        description: editForm.description,
+        mobileNumber: editForm.mobileNumber,
+      });
+      setEditing(false);
+      onClose();
+      window.location.reload();
+    } catch (err) {
+      setNotice(
+        firstDone
+          ? "Plan and limits were saved, but the profile details could not be saved. Please try again."
+          : "Failed to save. Please try again.",
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -471,7 +584,8 @@ const OrgDetailsPanel = ({
     </div>
   );
 
-  const statusCfg = STATUS_CONFIG[(org.status || "active").toLowerCase()];
+  const statusCfg = statusBadgeFor(org);
+  const rules = orgActionRules(org);
   const planCfg = PLAN_CONFIG[(org.plan || "trial").toLowerCase()] || {
     label: org.plan || "-",
     bg: "#f1f5f9",
@@ -645,7 +759,7 @@ const OrgDetailsPanel = ({
           </div>
           <button
             onClick={handleResendInvite}
-            disabled={resending}
+            disabled={resending || !org.managerEmail || org.managerEmail === "—"}
             style={{
               marginTop: 10,
               padding: "6px 12px",
@@ -825,6 +939,8 @@ const OrgDetailsPanel = ({
                     description: capacity?.description ?? "",
                     mobileNumber: capacity?.mobileNumber ?? "",
                   });
+                  setFormErrors({});
+                  setNotice("");
                   setEditing(true);
                 }}
                 style={{
@@ -843,7 +959,8 @@ const OrgDetailsPanel = ({
             ) : (
               <div style={{ display: "flex", gap: 5 }}>
                 <button
-                  onClick={() => setEditing(false)}
+                  onClick={() => { setEditing(false); setFormErrors({}); setNotice(""); }}
+                  disabled={saving}
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
@@ -886,56 +1003,7 @@ const OrgDetailsPanel = ({
                   //     setSaving(false);
                   //   }
                   // }}
-                  onClick={async () => {
-                    setSaving(true);
-                    try {
-                      // ✅ Call 1: Super admin locked fields (name, plan, limits etc.)
-                      await authService.updateOrganization(org.id, {
-                        name: editForm.name,
-                        email: editForm.email,
-                        city: editForm.city,
-                        phone: editForm.phone,
-                        plan: editForm.plan,
-                        status: editForm.status,
-                        managerName: editForm.managerName,
-                        managerEmail: editForm.managerEmail,
-                        maxStudents: editForm.maxStudents
-                          ? parseInt(editForm.maxStudents)
-                          : null,
-                        maxTrainers: editForm.maxTrainers
-                          ? parseInt(editForm.maxTrainers)
-                          : null,
-                        maxDepartments: editForm.maxDepartments
-                          ? parseInt(editForm.maxDepartments)
-                          : null,
-                        maxBranchesPerDept: editForm.maxBranchesPerDept
-                          ? parseInt(editForm.maxBranchesPerDept)
-                          : null,
-                        maxBatchesPerBranch: editForm.maxBatchesPerBranch
-                          ? parseInt(editForm.maxBatchesPerBranch)
-                          : null,
-                      });
-
-                      // ✅ Call 2: Admin self-fill fields (org profile details)
-                      await authService.updateAdminOrgProfile(org.id, {
-                        organizationName: editForm.organizationName,
-                        domain: editForm.domain,
-                        contactEmail: editForm.contactEmail,
-                        location: editForm.location,
-                        industry: editForm.industry,
-                        description: editForm.description,
-                        mobileNumber: editForm.mobileNumber,
-                      });
-
-                      setEditing(false);
-                      onClose();
-                      window.location.reload();
-                    } catch (err) {
-                      alert("Failed to save. Please try again.");
-                    } finally {
-                      setSaving(false);
-                    }
-                  }}
+                  onClick={handleSaveEdit}
                   disabled={saving}
                   style={{
                     fontSize: 11,
@@ -955,6 +1023,11 @@ const OrgDetailsPanel = ({
             )}
           </div>
 
+          {notice && (
+            <div role="alert" style={{ fontSize: 12, color: "#dc2626", background: dark ? "rgba(220,38,38,0.12)" : "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "7px 10px", marginBottom: 8 }}>
+              {notice}
+            </div>
+          )}
           {/* Static org fields */}
           <Row label="Created" value={formatDate(org.createdAt)} />
           <Row label="Updated" value={formatDate(org.updatedAt)} />
@@ -991,13 +1064,7 @@ const OrgDetailsPanel = ({
                 { key: "description", label: "Description" },
                 { key: "mobileNumber", label: "Mobile Number" },
               ].map(({ key, label }) => ( */}
-              {[
-                { key: "maxStudents", label: "Max Students" },
-                { key: "maxTrainers", label: "Max Trainers" },
-                { key: "maxDepartments", label: "Max Departments" },
-                { key: "maxBranchesPerDept", label: "Max Branches Per Dept" },
-                { key: "maxBatchesPerBranch", label: "Max Batches Per Branch" },
-              ].map(({ key, label }) => (
+              {LIMIT_FIELDS.map(({ key, label }) => (
                 <div key={key}>
                   <div
                     style={{
@@ -1012,25 +1079,31 @@ const OrgDetailsPanel = ({
                     {label}
                   </div>
                   <input
-                    value={editForm[key] || ""}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        [key]: e.target.value,
-                      }))
-                    }
+                    value={editForm[key] ?? ""}
+                    inputMode="numeric"
+                    maxLength={9}
+                    placeholder="Plan default"
+                    aria-invalid={!!formErrors[key]}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "");
+                      setEditForm((prev) => ({ ...prev, [key]: v }));
+                      setFormErrors((prev) => ({ ...prev, [key]: limitFieldError(v) }));
+                    }}
                     style={{
                       width: "100%",
                       padding: "6px 9px",
                       borderRadius: 7,
-                      border: "1.5px solid #6366f140",
+                      border: `1.5px solid ${formErrors[key] ? "#ef4444" : "#6366f140"}`,
                       fontSize: 12,
                       background: "#6366f106",
-                      color: "#1e293b",
+                      color: txtMain,
                       outline: "none",
                       boxSizing: "border-box",
                     }}
                   />
+                  {formErrors[key] && (
+                    <div style={{ fontSize: 11, color: "#ef4444", marginTop: 3 }}>{formErrors[key]}</div>
+                  )}
                 </div>
               ))}
 
@@ -1060,7 +1133,7 @@ const OrgDetailsPanel = ({
                     border: "1.5px solid #6366f140",
                     fontSize: 12,
                     background: "#6366f106",
-                    color: "#1e293b",
+                    color: txtMain,
                     outline: "none",
                   }}
                 >
@@ -1098,7 +1171,7 @@ const OrgDetailsPanel = ({
                     border: "1.5px solid #6366f140",
                     fontSize: 12,
                     background: "#6366f106",
-                    color: "#1e293b",
+                    color: txtMain,
                     outline: "none",
                   }}
                 >
@@ -1198,7 +1271,8 @@ const OrgDetailsPanel = ({
             ) : (
               <div style={{ display: "flex", gap: 5 }}>
                 <button
-                  onClick={() => setProdEditing(false)}
+                  onClick={() => { setProdEditing(false); setProdNotice(""); }}
+                  disabled={prodSaving}
                   style={{ fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 6, border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", cursor: "pointer" }}
                 >
                   Cancel
@@ -1214,6 +1288,11 @@ const OrgDetailsPanel = ({
             )}
           </div>
 
+          {prodNotice && (
+            <div role="alert" style={{ fontSize: 12, color: "#dc2626", background: dark ? "rgba(220,38,38,0.12)" : "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "7px 10px", marginBottom: 8 }}>
+              {prodNotice}
+            </div>
+          )}
           {!prodEditing ? (
             (org.products || []).length === 0 ? (
               <div style={{ fontSize: 12, color: "#94a3b8" }}>No products assigned yet.</div>
@@ -1519,40 +1598,50 @@ const OrgDetailsPanel = ({
             <Maximize2 size={14} />
             View Full Details
           </button>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              onClick={() => onStatusToggle(org)}
-              style={{
-                flex: 1,
-                padding: "8px 0",
-                borderRadius: 8,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-                border: "none",
-                background: org.status === "active" ? "#fee2e2" : "#dcfce7",
-                color: org.status === "active" ? "#dc2626" : "#16a34a",
-              }}
-            >
-              {org.status === "active" ? "Deactivate" : "Activate"}
-            </button>
-            <button
-              onClick={() => onDeleteClick(org)}
-              style={{
-                flex: 1,
-                padding: "8px 0",
-                borderRadius: 8,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-                border: "none",
-                background: "#fee2e2",
-                color: "#dc2626",
-              }}
-            >
-              Delete
-            </button>
-          </div>
+          {(rules.showStatusToggle || rules.showClose) && (
+            <div style={{ display: "flex", gap: 8 }}>
+              {rules.showStatusToggle && (
+                <button
+                  onClick={() => onStatusToggle(org)}
+                  disabled={busy}
+                  style={{
+                    flex: 1,
+                    padding: "8px 0",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: busy ? "not-allowed" : "pointer",
+                    opacity: busy ? 0.6 : 1,
+                    border: "none",
+                    background: org.status === "active" ? "#fee2e2" : "#dcfce7",
+                    color: org.status === "active" ? "#dc2626" : "#16a34a",
+                  }}
+                >
+                  {org.status === "active" ? "Deactivate" : "Activate"}
+                </button>
+              )}
+              {rules.showClose && (
+                <button
+                  onClick={() => onDeleteClick(org)}
+                  disabled={busy}
+                  style={{
+                    flex: 1,
+                    padding: "8px 0",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: busy ? "not-allowed" : "pointer",
+                    opacity: busy ? 0.6 : 1,
+                    border: "none",
+                    background: "#fee2e2",
+                    color: "#dc2626",
+                  }}
+                >
+                  {CLOSE_BUTTON}
+                </button>
+              )}
+            </div>
+          )}
         </div>
           </>
         )}
@@ -1570,16 +1659,31 @@ const OrgRow = ({
   txtMain,
   txtSub,
   border,
+  selected,
+  busy,
   onRowClick,
   onStatusToggle,
   onDeleteClick,
 }) => {
   const [hov, setHov] = useState(false);
-  const statusCfg = STATUS_CONFIG[(org.status || "active").toLowerCase()];
+  const statusCfg = statusBadgeFor(org);
+  const rules = orgActionRules(org);
   const planCfg = PLAN_CONFIG[(org.plan || "trial").toLowerCase()] || {
     label: org.plan || "-",
     bg: "#f1f5f9",
     color: "#64748b",
+  };
+  const iconBtn = {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    border: "none",
+    cursor: busy ? "not-allowed" : "pointer",
+    opacity: busy ? 0.6 : 1,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   };
 
   return (
@@ -1589,27 +1693,30 @@ const OrgRow = ({
       onMouseLeave={() => setHov(false)}
       style={{
         display: "grid",
-        gridTemplateColumns: "2.2fr 1fr 1fr 1fr 120px",
+        gridTemplateColumns: GRID_COLS,
         padding: "13px 18px",
         cursor: "pointer",
-        background: hov
-          ? dark
-            ? "rgba(255,255,255,0.04)"
-            : "#f8fafc"
-          : "transparent",
+        background: selected
+          ? "rgba(99,102,241,0.08)"
+          : hov
+            ? dark
+              ? "rgba(255,255,255,0.04)"
+              : "#f8fafc"
+            : "transparent",
+        boxShadow: selected ? "inset 3px 0 0 #6366f1" : "none",
         transition: "background 0.15s",
         borderBottom: `1px solid ${border}`,
         alignItems: "center",
       }}
     >
       {/* Name + email */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
         <OrgAvatar name={org.name} size={34} />
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: txtMain }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: txtMain, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {org.name}
           </div>
-          <div style={{ fontSize: 11, color: txtSub }}>{org.email}</div>
+          <div style={{ fontSize: 11, color: txtSub, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{org.email}</div>
         </div>
       </div>
 
@@ -1624,8 +1731,8 @@ const OrgRow = ({
       </div>
 
       {/* Owner */}
-      <div>
-        <div style={{ fontSize: 12, fontWeight: 600, color: txtMain }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: txtMain, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {org.managerName}
         </div>
         <div
@@ -1644,69 +1751,72 @@ const OrgRow = ({
 
       {/* Actions */}
       <div
-        style={{ display: "flex", gap: 6 }}
+        style={{ display: "flex", gap: 6, alignItems: "center" }}
         onClick={(e) => e.stopPropagation()}
       >
         <button
-          onClick={() => onStatusToggle(org)}
-          title={org.status === "active" ? "Deactivate" : "Activate"}
+          onClick={onRowClick}
+          title="View details"
+          aria-label={`View details of ${org.name}`}
           style={{
-            width: 28,
             height: 28,
+            padding: "0 10px",
             borderRadius: 6,
-            border: "none",
+            border: "1px solid #6366f140",
+            background: "#6366f10d",
+            color: "#6366f1",
+            fontSize: 11,
+            fontWeight: 600,
             cursor: "pointer",
-            background: org.status === "active" ? "#dcfce7" : "#fee2e2",
-            color: org.status === "active" ? "#16a34a" : "#dc2626",
-            display: "flex",
+            display: "inline-flex",
             alignItems: "center",
-            justifyContent: "center",
+            gap: 5,
+            whiteSpace: "nowrap",
+            flexShrink: 0,
           }}
         >
-          <svg
-            width={12}
-            height={12}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.5}
-          >
-            {org.status === "active" ? (
-              <path d="M18.36 6.64A9 9 0 0 1 20.77 15M6.16 6.16a9 9 0 1 0 12.68 12.68M2 2l20 20" />
-            ) : (
-              <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" />
-            )}
-          </svg>
+          <Eye size={13} />
+          View details
         </button>
-        <button
-          onClick={() => onDeleteClick(org)}
-          title="Delete"
-          style={{
-            width: 28,
-            height: 28,
-            borderRadius: 6,
-            border: "none",
-            cursor: "pointer",
-            background: "#fee2e2",
-            color: "#dc2626",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <svg
-            width={12}
-            height={12}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.5}
+        {rules.showStatusToggle && (
+          <button
+            onClick={() => onStatusToggle(org)}
+            disabled={busy}
+            title={org.status === "active" ? "Deactivate" : "Activate"}
+            aria-label={org.status === "active" ? `Deactivate ${org.name}` : `Activate ${org.name}`}
+            style={{
+              ...iconBtn,
+              background: org.status === "active" ? "#dcfce7" : "#fee2e2",
+              color: org.status === "active" ? "#16a34a" : "#dc2626",
+            }}
           >
-            <polyline points="3 6 5 6 21 6" />
-            <path d="M19 6l-1 14H6L5 6" />
-            <path d="M10 11v6M14 11v6M9 6V4h6v2" />
-          </svg>
-        </button>
+            <svg
+              width={12}
+              height={12}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.5}
+            >
+              {org.status === "active" ? (
+                <path d="M18.36 6.64A9 9 0 0 1 20.77 15M6.16 6.16a9 9 0 1 0 12.68 12.68M2 2l20 20" />
+              ) : (
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" />
+              )}
+            </svg>
+          </button>
+        )}
+        {rules.showClose && (
+          <button
+            onClick={() => onDeleteClick(org)}
+            disabled={busy}
+            title={CLOSE_BUTTON}
+            aria-label={`${CLOSE_BUTTON}: ${org.name}`}
+            style={{ ...iconBtn, background: "#fee2e2", color: "#dc2626" }}
+          >
+            <Archive size={13} />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -1734,6 +1844,7 @@ const OrganizationPage = () => {
   }, [selectedOrg]);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [closeError, setCloseError] = useState("");
 
   // ── Fetch orgs from backend ──
   useEffect(() => {
@@ -1755,7 +1866,7 @@ const OrganizationPage = () => {
   // ── Filter ──
   const filtered = useMemo(() => {
     return organizations.filter((o) => {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       const matchSearch =
         !q ||
         o.name?.toLowerCase().includes(q) ||
@@ -1770,6 +1881,7 @@ const OrganizationPage = () => {
 
   // ── Status toggle ──
   const handleStatusToggle = async (org) => {
+    if (actionLoading) return;
         const next = org.status === "active" ? "inactive" : "active";
     if (org.isDemo) {
       setOrganizations((prev) =>
@@ -1795,9 +1907,30 @@ const OrganizationPage = () => {
     }
   };
 
-  // ── Delete ──
+  // ── Close (backend DELETE now closes the organization) ──
+  const askClose = (org) => {
+    setCloseError("");
+    setConfirmDelete(org);
+  };
+  const cancelClose = () => {
+    if (actionLoading) return;
+    setConfirmDelete(null);
+    setCloseError("");
+  };
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const onKey = (e) => {
+      if (e.key === "Escape" && !actionLoading) {
+        setConfirmDelete(null);
+        setCloseError("");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmDelete, actionLoading]);
+
   const confirmDeleteOrg = async () => {
-       if (!confirmDelete) return;
+    if (!confirmDelete || actionLoading) return;
     if (confirmDelete.isDemo) {
       setOrganizations((prev) => prev.filter((o) => o.id !== confirmDelete.id));
       if (selectedOrg?.id === confirmDelete.id) setSelectedOrg(null);
@@ -1805,14 +1938,15 @@ const OrganizationPage = () => {
       return;
     }
     setActionLoading(true);
+    setCloseError("");
     try {
       await authService.deleteOrganizationById(confirmDelete.id);
       setOrganizations((prev) => prev.filter((o) => o.id !== confirmDelete.id));
       if (selectedOrg?.id === confirmDelete.id) setSelectedOrg(null);
       setConfirmDelete(null);
     } catch (err) {
-      console.error("Delete failed:", err);
-      alert("Failed to delete organization.");
+      console.error("Close failed:", err);
+      setCloseError(closeRestoreErrorMessage(err, "close"));
     } finally {
       setActionLoading(false);
     }
@@ -1916,7 +2050,7 @@ const OrganizationPage = () => {
         .org-list { flex:1 1 0; min-width:0; }
         .org-split.is-expanded .org-list { display:none; }
         .org-tbl { overflow-x:auto !important; }
-        .org-tbl > * { min-width:680px; }
+        .org-tbl > * { min-width:780px; }
         @media (max-width: 1023px) { .org-split { display:block; } .org-split.is-expanded .org-list { display:block; } }
       `}</style>
 
@@ -2187,7 +2321,7 @@ const OrganizationPage = () => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "2.2fr 1fr 1fr 1fr 120px",
+            gridTemplateColumns: GRID_COLS,
             padding: "10px 18px",
             background: dark ? "rgba(255,255,255,0.03)" : "#f8fafc",
             borderBottom: `1px solid ${border}`,
@@ -2233,9 +2367,11 @@ const OrganizationPage = () => {
               txtMain={txtMain}
               txtSub={txtSub}
               border={border}
+              selected={selectedOrg?.id === org.id}
+              busy={actionLoading}
               onRowClick={() => setSelectedOrg(org)}
               onStatusToggle={handleStatusToggle}
-              onDeleteClick={setConfirmDelete}
+              onDeleteClick={askClose}
             />
           ))
         )}
@@ -2252,17 +2388,19 @@ const OrganizationPage = () => {
           dark={dark}
           onClose={() => setSelectedOrg(null)}
           onStatusToggle={handleStatusToggle}
+          busy={actionLoading}
           onDeleteClick={(org) => {
             setSelectedOrg(null);
-            setConfirmDelete(org);
+            askClose(org);
           }}
         />
       )}
       </div>
 
-      {/* ── Delete Confirm ── */}
+      {/* ── Close Confirm ── */}
       {confirmDelete && (
         <div
+          onClick={cancelClose}
           style={{
             position: "fixed",
             inset: 0,
@@ -2271,14 +2409,20 @@ const OrganizationPage = () => {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            padding: 16,
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="close-org-title"
+            onClick={(e) => e.stopPropagation()}
             style={{
               background: cardBg,
               borderRadius: 14,
               padding: "28px 32px",
-              width: 380,
+              width: "100%",
+              maxWidth: 400,
               border: `1px solid ${border}`,
             }}
           >
@@ -2289,44 +2433,45 @@ const OrganizationPage = () => {
                   height: 48,
                   borderRadius: "50%",
                   background: "#fee2e2",
+                  color: "#dc2626",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   margin: "0 auto 12px",
                 }}
               >
-                <svg
-                  width={22}
-                  height={22}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#dc2626"
-                  strokeWidth={2.5}
-                >
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6l-1 14H6L5 6" />
-                  <path d="M10 11v6M14 11v6M9 6V4h6v2" />
-                </svg>
+                <Archive size={22} />
               </div>
               <div
-                style={{
-                  fontSize: 16,
-                  fontWeight: 800,
-                  color: txtMain,
-                  marginBottom: 6,
-                }}
+                id="close-org-title"
+                style={{ fontSize: 16, fontWeight: 800, color: txtMain, marginBottom: 6 }}
               >
-                Delete Organization?
+                {CLOSE_TITLE}
               </div>
               <div style={{ fontSize: 13, color: txtSub, lineHeight: 1.5 }}>
-                This will permanently delete{" "}
-                <strong style={{ color: txtMain }}>{confirmDelete.name}</strong>
-                . This action cannot be undone.
+                {closeConfirmText(confirmDelete.name)}
               </div>
+              {closeError && (
+                <div
+                  role="alert"
+                  style={{
+                    marginTop: 12,
+                    fontSize: 12,
+                    color: "#dc2626",
+                    background: dark ? "rgba(220,38,38,0.12)" : "#fef2f2",
+                    border: "1px solid #fecaca",
+                    borderRadius: 8,
+                    padding: "8px 10px",
+                    textAlign: "left",
+                  }}
+                >
+                  {closeError}
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               <button
-                onClick={() => setConfirmDelete(null)}
+                onClick={cancelClose}
                 disabled={actionLoading}
                 style={{
                   flex: 1,
@@ -2337,7 +2482,7 @@ const OrganizationPage = () => {
                   background: inputBg,
                   color: txtMain,
                   border: `1px solid ${border}`,
-                  cursor: "pointer",
+                  cursor: actionLoading ? "not-allowed" : "pointer",
                 }}
               >
                 Cancel
@@ -2354,11 +2499,11 @@ const OrganizationPage = () => {
                   background: "#ef4444",
                   color: "#fff",
                   border: "none",
-                  cursor: "pointer",
+                  cursor: actionLoading ? "not-allowed" : "pointer",
                   opacity: actionLoading ? 0.6 : 1,
                 }}
               >
-                {actionLoading ? "Deleting…" : "Delete"}
+                {actionLoading ? "Closing…" : CLOSE_BUTTON}
               </button>
             </div>
           </div>

@@ -7,7 +7,7 @@
 // NOTE: this file is intentionally ASCII-only (no emoji / special symbols).
 // Icons are inline SVG so they can never turn into garbled text.
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import { useTheme } from "../context/ThemeContext";
 import BreadcrumbNavigation from "../components/layout/navigation/BreadcrumbNavigation";
@@ -56,7 +56,17 @@ const PLAN_LIMITS = {
 const EXPIRY_CHOICES = [1, 6, 12];
 
 // const EMAIL_RE = /\S+@\S+\.\S+/;
-const EMAIL_RE = /\S+@\S+\.\S+/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Emails are checked on the trimmed value (spaces around the address are ignored)
+const isEmail = (v) => EMAIL_RE.test(String(v || "").trim());
+// Limits must be whole numbers, at least 1
+const limitError = (v) => {
+  const n = Number(v);
+  if (String(v).trim() === "" || Number.isNaN(n)) return "Enter a number";
+  if (!Number.isInteger(n)) return "Must be a whole number";
+  if (n < 1) return "Must be at least 1";
+  return "";
+};
 
 // Product catalogue (placeholder - confirm names/roles before release).
 // Later this can be fetched from backend Product Management API.
@@ -349,7 +359,7 @@ const NewOrganizationPage = () => {
     if (!form.name.trim())         e.name         = "Organization name is required";
     if (!form.domain.trim())       e.domain       = "Domain is required";
     if (!form.contactEmail.trim()) e.contactEmail = "Contact email is required";
-    else if (!EMAIL_RE.test(form.contactEmail))
+    else if (!isEmail(form.contactEmail))
       e.contactEmail = "Enter a valid email address";
     if (!form.industry)            e.industry     = "Please select an industry";
     else if (form.industry === "Other" && !form.industryOther.trim())
@@ -357,7 +367,7 @@ const NewOrganizationPage = () => {
 
     if (!form.adminName.trim())    e.adminName    = "Admin name is required";
     if (!form.adminEmail.trim())   e.adminEmail   = "Admin email is required";
-    else if (!EMAIL_RE.test(form.adminEmail))
+    else if (!isEmail(form.adminEmail))
       e.adminEmail = "Enter a valid email address";
 
     if (!isTrial) {
@@ -374,8 +384,8 @@ const NewOrganizationPage = () => {
         else if (pKeys.some((k) => needsRoles(k) && form.products[k].length === 0))
       e.products = "Select at least one role for every selected product that has roles";
 
-    if (Number(form.maxStudents) < 1) e.maxStudents = "Must be at least 1";
-    if (Number(form.maxTrainers) < 1) e.maxTrainers = "Must be at least 1";
+    if (limitError(form.maxStudents)) e.maxStudents = limitError(form.maxStudents);
+    if (limitError(form.maxTrainers)) e.maxTrainers = limitError(form.maxTrainers);
     return e;
   };
 
@@ -388,6 +398,15 @@ const NewOrganizationPage = () => {
     !isTrial && form.planExpiry && form.planExpiry <= toISO(new Date())
       ? "Expiry date must be in the future"
       : "";
+
+  // Limit problems are shown while typing (Create is disabled until they are fixed)
+  const studentsLiveError = limitError(form.maxStudents);
+  const trainersLiveError = limitError(form.maxTrainers);
+
+  // Guards against a double click sending the request twice, and a redirect after leaving the page
+  const submittingRef = useRef(false);
+  const redirectTimer = useRef(null);
+  useEffect(() => () => clearTimeout(redirectTimer.current), []);
 
   // -- Handlers --
   const set = (key, val) => {
@@ -447,6 +466,7 @@ const NewOrganizationPage = () => {
   };
 
   const handleSubmit = async () => {
+    if (submittingRef.current) return;
     const e = validate();
     if (Object.keys(e).length > 0) {
       setErrors(e);
@@ -454,6 +474,7 @@ const NewOrganizationPage = () => {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     setSubmitError("");
     try {
@@ -508,7 +529,7 @@ const NewOrganizationPage = () => {
       setSuccess(true);
       // Auto-redirect only when there is no code/link to copy
       if (sent && !code && !link) {
-        setTimeout(() => navigate("/superadmin/organizations"), 1800);
+        redirectTimer.current = setTimeout(() => navigate("/superadmin/organizations"), 1800);
       }
     } catch (err) {
       console.error("Failed to create organization:", err);
@@ -524,6 +545,7 @@ const NewOrganizationPage = () => {
       );
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -1062,25 +1084,27 @@ const NewOrganizationPage = () => {
               branch. Change students or trainers only to give this organization a custom limit.
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-              <Field label="Max Students" error={errors.maxStudents}>
+              <Field label="Max Students" error={errors.maxStudents || studentsLiveError}>
                 <input
                   type="number"
                   min={1}
                   value={form.maxStudents}
                   onChange={(e) => set("maxStudents", e.target.value)}
-                  style={inputStyle(errors.maxStudents)}
-                  {...focusProps(errors.maxStudents)}
+                  step={1}
+                  style={inputStyle(errors.maxStudents || studentsLiveError)}
+                  {...focusProps(errors.maxStudents || studentsLiveError)}
                 />
               </Field>
 
-              <Field label="Max Trainers" error={errors.maxTrainers}>
+              <Field label="Max Trainers" error={errors.maxTrainers || trainersLiveError}>
                 <input
                   type="number"
                   min={1}
                   value={form.maxTrainers}
                   onChange={(e) => set("maxTrainers", e.target.value)}
-                  style={inputStyle(errors.maxTrainers)}
-                  {...focusProps(errors.maxTrainers)}
+                  step={1}
+                  style={inputStyle(errors.maxTrainers || trainersLiveError)}
+                  {...focusProps(errors.maxTrainers || trainersLiveError)}
                 />
               </Field>
             </div>
@@ -1219,14 +1243,15 @@ const NewOrganizationPage = () => {
               {[
                 { label: "Organization name",  done: !!form.name.trim() },
                 { label: "Domain",             done: !!form.domain.trim() },
-                { label: "Contact email",      done: EMAIL_RE.test(form.contactEmail) },
+                { label: "Contact email",      done: isEmail(form.contactEmail) },
                 { label: "Industry selected",  done: !!form.industry && (form.industry !== "Other" || !!form.industryOther.trim()) },
                 { label: "Admin name",         done: !!form.adminName.trim() },
-                { label: "Admin email",        done: EMAIL_RE.test(form.adminEmail) },
+                { label: "Admin email",        done: isEmail(form.adminEmail) },
                 { label: "Plan selected",      done: !!form.plan },
                 { label: "Status selected",    done: !!form.status },
                 // { label: "Plan expiry",        done: isTrial || (!!form.planExpiry && !expiryLiveError) },
                                 { label: "Plan expiry",        done: isTrial || (!!form.planExpiry && !expiryLiveError) },
+                { label: "Student and trainer limits", done: !studentsLiveError && !trainersLiveError },
                               { label: "Products & roles",   done: Object.keys(form.products).length > 0 && Object.keys(form.products).every((k) => !needsRoles(k) || form.products[k].length > 0) },
               ].map(({ label, done }) => (
                 <div key={label} style={{ display: "flex", alignItems: "center", gap: 8 }}>

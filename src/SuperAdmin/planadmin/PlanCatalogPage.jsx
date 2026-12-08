@@ -4,7 +4,8 @@
 //   GET /auth/admin/plan-catalog, PUT /auth/admin/plan-catalog/{planCode}/limits/{limitKey}
 // One tab per plan. Edit one limit at a time: number + "Unlimited" (LONG) or an On/Off switch (BOOLEAN).
 // The value is checked here first (the server still decides), then a confirm step, then the save.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Layers, ListChecks, Infinity as InfinityIcon, ToggleRight } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import {
   adminErrorMessage,
@@ -38,17 +39,29 @@ export function PlanCatalogEditor({ initialPlans = null }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null); // { kind: "ok" | "bad", text }
 
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError("");
+    setDraft(null); // a reload drops any half-typed edit: it may no longer match the catalog
     try {
-      const list = await getPlanCatalog();
+      const raw = await getPlanCatalog();
+      if (!alive.current) return;
+      // tolerate an odd answer: no crash when the list or a plan's limits are missing
+      const list = Array.isArray(raw)
+        ? raw.filter(Boolean).map((p) => ({ ...p, limits: Array.isArray(p.limits) ? p.limits : [] }))
+        : [];
       setPlans(list);
       setActiveCode((cur) => (list.some((p) => p.planCode === cur) ? cur : list[0]?.planCode || ""));
     } catch (err) {
-      setLoadError(adminErrorMessage(err));
+      if (alive.current) setLoadError(adminErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (alive.current) setLoading(false);
     }
   }, []);
 
@@ -59,7 +72,27 @@ export function PlanCatalogEditor({ initialPlans = null }) {
 
   const plan = useMemo(() => (plans || []).find((p) => p.planCode === activeCode) || null, [plans, activeCode]);
 
+  // true when the open editor row holds something different from the stored limit
+  const draftDirty = () => {
+    if (!draft || !plan) return false;
+    const l = (plan.limits || []).find((x) => x.key === draft.key);
+    if (!l) return false;
+    if (isBoolean(l)) return draft.on !== (l.value === 1);
+    const stored = l.value === null || l.value === undefined || l.value < 0 ? "" : String(l.value);
+    return draft.unlimited !== (l.unlimited === true) || (!draft.unlimited && draft.text !== stored);
+  };
+
+  // Escape closes the confirm step
+  useEffect(() => {
+    if (!confirm || saving) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setConfirm(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirm, saving]);
+
   const selectPlan = (code) => {
+    if (code === activeCode) return;
+    if (draftDirty() && !window.confirm("You have an unsaved change. Discard it?")) return;
     setActiveCode(code);
     setDraft(null);
     setMessage(null);
@@ -122,7 +155,7 @@ export function PlanCatalogEditor({ initialPlans = null }) {
       if (updated && updated.key === key) {
         setPlans((cur) =>
           cur.map((p) =>
-            p.planCode === planCode ? { ...p, limits: p.limits.map((l) => (l.key === key ? { ...l, ...updated } : l)) } : p,
+            p.planCode === planCode ? { ...p, limits: (p.limits || []).map((l) => (l.key === key ? { ...l, ...updated } : l)) } : p,
           ),
         );
       } else {
@@ -165,8 +198,13 @@ export function PlanCatalogEditor({ initialPlans = null }) {
           className={`${base.input} ${ex.numInput} ${draft.error ? base.inputBad : ""}`}
           inputMode="numeric"
           autoComplete="off"
+          maxLength={16}
           aria-label={`${labelFor(limit.key)} value`}
           value={draft.text}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); if (!saving) askConfirm(limit); }
+            if (e.key === "Escape") setDraft(null);
+          }}
           disabled={saving || draft.unlimited}
           onChange={(e) => setDraft({ ...draft, text: e.target.value, error: "" })}
         />
@@ -188,11 +226,30 @@ export function PlanCatalogEditor({ initialPlans = null }) {
 
   return (
     <div className={`${base.root} ${dark ? base.dark : ""}`}>
-      <div className={base.header}>
+      <div className={base.hero}>
         <div>
           <h1 className={base.title}>Plan catalog</h1>
-          <p className={base.subtitle}>Limits of every plan, one tab per plan.</p>
+          <p className={base.subtitle}>
+            {plans ? `${plans.length} plan${plans.length === 1 ? "" : "s"} · ` : ""}Limits of every plan, one tab per plan.
+          </p>
         </div>
+      </div>
+
+      <div className={base.stats}>
+        {[
+          [Layers, "Plans", plans ? plans.length : null, "toneIndigo"],
+          [ListChecks, "Limits in this plan", plan ? (plan.limits || []).length : null, "toneGreen"],
+          [InfinityIcon, "Unlimited", plan ? (plan.limits || []).filter((l) => l.unlimited === true).length : null, "toneAmber"],
+          [ToggleRight, "On / Off features", plan ? (plan.limits || []).filter(isBoolean).length : null, "toneRed"],
+        ].map(([Icon, label, value, tone]) => (
+          <div key={label} className={base.stat}>
+            <span className={`${base.statIcon} ${base[tone]}`}><Icon size={18} /></span>
+            <div>
+              <div className={base.statValue}>{loading || value === null ? "–" : value}</div>
+              <div className={base.statLabel}>{label}</div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className={`${base.banner} ${ex.warn}`} role="note">
@@ -244,7 +301,7 @@ export function PlanCatalogEditor({ initialPlans = null }) {
                 <span className={`${base.chip} ${base.chipMuted}`}>
                   {typeof plan.active === "boolean" ? (plan.active ? "active" : "not active") : "active status: not sent by the API"}
                 </span>
-                <span>{plan.limits.length} limits</span>
+                <span>{(plan.limits || []).length} limits</span>
               </div>
               <div className={base.tableWrap}>
                 <table className={base.table}>
@@ -259,7 +316,7 @@ export function PlanCatalogEditor({ initialPlans = null }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {plan.limits.map((l) => {
+                    {(plan.limits || []).map((l) => {
                       const editing = draft && draft.key === l.key;
                       return (
                         <tr key={l.key}>
@@ -291,7 +348,7 @@ export function PlanCatalogEditor({ initialPlans = null }) {
                           <td>
                             {editing ? (
                               <div className={ex.rowActions}>
-                                <button type="button" className={`${base.btn} ${base.btnSmall} ${base.btnPrimary}`} onClick={() => askConfirm(l)} disabled={saving}>Save</button>
+                                <button type="button" className={`${base.btn} ${base.btnSmall} ${base.btnGradient}`} onClick={() => askConfirm(l)} disabled={saving}>Save</button>
                                 <button type="button" className={`${base.btn} ${base.btnSmall}`} onClick={() => setDraft(null)} disabled={saving}>Cancel</button>
                               </div>
                             ) : (
@@ -321,7 +378,7 @@ export function PlanCatalogEditor({ initialPlans = null }) {
             </div>
             <div className={base.dialogFoot}>
               <button type="button" className={base.btn} onClick={() => setConfirm(null)} disabled={saving}>Cancel</button>
-              <button type="button" className={`${base.btn} ${base.btnPrimary}`} onClick={doSave} disabled={saving}>{saving ? "Saving…" : "Save change"}</button>
+              <button type="button" className={`${base.btn} ${base.btnGradient}`} onClick={doSave} disabled={saving}>{saving ? "Saving…" : "Save change"}</button>
             </div>
           </div>
         </div>

@@ -4,7 +4,7 @@
 .warn { background: var(--warnBg); color: var(--warn); border: 1px solid var(--border); }
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .tab { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.tabOn { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.tabOn { background: var(--primary, var(--accent)); border-color: transparent; color: #ffffff; }
 .planMeta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--bg2); color: var(--muted); font-size: 13px; }
 .keyText { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
 .help { font-size: 11px; color: var(--muted); opacity: 0.85; word-break: break-all; margin-top: 2px; }

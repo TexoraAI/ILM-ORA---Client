@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, placeholder, icon }) => {
+const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, placeholder, icon, maxLength = 200 }) => {
   const [newText, setNewText] = useState("");
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -47,6 +47,7 @@ const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, pla
               autoFocus
               type="text"
               value={newText}
+              maxLength={maxLength}
               onChange={e => setNewText(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAdding(false); setNewText(""); } }}
               placeholder={placeholder}
@@ -77,12 +78,12 @@ const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, pla
               <div className="w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">{idx + 1}</div>
               {editingId === item.id ? (
                 <div className="flex-1 flex gap-2">
-                  <input autoFocus type="text" value={editText} onChange={e => setEditText(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { onEdit(item.id, editText); setEditingId(null); } if (e.key === "Escape") setEditingId(null); }} className="flex-1 px-2 py-1 border border-indigo-300 rounded text-sm outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+                  <input autoFocus type="text" value={editText} maxLength={maxLength} onChange={e => setEditText(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { onEdit(item.id, editText); setEditingId(null); } if (e.key === "Escape") setEditingId(null); }} className="flex-1 px-2 py-1 border border-indigo-300 rounded text-sm outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
                   <button onClick={() => { onEdit(item.id, editText); setEditingId(null); }} className="px-2 py-1 bg-indigo-600 text-white rounded text-xs font-medium">Save</button>
                   <button onClick={() => setEditingId(null)} className="px-2 py-1 border border-gray-200 rounded text-xs text-gray-600">✕</button>
                 </div>
               ) : (
-                <span className="flex-1 text-sm text-gray-800">{item.text}</span>
+                <span className="flex-1 min-w-0 text-sm text-gray-800 break-words">{item.text}</span>
               )}
               {editingId !== item.id && (
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -114,15 +115,15 @@ export default function ProgramDetails({ data, onChange }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Enrollment Button Text</label>
-            <input type="text" value={data.enrollmentButtonText || ""} onChange={e => set("enrollmentButtonText", e.target.value)} placeholder="e.g. Enroll Now" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" value={data.enrollmentButtonText || ""} onChange={e => set("enrollmentButtonText", e.target.value)} maxLength={50} placeholder="e.g. Enroll Now" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Enrollment URL</label>
-            <input type="url" value={data.enrollmentUrl || ""} onChange={e => set("enrollmentUrl", e.target.value)} placeholder="https://..." className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="url" value={data.enrollmentUrl || ""} onChange={e => set("enrollmentUrl", e.target.value)} maxLength={500} placeholder="https://..." className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Syllabus Button Text</label>
-            <input type="text" value={data.syllabusButtonText || ""} onChange={e => set("syllabusButtonText", e.target.value)} placeholder="e.g. Download Syllabus" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" value={data.syllabusButtonText || ""} onChange={e => set("syllabusButtonText", e.target.value)} maxLength={50} placeholder="e.g. Download Syllabus" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
       </div>
@@ -137,7 +138,7 @@ export default function ProgramDetails({ data, onChange }) {
           onEdit={makeEditor("programBenefits")}
           onDelete={makeDeleter("programBenefits")}
           onReorder={makeReorder("programBenefits")}
-          placeholder="e.g. Industry-recognized certification"
+          maxLength={100} placeholder="e.g. Industry-recognized certification"
         />
         <RepeaterSection
           title="Career Opportunities"
@@ -147,7 +148,7 @@ export default function ProgramDetails({ data, onChange }) {
           onEdit={makeEditor("careerOpportunities")}
           onDelete={makeDeleter("careerOpportunities")}
           onReorder={makeReorder("careerOpportunities")}
-          placeholder="e.g. Product Manager"
+          maxLength={100} placeholder="e.g. Product Manager"
         />
       </div>
 

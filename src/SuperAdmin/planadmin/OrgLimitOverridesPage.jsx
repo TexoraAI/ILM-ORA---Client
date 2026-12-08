@@ -3,8 +3,8 @@
 // Super admin: limit overrides of one organization (route /superadmin/tenants/[orgId]/limits).
 //   GET/PUT/DELETE /auth/admin/organizations/{orgId}/limit-overrides[/{limitKey}]
 // An override wins over the plan for this organization only. The key list comes from GET plan-catalog.
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, SlidersHorizontal, Infinity as InfinityIcon, CreditCard, ListChecks } from "lucide-react";
 import { useNavigate, useParams } from "@/lib/routerCompat";
 import { useTheme } from "../context/ThemeContext";
 import {
@@ -64,18 +64,31 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
   const [removeKey, setRemoveKey] = useState(null);
   const [message, setMessage] = useState(null); // { kind: "ok" | "bad", text }
 
+  const loadSeq = useRef(0);
+  const formRef = useRef(null);
+  // a late answer of an older call (or after leaving the page) must not overwrite newer state
+  useEffect(() => () => { loadSeq.current += 1; }, []);
+
   const load = useCallback(async () => {
     if (!orgId) return;
+    const seq = ++loadSeq.current;
     setLoading(true);
     setLoadError("");
     setCatalogError("");
-    const [o, c, r] = await Promise.allSettled([getOrgOverrides(orgId), getPlanCatalog(), getOrganizationRecord(orgId)]);
-    if (o.status === "fulfilled") setOverrides([...o.value].sort(byKey));
-    else setLoadError(adminErrorMessage(o.reason, { notFoundText: ORG_NOT_FOUND }));
-    if (c.status === "fulfilled") setCatalog(c.value);
-    else setCatalogError(adminErrorMessage(c.reason));
-    if (r.status === "fulfilled") setOrg(r.value); // the name is only a nice-to-have
-    setLoading(false);
+    try {
+      const [o, c, r] = await Promise.allSettled([getOrgOverrides(orgId), getPlanCatalog(), getOrganizationRecord(orgId)]);
+      if (seq !== loadSeq.current) return;
+      if (o.status === "fulfilled") setOverrides(Array.isArray(o.value) ? [...o.value].sort(byKey) : []);
+      else {
+        setOverrides(null);
+        setLoadError(adminErrorMessage(o.reason, { notFoundText: ORG_NOT_FOUND }));
+      }
+      if (c.status === "fulfilled") setCatalog(Array.isArray(c.value) ? c.value : []);
+      else setCatalogError(adminErrorMessage(c.reason));
+      if (r.status === "fulfilled") setOrg(r.value); // the name is only a nice-to-have
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
+    }
   }, [orgId]);
 
   useEffect(() => {
@@ -119,6 +132,19 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
       editing: true,
     });
     if (!def) setMessage({ kind: "bad", text: "This key is not in the catalog list, so its type is unknown. Reload the page." });
+    formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
+
+  // Escape closes the remove dialog
+  useEffect(() => {
+    if (!removeKey || saving) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setRemoveKey(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [removeKey, saving]);
+
+  const onEnterSave = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); save(); }
   };
 
   const save = async () => {
@@ -192,15 +218,32 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
 
   return (
     <div className={`${base.root} ${dark ? base.dark : ""}`}>
-      <button type="button" className={`${base.btn} ${base.btnSmall} ${base.back}`} onClick={() => navigate(orgId ? `/superadmin/tenants/${orgId}` : "/superadmin/tenants")}>
-        <ArrowLeft size={14} /> Back
+      <button type="button" className={`${base.btn} ${base.btnSmall} ${base.back}`} onClick={() => navigate("/superadmin/tenants")}>
+        <ArrowLeft size={14} /> Tenants
       </button>
 
-      <div className={base.header}>
+      <div className={base.hero}>
         <div>
           <h1 className={base.title}>Limit overrides</h1>
           <p className={base.subtitle}>{name ? `Organization: ${name}` : `Organization id: ${orgId || "—"}`}</p>
         </div>
+      </div>
+
+      <div className={base.stats}>
+        {[
+          [SlidersHorizontal, "Overrides", overrides ? overrides.length : null, "toneIndigo"],
+          [InfinityIcon, "Unlimited overrides", overrides ? overrides.filter((r) => r.unlimited === true).length : null, "toneAmber"],
+          [CreditCard, "Plan", orgPlan || null, "toneGreen"],
+          [ListChecks, "Limit keys", catalog ? definitions.length : null, "toneRed"],
+        ].map(([Icon, label, value, tone]) => (
+          <div key={label} className={base.stat}>
+            <span className={`${base.statIcon} ${base[tone]}`}><Icon size={18} /></span>
+            <div>
+              <div className={base.statValue}>{loading || value === null ? "–" : value}</div>
+              <div className={base.statLabel}>{label}</div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className={`${base.banner} ${ex.warn}`} role="note">
@@ -232,7 +275,7 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
       {!loading && overrides && (
         <>
           <div className={`${base.card} ${ex.sectionGap}`}>
-            <div className={ex.formCard}>
+            <div className={ex.formCard} ref={formRef}>
               <h2 className={ex.formTitle}>{form.editing ? "Edit override" : "Add override"}</h2>
               <div className={base.field}>
                 <label className={base.label} htmlFor="ov-key">Limit key</label>
@@ -249,6 +292,9 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
                   ))}
                 </select>
                 {chosen && helpFor(form.key).map((t) => <span key={t} className={base.hint}>{t}</span>)}
+                {chosen && !form.editing && (overrides || []).some((r) => r.limitKey === form.key) && (
+                  <span className={base.hint}>An override already exists for this limit. Saving replaces it.</span>
+                )}
               </div>
 
               {chosen && (
@@ -277,6 +323,8 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
                         className={`${base.input} ${ex.numInput} ${form.error ? base.inputBad : ""}`}
                         inputMode="numeric"
                         autoComplete="off"
+                        maxLength={16}
+                        onKeyDown={onEnterSave}
                         value={form.text}
                         disabled={saving || form.unlimited}
                         onChange={(e) => setForm({ ...form, text: e.target.value, error: "" })}
@@ -296,6 +344,8 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
                       id="ov-reason"
                       className={base.input}
                       value={form.reason}
+                      maxLength={MAX_REASON}
+                      onKeyDown={onEnterSave}
                       disabled={saving}
                       onChange={(e) => setForm({ ...form, reason: e.target.value, error: "" })}
                     />
@@ -307,7 +357,7 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
               {form.error && <span className={base.fieldError} role="alert">{form.error}</span>}
 
               <div className={ex.rowActions}>
-                <button type="button" className={`${base.btn} ${base.btnPrimary}`} onClick={save} disabled={saving || !form.key}>
+                <button type="button" className={`${base.btn} ${base.btnGradient}`} onClick={save} disabled={saving || !form.key}>
                   {saving ? "Saving…" : "Save override"}
                 </button>
                 {(form.key || form.editing) && (
@@ -377,7 +427,7 @@ export function OrgLimitOverridesEditor({ orgId, initialOverrides = null, initia
             </div>
             <div className={base.dialogFoot}>
               <button type="button" className={base.btn} onClick={() => setRemoveKey(null)} disabled={saving}>Cancel</button>
-              <button type="button" className={`${base.btn} ${base.btnPrimary}`} onClick={doRemove} disabled={saving}>{saving ? "Removing…" : "Remove override"}</button>
+              <button type="button" className={`${base.btn} ${base.btnGradient}`} onClick={doRemove} disabled={saving}>{saving ? "Removing…" : "Remove override"}</button>
             </div>
           </div>
         </div>

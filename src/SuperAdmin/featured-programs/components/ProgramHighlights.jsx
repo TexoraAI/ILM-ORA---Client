@@ -18,6 +18,10 @@ const ICONS = [
   "🤝",
 ];
 
+const HIGHLIGHT_MAX = 100; // backend: each highlight <= 100
+const CERT_TITLE_MAX = 150;
+const CERT_URL_MAX = 500;
+
 const EXAMPLES = [
   "81 Lessons",
   "5 Live Sessions",
@@ -116,6 +120,7 @@ export default function ProgramHighlights({ data, onChange }) {
               autoFocus
               type="text"
               value={newText}
+              maxLength={HIGHLIGHT_MAX}
               onChange={(e) => setNewText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleAdd();
@@ -192,6 +197,7 @@ export default function ProgramHighlights({ data, onChange }) {
                     autoFocus
                     type="text"
                     value={editText}
+                    maxLength={HIGHLIGHT_MAX}
                     onChange={(e) => setEditText(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleSaveEdit(item.id);
@@ -215,7 +221,7 @@ export default function ProgramHighlights({ data, onChange }) {
               ) : (
                 <>
                   <span className="text-xl">{item.icon || "⭐"}</span>
-                  <span className="flex-1 text-sm text-gray-800 font-medium">
+                  <span className="flex-1 min-w-0 text-sm text-gray-800 font-medium break-words">
                     {item.text}
                   </span>
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -272,16 +278,17 @@ export default function ProgramHighlights({ data, onChange }) {
       </div>
 
       {/* Certificate */}
-      <div className="pt-3 border-t border-gray-100">
+      <div className="pt-3 pb-4 border-t border-gray-100">
         <h3 className="text-sm font-bold text-gray-800 mb-1">Certificate</h3>
         <p className="text-xs text-gray-500 mb-3">
           Completion certificate details shown to students
         </p>
 
-        <div className="flex gap-3">
-          <div className="w-28 flex-shrink-0">
+        <div className="flex flex-col sm:flex-row gap-3 items-start">
+          <div className="w-32 flex-shrink-0">
             <ImageUploadField
               label="Certificate Image"
+              fieldName="certificate"
               value={data.certificateImageUrl}
               onChange={(val) =>
                 onChange({ ...data, certificateImageUrl: val })
@@ -289,7 +296,7 @@ export default function ProgramHighlights({ data, onChange }) {
               aspect="aspect-[4/3]"
             />
           </div>
-          <div className="flex-1 space-y-2.5">
+          <div className="flex-1 min-w-0 w-full space-y-2.5">
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1 uppercase tracking-wide">
                 Certificate Title
@@ -300,6 +307,7 @@ export default function ProgramHighlights({ data, onChange }) {
                 onChange={(e) =>
                   onChange({ ...data, certificateTitle: e.target.value })
                 }
+                maxLength={CERT_TITLE_MAX}
                 placeholder="e.g. Certificate of Completion"
                 className="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500"
               />
@@ -317,6 +325,7 @@ export default function ProgramHighlights({ data, onChange }) {
                     certificateVerificationUrl: e.target.value,
                   })
                 }
+                maxLength={CERT_URL_MAX}
                 placeholder="https://verify.example.com/..."
                 className="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500"
               />

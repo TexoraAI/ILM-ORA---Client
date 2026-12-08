@@ -113,6 +113,7 @@ import { Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 // (e.g. "../pages/FeaturedProgramsList", "../constants/..."). Adjust if your
 // actual folder structure differs — it's the only path in this file.
 import { courseService } from "../../../services/courseService";
+import { friendlyError } from "../utils/apiError";
 
 /**
  * Shared image upload + preview control.
@@ -140,7 +141,11 @@ export default function ImageUploadField({
   const uploadFile = async (file) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      alert("Please select an image file.");
+      setUploadError("Please select an image file.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Image is too large. Maximum size is 10 MB.");
       return;
     }
     setLoading(true);
@@ -155,12 +160,9 @@ export default function ImageUploadField({
       if (!url) throw new Error("Upload succeeded but no URL was returned.");
       onChange(url);
     } catch (err) {
-      const message =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Image upload failed. Please try again.";
-      setUploadError(message);
-      alert(message);
+      setUploadError(
+        friendlyError(err, "Image upload failed. Please try again."),
+      );
     } finally {
       setLoading(false);
     }
@@ -247,14 +249,19 @@ export default function ImageUploadField({
       {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
       {uploadError && (
-        <p className="mt-1 text-xs text-red-500">{uploadError}</p>
+        <p className="mt-1 text-xs text-red-500 break-words whitespace-pre-line">
+          {uploadError}
+        </p>
       )}
 
       <input
         ref={inputRef}
         type="file"
         accept="image/*"
-        onChange={(e) => uploadFile(e.target.files?.[0])}
+        onChange={(e) => {
+          uploadFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
         className="hidden"
       />
     </div>
