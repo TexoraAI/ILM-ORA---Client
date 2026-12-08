@@ -5,6 +5,7 @@
 // Feature controls use ONLY real endpoints from existing service files
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "@/lib/routerCompat";
 import { useTheme } from "../context/ThemeContext";
 import authService from "../../services/authService";
@@ -30,11 +31,78 @@ import {
 import videoService from "../../services/videoService";
 import fileService from "../../services/fileService";
 import { courseService } from "../../services/courseService";
+import {
+  AlertTriangle,
+  Ban,
+  BarChart3,
+  Bell,
+  BookOpen,
+  Building2,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Clapperboard,
+  FileText,
+  Folder,
+  GitBranch,
+  GraduationCap,
+  Library,
+  Lock,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Pencil,
+  Radio,
+  Save,
+  Search,
+  Tag,
+  User,
+  Users,
+  X,
+} from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REAL SERVICES CONFIG — mapped 1:1 from actual service files
 // Each feature key corresponds to a real API endpoint that exists
 // ─────────────────────────────────────────────────────────────────────────────
+
+const ORG_FONT =
+  "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+// Dashboard jaisa look: Inter, weight 400/500, dark-mode safe
+const orgUiCss = (dark) => `
+  .org-ui { font-family: ${ORG_FONT}; }
+  .org-ui button, .org-ui input, .org-ui select, .org-ui textarea { font-family: inherit; }
+  .org-ui [style*="font-weight: 800"], .org-ui [style*="font-weight: 700"], .org-ui [style*="font-weight: 600"] { font-weight: 500 !important; }
+  .org-ui h1[style] { font-weight: 400 !important; letter-spacing: -0.01em; }
+  .org-ui input, .org-ui select, .org-ui textarea { color-scheme: ${dark ? "dark" : "light"}; }
+  .org-ui input::placeholder, .org-ui textarea::placeholder { color: ${dark ? "#64748b" : "#94a3b8"}; }
+  .org-ui input:-webkit-autofill, .org-ui input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px ${dark ? "#1a1a22" : "#ffffff"} inset !important;
+    -webkit-text-fill-color: ${dark ? "#e5e7eb" : "#1e293b"} !important;
+  }
+  ${dark ? '.org-ui [style*="background: rgb(15, 23, 42)"], .org-ui [style*="background: rgb(17, 24, 39)"] { background: #14141a !important; }' : ""}
+`;
+
+const ICON_INLINE = { display: "inline-block", verticalAlign: "-2px", marginRight: 4, flexShrink: 0 };
+
+// Real icons for the service cards (SERVICES_CONFIG keeps its original emoji keys)
+const SVC_ICON_MAP = {
+  "📝": FileText,
+  "🗓": CalendarDays,
+  "👥": Users,
+  "💬": MessageSquare,
+  "📚": Library,
+  "📁": Folder,
+  "📡": Radio,
+  "🔔": Bell,
+  "📊": BarChart3,
+  "🎬": Clapperboard,
+};
+const SvcIcon = ({ icon, size = 18 }) => {
+  const C = SVC_ICON_MAP[String(icon || "").replace(/\uFE0F/g, "")];
+  return C ? <C size={size} strokeWidth={1.75} /> : <>{icon}</>;
+};
 
 export const SERVICES_CONFIG = [
   {
@@ -1089,7 +1157,7 @@ const ToastContainer = ({ toasts }) => (
         }}
       >
         <span style={{ fontSize: 20, flexShrink: 0 }}>
-          {t.enabled ? "✅" : "🚫"}
+          {t.enabled ? <CheckCircle2 size={20} /> : <Ban size={20} />}
         </span>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 11, opacity: 0.75, marginBottom: 2 }}>
@@ -1276,7 +1344,7 @@ const Badge = ({ cfg }) => {
         fontWeight: 600,
         padding: "3px 9px",
         borderRadius: 999,
-        background: c.bg,
+        background: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color + "1f" : c.bg,
         color: c.color,
       }}
     >
@@ -1790,7 +1858,7 @@ const ServiceFeatureDrawer = ({
                   fontSize: 24,
                 }}
               >
-                {svc.icon}
+                <SvcIcon icon={svc.icon} size={20} />
               </div>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>
@@ -1821,7 +1889,7 @@ const ServiceFeatureDrawer = ({
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
 
@@ -1881,7 +1949,7 @@ const ServiceFeatureDrawer = ({
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ✓ {savedMsg}
+                <Check size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />{savedMsg}
               </span>
             )}
             <button
@@ -1902,7 +1970,7 @@ const ServiceFeatureDrawer = ({
                 transition: "all 0.15s",
               }}
             >
-              {saving ? "Saving…" : "💾 Save changes"}
+              {saving ? "Saving…" : <><Save size={14} style={ICON_INLINE} />Save changes</>}
             </button>
           </div>
           <div style={{ display: "flex", gap: 6, marginTop: 14 }}>
@@ -2646,7 +2714,7 @@ const FeatureControlsTab = ({ orgId, dark }) => {
             fontSize: 20,
           }}
         >
-          {svc.icon}
+          <SvcIcon icon={svc.icon} size={20} />
         </div>
         <div onClick={(e) => e.stopPropagation()}>
           <MiniToggle
@@ -3086,7 +3154,7 @@ const CourseServiceDrawer = ({
                   fontSize: 24,
                 }}
               >
-                {svc.icon}
+                <SvcIcon icon={svc.icon} size={20} />
               </div>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>
@@ -3117,7 +3185,7 @@ const CourseServiceDrawer = ({
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
           {/* Master switch */}
@@ -3177,7 +3245,7 @@ const CourseServiceDrawer = ({
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ✓ {savedMsg}
+                <Check size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />{savedMsg}
               </span>
             )}
             <button
@@ -3197,7 +3265,7 @@ const CourseServiceDrawer = ({
                 transition: "all 0.15s",
               }}
             >
-              {saving ? "Saving…" : "💾 Save changes"}
+              {saving ? "Saving…" : <><Save size={14} style={ICON_INLINE} />Save changes</>}
             </button>
           </div>
           {/* Role tabs */}
@@ -3522,7 +3590,7 @@ const VideoServiceDrawer = ({
                   fontSize: 24,
                 }}
               >
-                {svc.icon}
+                <SvcIcon icon={svc.icon} size={20} />
               </div>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>
@@ -3553,7 +3621,7 @@ const VideoServiceDrawer = ({
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
           {/* Master switch */}
@@ -3613,7 +3681,7 @@ const VideoServiceDrawer = ({
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ✓ {savedMsg}
+                <Check size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />{savedMsg}
               </span>
             )}
             <button
@@ -3633,7 +3701,7 @@ const VideoServiceDrawer = ({
                 transition: "all 0.15s",
               }}
             >
-              {saving ? "Saving…" : "💾 Save changes"}
+              {saving ? "Saving…" : <><Save size={14} style={ICON_INLINE} />Save changes</>}
             </button>
           </div>
           {/* Role tabs */}
@@ -3957,7 +4025,7 @@ const FileServiceDrawer = ({
                   fontSize: 24,
                 }}
               >
-                {svc.icon}
+                <SvcIcon icon={svc.icon} size={20} />
               </div>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>
@@ -3988,7 +4056,7 @@ const FileServiceDrawer = ({
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
           {/* Master switch */}
@@ -4048,7 +4116,7 @@ const FileServiceDrawer = ({
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ✓ {savedMsg}
+                <Check size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />{savedMsg}
               </span>
             )}
             <button
@@ -4068,7 +4136,7 @@ const FileServiceDrawer = ({
                 transition: "all 0.15s",
               }}
             >
-              {saving ? "Saving…" : "💾 Save changes"}
+              {saving ? "Saving…" : <><Save size={14} style={ICON_INLINE} />Save changes</>}
             </button>
           </div>
           {/* Role tabs */}
@@ -4392,7 +4460,7 @@ const ChatServiceDrawer = ({
                   fontSize: 24,
                 }}
               >
-                {svc.icon}
+                <SvcIcon icon={svc.icon} size={20} />
               </div>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>
@@ -4423,7 +4491,7 @@ const ChatServiceDrawer = ({
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
           {/* Master switch */}
@@ -4483,7 +4551,7 @@ const ChatServiceDrawer = ({
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ✓ {savedMsg}
+                <Check size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />{savedMsg}
               </span>
             )}
             <button
@@ -4503,7 +4571,7 @@ const ChatServiceDrawer = ({
                 transition: "all 0.15s",
               }}
             >
-              {saving ? "Saving…" : "💾 Save changes"}
+              {saving ? "Saving…" : <><Save size={14} style={ICON_INLINE} />Save changes</>}
             </button>
           </div>
           {/* Role tabs */}
@@ -4828,7 +4896,7 @@ const AttendanceServiceDrawer = ({
                   fontSize: 24,
                 }}
               >
-                {svc.icon}
+                <SvcIcon icon={svc.icon} size={20} />
               </div>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>
@@ -4859,7 +4927,7 @@ const AttendanceServiceDrawer = ({
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
           {/* Master switch */}
@@ -4919,7 +4987,7 @@ const AttendanceServiceDrawer = ({
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ✓ {savedMsg}
+                <Check size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />{savedMsg}
               </span>
             )}
             <button
@@ -4939,7 +5007,7 @@ const AttendanceServiceDrawer = ({
                 transition: "all 0.15s",
               }}
             >
-              {saving ? "Saving…" : "💾 Save changes"}
+              {saving ? "Saving…" : <><Save size={14} style={ICON_INLINE} />Save changes</>}
             </button>
           </div>
           {/* Role tabs */}
@@ -5263,7 +5331,7 @@ const AssessmentServiceDrawer = ({
                   fontSize: 24,
                 }}
               >
-                {svc.icon}
+                <SvcIcon icon={svc.icon} size={20} />
               </div>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>
@@ -5294,7 +5362,7 @@ const AssessmentServiceDrawer = ({
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
           <div
@@ -5352,7 +5420,7 @@ const AssessmentServiceDrawer = ({
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ✓ {savedMsg}
+                <Check size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />{savedMsg}
               </span>
             )}
             <button
@@ -5372,7 +5440,7 @@ const AssessmentServiceDrawer = ({
                 transition: "all 0.15s",
               }}
             >
-              {saving ? "Saving…" : "💾 Save changes"}
+              {saving ? "Saving…" : <><Save size={14} style={ICON_INLINE} />Save changes</>}
             </button>
           </div>
           <div style={{ display: "flex", gap: 6, marginTop: 14 }}>
@@ -5860,7 +5928,7 @@ const UserPermissionsDrawer = ({ user, roleHint, orgId, dark, onClose }) => {
                           fontSize: 24,
                         }}
                       >
-                        {svc.icon}
+                        <SvcIcon icon={svc.icon} size={20} />
                       </div>
                       <div>
                         <div
@@ -5904,7 +5972,7 @@ const UserPermissionsDrawer = ({ user, roleHint, orgId, dark, onClose }) => {
                         fontWeight: 700,
                       }}
                     >
-                      ✕
+                      <X size={16} />
                     </button>
                   </div>
                   <div
@@ -6270,13 +6338,13 @@ const UserPermissionsDrawer = ({ user, roleHint, orgId, dark, onClose }) => {
                 fontWeight: 700,
               }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
           <div style={{ display: "flex", gap: 6, marginTop: 14 }}>
             {[
-              ["profile", "👤 Profile"],
-              ["permissions", "🔐 Permissions"],
+              ["profile", <><User size={13} style={ICON_INLINE} />Profile</>],
+              ["permissions", <><Lock size={13} style={ICON_INLINE} />Permissions</>],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -6484,7 +6552,7 @@ const UserPermissionsDrawer = ({ user, roleHint, orgId, dark, onClose }) => {
                     opacity: saving || flagsLoading ? 0.6 : 1,
                   }}
                 >
-                  {saving ? "Saving…" : saved ? "✓ Saved" : "Save"}
+                  {saving ? "Saving…" : saved ? <><Check size={13} style={ICON_INLINE} />Saved</> : "Save"}
                 </button>
               </div>
 
@@ -6546,7 +6614,7 @@ const UserPermissionsDrawer = ({ user, roleHint, orgId, dark, onClose }) => {
                             marginBottom: 7,
                           }}
                         >
-                          <span style={{ fontSize: 18 }}>{svc.icon}</span>
+                          <span style={{ display: "inline-flex" }}><SvcIcon icon=<SvcIcon icon={svc.icon} size={20} /> size={18} /></span>
                           <div onClick={(e) => e.stopPropagation()}>
                             <MiniToggle
                               checked={svcEnabled}
@@ -6664,7 +6732,7 @@ const BatchStudentsList = ({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 15 }}>🎓</span>
+          <span style={{ display: "inline-flex" }}><GraduationCap size={15} strokeWidth={1.75} /></span>
           <div style={{ fontSize: 13, fontWeight: 700, color: txtMain }}>
             Students
           </div>
@@ -6697,7 +6765,7 @@ const BatchStudentsList = ({
         <div
           style={{ padding: "32px 18px", textAlign: "center", color: txtSub }}
         >
-          <div style={{ fontSize: 28, marginBottom: 8 }}>👤</div>
+          <div style={{ display: "inline-flex", marginBottom: 8 }}><User size={28} strokeWidth={1.75} /></div>
           <div style={{ fontSize: 13, fontWeight: 600, color: txtMain }}>
             No students enrolled
           </div>
@@ -6792,7 +6860,7 @@ const BatchStudentsList = ({
                         color: txtSub,
                       }}
                     >
-                      👤 {s.trainerEmail}
+                      <User size={13} style={ICON_INLINE} /> {s.trainerEmail}
                     </td>
                   </tr>
                 );
@@ -6981,7 +7049,7 @@ const BatchesTab = ({ orgId, dark }) => {
           <div
             style={{ padding: "52px 0", textAlign: "center", color: txtSub }}
           >
-            <div style={{ fontSize: 32, marginBottom: 10 }}>🏢</div>
+            <div style={{ display: "inline-flex", marginBottom: 10 }}><Building2 size={32} strokeWidth={1.75} /></div>
             <div style={{ fontSize: 13, fontWeight: 600, color: txtMain }}>
               No departments yet
             </div>
@@ -7122,7 +7190,7 @@ const BatchesTab = ({ orgId, dark }) => {
           <div
             style={{ padding: "52px 0", textAlign: "center", color: txtSub }}
           >
-            <div style={{ fontSize: 32, marginBottom: 10 }}>🌿</div>
+            <div style={{ display: "inline-flex", marginBottom: 10 }}><GitBranch size={32} strokeWidth={1.75} /></div>
             <div style={{ fontSize: 13, fontWeight: 600, color: txtMain }}>
               No branches yet
             </div>
@@ -7208,7 +7276,7 @@ const BatchesTab = ({ orgId, dark }) => {
                       }}
                     >
                       {branch.city ? (
-                        <span>📍 {branch.city}</span>
+                        <span><MapPin size={12} style={ICON_INLINE} /> {branch.city}</span>
                       ) : (
                         <span style={{ fontStyle: "italic" }}>Not set</span>
                       )}
@@ -7264,7 +7332,7 @@ const BatchesTab = ({ orgId, dark }) => {
           <div
             style={{ padding: "52px 0", textAlign: "center", color: txtSub }}
           >
-            <div style={{ fontSize: 32, marginBottom: 10 }}>👥</div>
+            <div style={{ display: "inline-flex", marginBottom: 10 }}><Users size={32} strokeWidth={1.75} /></div>
             <div style={{ fontSize: 13, fontWeight: 600, color: txtMain }}>
               No batches yet
             </div>
@@ -7364,7 +7432,7 @@ const BatchesTab = ({ orgId, dark }) => {
                     <td style={{ padding: "13px 16px", fontSize: 12 }}>
                       {batch.trainerEmail ? (
                         <span style={{ color: txtMain, fontWeight: 500 }}>
-                          👤 {batch.trainerEmail}
+                          <User size={13} style={ICON_INLINE} /> {batch.trainerEmail}
                         </span>
                       ) : (
                         <span
@@ -7472,7 +7540,7 @@ const BatchesTab = ({ orgId, dark }) => {
                   color: selectedBatch.active ? "#fff" : txtSub,
                 }}
               >
-                👥
+                <Users size={14} />
               </div>
               <div style={{ flex: 1 }}>
                 <div
@@ -7582,7 +7650,7 @@ const BatchesTab = ({ orgId, dark }) => {
                 gap: 8,
               }}
             >
-              <span style={{ fontSize: 15 }}>🎓</span>
+              <span style={{ display: "inline-flex" }}><GraduationCap size={15} strokeWidth={1.75} /></span>
               <div style={{ fontSize: 13, fontWeight: 700, color: txtMain }}>
                 Assigned Trainer
               </div>
@@ -7653,7 +7721,7 @@ const BatchesTab = ({ orgId, dark }) => {
                   gap: 10,
                 }}
               >
-                <span style={{ fontSize: 20 }}>⚠️</span>
+                <span style={{ display: "inline-flex" }}><AlertTriangle size={20} strokeWidth={1.75} /></span>
                 <div>
                   <div
                     style={{ fontSize: 13, fontWeight: 600, color: "#d97706" }}
@@ -7794,7 +7862,7 @@ const CoursesTab = ({ orgId, dark, onLoad }) => {
               pointerEvents: "none",
             }}
           >
-            🔍
+            <Search size={14} />
           </span>
           <input
             value={search}
@@ -7875,7 +7943,7 @@ const CoursesTab = ({ orgId, dark, onLoad }) => {
       {/* Empty */}
       {!loading && filtered.length === 0 && (
         <div style={{ padding: "52px 0", textAlign: "center", color: txtSub }}>
-          <div style={{ fontSize: 32, marginBottom: 10 }}>📚</div>
+          <div style={{ display: "inline-flex", marginBottom: 10 }}><Library size={32} strokeWidth={1.75} /></div>
           <div style={{ fontSize: 13, fontWeight: 600, color: txtMain }}>
             No courses found
           </div>
@@ -7960,7 +8028,7 @@ const CoursesTab = ({ orgId, dark, onLoad }) => {
                             justifyContent: "center",
                           }}
                         >
-                          <span style={{ fontSize: 14 }}>📖</span>
+                          <span style={{ display: "inline-flex" }}><BookOpen size={14} strokeWidth={1.75} /></span>
                         </div>
                         <span
                           style={{
@@ -7988,7 +8056,7 @@ const CoursesTab = ({ orgId, dark, onLoad }) => {
                           border: `1px solid ${cc.bd}`,
                         }}
                       >
-                        🏷 {c.category || "—"}
+                        <Tag size={13} style={ICON_INLINE} /> {c.category || "—"}
                       </span>
                     </td>
                     <td
@@ -7998,7 +8066,7 @@ const CoursesTab = ({ orgId, dark, onLoad }) => {
                         color: txtSub,
                       }}
                     >
-                      ✉️ {c.ownerEmail || "—"}
+                      <Mail size={13} style={ICON_INLINE} /> {c.ownerEmail || "—"}
                     </td>
                     <td style={{ padding: "12px 16px" }}>
                       <span
@@ -8057,8 +8125,111 @@ const CoursesTab = ({ orgId, dark, onLoad }) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────────────────────
-const OrganizationDetailsPage = ({ defaultTab }) => {
-  const { orgId } = useParams();
+// ─────────────────────────────────────────────────────────────────────────────
+// DRAG-TO-RESIZE for every right-side drawer on this page
+// (drawers ke andar kuch change nahi hota; ye ek hi handle sab ko resize karta hai)
+// ─────────────────────────────────────────────────────────────────────────────
+const DrawerResizer = () => {
+  const [open, setOpen] = useState(false);
+  const [w, setW] = useState(480);
+  const dragRef = useRef(null);
+
+  useEffect(() => {
+    const check = () => {
+      const els = document.querySelectorAll('[style*="drawerSlide"]');
+      if (!els.length) {
+        setOpen(false);
+        return;
+      }
+      setOpen(true);
+      setW(Math.round(els[els.length - 1].getBoundingClientRect().width));
+    };
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!dragRef.current) return;
+      const max = Math.min(900, window.innerWidth - 60);
+      const next = Math.max(
+        360,
+        Math.min(max, dragRef.current.w + (dragRef.current.x - e.clientX)),
+      );
+      document.documentElement.style.setProperty("--drawer-w", next + "px");
+      setW(next);
+    };
+    const onUp = () => {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      document.documentElement.classList.remove("drawer-resized");
+      document.documentElement.style.removeProperty("--drawer-w");
+    };
+  }, []);
+
+  const onDown = (e) => {
+    e.preventDefault();
+    dragRef.current = { x: e.clientX, w };
+    document.documentElement.style.setProperty("--drawer-w", w + "px");
+    document.documentElement.classList.add("drawer-resized");
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  };
+
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
+    <>
+      <style>{`
+        html.drawer-resized [style*="drawerSlide"] { width: var(--drawer-w) !important; max-width: 100vw; }
+        .org-resize-h:hover .org-grip { background: #6366f1 !important; }
+      `}</style>
+      <div
+        className="org-resize-h"
+        onPointerDown={onDown}
+        title="Drag to resize"
+        style={{
+          position: "fixed",
+          top: 0,
+          bottom: 0,
+          right: w - 5,
+          width: 10,
+          zIndex: 99999,
+          cursor: "col-resize",
+          touchAction: "none",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <div
+          className="org-grip"
+          style={{
+            width: 3,
+            height: 44,
+            borderRadius: 4,
+            background: "rgba(148,163,184,0.7)",
+            transition: "background 0.2s",
+          }}
+        />
+      </div>
+    </>,
+    document.body,
+  );
+};
+
+const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false }) => {
+  const routeParams = useParams();
+  const orgId = orgIdProp ?? routeParams?.orgId;
   const navigate = useNavigate();
 
   let dark = false;
@@ -8161,12 +8332,16 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
   }, [orgId, activeTab]);
 
   const cardBg = dark ? "rgba(255,255,255,0.03)" : "#ffffff";
-  const cardBdr = dark ? "rgba(255,255,255,0.08)" : "#e5e7eb";
+  const cardBdr = dark ? "rgba(255,255,255,0.08)" : "#eef0f3";
   const thBg = dark ? "rgba(255,255,255,0.04)" : "#f8fafc";
-  const thColor = dark ? "#64748b" : "#94a3b8";
-  const txtMain = dark ? "#f1f5f9" : "#0f172a";
-  const txtSub = dark ? "#64748b" : "#94a3b8";
-  const divClr = dark ? "rgba(255,255,255,0.06)" : "#f1f5f9";
+  const thColor = dark ? "#94a3b8" : "#64748b";
+  const txtMain = dark ? "#e5e7eb" : "#1e293b";
+  const txtSub = dark ? "#94a3b8" : "#64748b";
+  const divClr = dark ? "rgba(255,255,255,0.06)" : "#eef0f3";
+  const heroBg = dark
+    ? "linear-gradient(120deg, rgba(139,92,246,0.14) 0%, rgba(56,189,248,0.08) 100%)"
+    : "linear-gradient(120deg, #f5f3ff 0%, #f0f9ff 100%)";
+  const heroBdr = dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #ece9fb";
 
   const tabs = [
     { key: "trainers", label: "Trainers", count: trainers.length },
@@ -8312,7 +8487,7 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
           fontFamily: "Inter, sans-serif",
         }}
       >
-        <div style={{ fontSize: 48, marginBottom: 12 }}>🏢</div>
+        <div style={{ display: "inline-flex", marginBottom: 12 }}><Building2 size={48} strokeWidth={1.75} /></div>
         <div style={{ fontSize: 16, fontWeight: 700, color: txtMain }}>
           Organization Not Found
         </div>
@@ -8347,21 +8522,28 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
 
   return (
     <div
+      className="org-ui"
       style={{
         display: "flex",
         flexDirection: "column",
-        gap: 20,
-        fontFamily: "Inter, sans-serif",
+        gap: 16,
+        width: "100%",
+        maxWidth: 1600,
+        margin: "0 auto",
+        fontFamily: ORG_FONT,
       }}
     >
+      <DrawerResizer />
+      <style>{orgUiCss(dark)}</style>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes drawerSlide { from { transform: translateX(100%); } to { transform: translateX(0); } }
         @keyframes toastIn { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
       `}</style>
 
-      {/* Breadcrumb */}
-      <div
+      {/* Breadcrumb (hidden when embedded in the docked panel) */}
+      {!embedded && (
+            <div
         style={{
           display: "flex",
           alignItems: "center",
@@ -8380,13 +8562,15 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
         <span style={{ color: txtMain, fontWeight: 600 }}>{orgName}</span>
       </div>
 
+      )}
+
       {/* Org Header Card */}
       <div
         style={{
-          background: cardBg,
-          border: `1px solid ${cardBdr}`,
+          background: heroBg,
+          border: heroBdr,
           borderRadius: 14,
-          padding: "24px 28px",
+          padding: "20px 22px",
         }}
       >
         <div
@@ -8447,17 +8631,17 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
             >
               {org.email && (
                 <span style={{ fontSize: 12, color: txtSub }}>
-                  ✉️ {org.email}
+                  <Mail size={13} style={ICON_INLINE} /> {org.email}
                 </span>
               )}
               {org.managerName && (
                 <span style={{ fontSize: 12, color: txtSub }}>
-                  👤 {org.managerName}
+                  <User size={13} style={ICON_INLINE} /> {org.managerName}
                 </span>
               )}
               {org.managerEmail && (
                 <span style={{ fontSize: 12, color: txtSub }}>
-                  📧 {org.managerEmail}
+                  <Mail size={13} style={ICON_INLINE} /> {org.managerEmail}
                 </span>
               )}
             </div>
@@ -8518,7 +8702,7 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(4,1fr)",
+            gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
             gap: 10,
             marginTop: 20,
           }}
@@ -8580,7 +8764,8 @@ const OrganizationDetailsPage = ({ defaultTab }) => {
           background: cardBg,
           border: `1px solid ${cardBdr}`,
           borderRadius: 12,
-          overflow: "hidden",
+          overflowX: "auto",
+          overflowY: "hidden",
         }}
       >
         {activeTab === "trainers" && (

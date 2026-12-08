@@ -10,11 +10,29 @@ import styles from "./members.module.css";
 
 export const ADMIN_ONLY_MESSAGE = "Only organization admins can manage members.";
 
-// context: "add" | "link" | "cancel" | "remove" | "revoke" | "list". Returns { message, kind }.
+// context: "add" | "link" | "cancel" | "remove" | "revoke" | "block" | "list". Returns { message, kind }.
 // Recognized server texts (kind "server") are always shown as they are.
 export function describeError(error, context) {
   const mapped = mapMemberError(error, context);
   const status = error && error.response ? error.response.status : null;
+  if (context === "block" && mapped.kind !== "wrong_address") {
+    if (status === 403) {
+      return {
+        message:
+          "You cannot block or unblock this person. Only organization admins can do this, and only for students and trainers of their own organization.",
+        kind: "forbidden",
+      };
+    }
+    if (status === 409) {
+      return {
+        message: "This account cannot be blocked or unblocked right now. Refresh the list and try again.",
+        kind: "conflict",
+      };
+    }
+    if (status === 404) {
+      return { message: "This member was not found.", kind: "not_found" };
+    }
+  }
   if (status === 403 && mapped.kind !== "wrong_address") {
     return { message: ADMIN_ONLY_MESSAGE, kind: "forbidden" };
   }
@@ -201,6 +219,7 @@ export function ModalShell({ labelledBy, onEscape, onBackdrop, wide, children })
 export default function ConfirmDialog({
   title,
   text,
+  note = "",
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   busy = false,
@@ -219,6 +238,11 @@ export default function ConfirmDialog({
         {title}
       </h2>
       {text ? <p className={styles.dialogText}>{text}</p> : null}
+      {note ? (
+        <p className={styles.dialogText} role="note">
+          <strong>{note}</strong>
+        </p>
+      ) : null}
       {error ? (
         <p className={styles.inlineErr} role="alert">
           {error}

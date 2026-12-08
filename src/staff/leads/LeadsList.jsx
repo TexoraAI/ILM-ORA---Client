@@ -25,6 +25,8 @@ import {
   priorityTone,
 } from "./leadConstants";
 import NewLeadDialog from "./NewLeadDialog";
+import LeadDetail from "./LeadDetail";
+import DockLayout from "@/staff/ui/DockLayout";
 import styles from "./leads.module.css";
 
 const PAGE_SIZE = 20;
@@ -235,6 +237,7 @@ export default function LeadsList() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [notice, setNotice] = useState(null);
 
+  const [openLeadId, setOpenLeadId] = useState(""); // lead shown in the docked panel
   const closeDialog = useCallback(() => setDialogOpen(false), []);
   const handleCreated = useCallback((lead) => {
     const name = lead && typeof lead.companyName === "string" ? lead.companyName.trim() : "";
@@ -312,12 +315,42 @@ export default function LeadsList() {
         ) : null}
       </div>
 
+      <DockLayout
+        open={dialogOpen || Boolean(openLeadId)}
+        title={dialogOpen ? "New lead" : "Lead details"}
+        fullHref={dialogOpen ? undefined : `/staff/leads/${encodeURIComponent(openLeadId)}`}
+        onClose={() => {
+          setDialogOpen(false);
+          setOpenLeadId("");
+        }}
+        renderDock={(expanded) =>
+          dialogOpen ? (
+            <NewLeadDialog onClose={closeDialog} onCreated={handleCreated} />
+          ) : (
+            <LeadDetail
+              key={openLeadId}
+              leadId={openLeadId}
+              embedded
+              compact={!expanded}
+              onOpenLead={(id) => setOpenLeadId(String(id))}
+            />
+          )
+        }
+      >
       {notice ? (
         <div className={styles.notice} role="status">
           <Check size={16} aria-hidden="true" />
           <span className={styles.noticeText}>{notice.text}</span>
           {notice.id ? (
-            <Link href={`/staff/leads/${encodeURIComponent(notice.id)}`} className={styles.noticeLink}>
+            <Link
+              href={`/staff/leads/${encodeURIComponent(notice.id)}`}
+              className={styles.noticeLink}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                setOpenLeadId(String(notice.id));
+              }}
+            >
               View lead
             </Link>
           ) : null}
@@ -491,9 +524,21 @@ export default function LeadsList() {
               </thead>
               <tbody>
                 {rows.map((lead) => (
-                  <tr key={lead.id}>
+                  <tr
+                    key={lead.id}
+                    onClick={() => setOpenLeadId(String(lead.id))}
+                    style={{ cursor: "pointer", background: String(lead.id) === openLeadId ? "#eef2ff" : undefined }}
+                  >
                     <td className={styles.cellCompany} data-label="Company">
-                      <Link href={`/staff/leads/${encodeURIComponent(lead.id)}`} className={styles.companyLink}>
+                      <Link
+                        href={`/staff/leads/${encodeURIComponent(lead.id)}`}
+                        className={styles.companyLink}
+                        onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                setOpenLeadId(String(lead.id));
+              }}
+                      >
                         {lead.companyName || "Untitled lead"}
                       </Link>
                     </td>
@@ -552,7 +597,7 @@ export default function LeadsList() {
         </div>
       ) : null}
 
-      {dialogOpen ? <NewLeadDialog onClose={closeDialog} onCreated={handleCreated} /> : null}
+      </DockLayout>
     </div>
   );
 }

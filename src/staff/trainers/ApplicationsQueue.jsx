@@ -7,7 +7,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { useNavigate, useSearchParams } from "@/lib/routerCompat";
+import { useSearchParams } from "@/lib/routerCompat";
+import ApplicationDetail from "./ApplicationDetail";
+import DockLayout from "@/staff/ui/DockLayout";
+
 import { getApiErrorMessage } from "@/services/apiClient";
 import {
   listApplications,
@@ -75,7 +78,6 @@ function ResultsSkeleton() {
 }
 
 export default function ApplicationsQueue() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const spKey = searchParams ? searchParams.toString() : "";
@@ -210,7 +212,8 @@ export default function ApplicationsQueue() {
   const hasPrev = currentPage > 0;
   const hasNext = data ? currentPage + 1 < data.totalPages : false;
 
-  const open = (id) => navigate(`/staff/trainer-applications/${encodeURIComponent(String(id))}`);
+  const [openId, setOpenId] = useState(""); // application shown in the docked panel
+  const open = (id) => setOpenId(String(id));
 
   return (
     <div className={styles.page}>
@@ -220,6 +223,14 @@ export default function ApplicationsQueue() {
           {countText ? <p className={styles.subtitle}>{countText}</p> : null}
         </div>
       </div>
+
+      <DockLayout
+        open={Boolean(openId)}
+        title="Application details"
+        fullHref={`/staff/trainer-applications/${encodeURIComponent(openId)}`}
+        onClose={() => setOpenId("")}
+        renderDock={() => <ApplicationDetail key={openId} id={openId} embedded />}
+      >
 
       <nav className={styles.tabs} aria-label="Filter by status">
         {TABS.map((tab) => (
@@ -305,7 +316,12 @@ export default function ApplicationsQueue() {
                         <Link
                           href={`/staff/trainer-applications/${encodeURIComponent(String(row.id))}`}
                           className={styles.rowLink}
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                            e.preventDefault();
+                            open(row.id);
+                          }}
                         >
                           {row.applicantName || "Unnamed applicant"}
                         </Link>
@@ -367,6 +383,7 @@ export default function ApplicationsQueue() {
           </button>
         </div>
       ) : null}
+      </DockLayout>
     </div>
   );
 }

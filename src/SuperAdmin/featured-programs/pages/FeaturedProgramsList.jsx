@@ -10,6 +10,8 @@ import {
   ChevronUp,
   ChevronDown,
   ChevronsUpDown,
+  ChevronLeft,
+  ChevronRight,
   X,
   BookOpen,
   CheckCircle,
@@ -229,7 +231,7 @@ const DifficultyBadge = ({ level, dark }) => {
   );
 };
 
-const StatCard = ({ icon, value, label, dark, accent }) => {
+const StatCard = ({ icon, value, label, dark, accent, onClick, active }) => {
   const accentMap = {
     indigo: {
       iconBg: dark ? "bg-indigo-300/20" : "bg-white/40",
@@ -269,9 +271,23 @@ const StatCard = ({ icon, value, label, dark, accent }) => {
     },
   };
   const a = accentMap[accent] || accentMap.indigo;
+  const clickable = typeof onClick === "function";
   return (
     <div
-      className="rounded-xl border p-3 flex items-center gap-2.5 transition-all hover:scale-[1.02] hover:shadow-lg"
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      aria-pressed={clickable ? !!active : undefined}
+      title={clickable ? `Filter by: ${label}` : undefined}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (clickable && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      className={`rounded-xl border p-3 flex items-center gap-2.5 transition-all hover:scale-[1.02] hover:shadow-lg ${
+        clickable ? "cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-400" : ""
+      } ${active ? "ring-2 ring-violet-500 ring-offset-1" : ""}`}
       style={{
         background: a.gradient,
         borderColor: a.border,
@@ -296,14 +312,14 @@ const SortIcon = ({ field, sortField, sortDir, dark }) => {
   if (sortField !== field)
     return (
       <span
-        className={`ml-0.5 inline-flex ${dark ? "text-white/20" : "text-gray-300"}`}
+        className={`ml-0.5 inline-flex ${dark ? "text-slate-400" : "text-gray-500"}`}
       >
-        <ChevronsUpDown size={12} />
+        <ChevronsUpDown size={13} />
       </span>
     );
   return (
-    <span className="text-violet-400 ml-0.5 inline-flex">
-      {sortDir === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+    <span className={`ml-0.5 inline-flex ${dark ? "text-violet-300" : "text-violet-700"}`}>
+      {sortDir === "asc" ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
     </span>
   );
 };
@@ -399,12 +415,9 @@ export default function FeaturedProgramsList() {
   useEffect(() => {
     async function load() {
       try {
-        const [{ data: progs }, { data: s }] = await Promise.all([
-          courseService.getAllFeaturedProgramsForAdmin(),
-          courseService.getFeaturedProgramStats(),
-        ]);
+        const { data: progs } =
+          await courseService.getAllFeaturedProgramsForAdmin();
         setPrograms(progs);
-        setStats(s);
       } catch (err) {
         console.error("Failed to load featured programs", err);
       } finally {
@@ -418,14 +431,56 @@ export default function FeaturedProgramsList() {
   // const [programs, setPrograms] = useState(mockPrograms);
   // const [categories, setCategories] = useState(mockCategories);
   const [programs, setPrograms] = useState([]);
-  const [categories, setCategories] = useState(mockCategories); // keep local until backend adds category endpoint
+  // Categories are derived from the real programs (no category endpoint yet) and
+  // merged with any category the admin just created in the drawer, so the filter
+  // dropdown and the drawer dropdown always show every category in use.
+  const [categories, setCategories] = useState([]);
   const [statsLoading, setStatsLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalPrograms: 0,
-    activePrograms: 0,
-    inactivePrograms: 0,
-    totalCategories: 0,
-  });
+  const categoryFilterRef = useRef(null);
+  const [toast, setToast] = useState(null);
+  const notify = (type, message) => {
+    setToast({ type, message, key: Date.now() });
+  };
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    setCategories((prev) => {
+      const known = new Set(prev.map((c) => (c.name || "").trim().toLowerCase()));
+      const added = [];
+      programs.forEach((p) => {
+        const name = (p.category || p.categoryName || "").trim();
+        const key = name.toLowerCase();
+        if (name && !known.has(key)) {
+          known.add(key);
+          added.push({ id: name, name });
+        }
+      });
+      if (!added.length) return prev;
+      return [...prev, ...added].sort((a, b) => a.name.localeCompare(b.name));
+    });
+  }, [programs]);
+
+  // Stat cards are computed from the live list so they update instantly after
+  // any create / edit / status change / delete (no page refresh needed).
+  const stats = useMemo(() => {
+    const active = programs.filter((p) => p.status === "Active").length;
+    const inactive = programs.filter((p) => p.status === "Inactive").length;
+    const cats = new Set(
+      programs
+        .map((p) => (p.category || p.categoryName || "").trim().toLowerCase())
+        .filter(Boolean),
+    );
+    return {
+      totalPrograms: programs.length,
+      activePrograms: active,
+      inactivePrograms: inactive,
+      totalCategories: cats.size,
+    };
+  }, [programs]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -509,7 +564,8 @@ export default function FeaturedProgramsList() {
   // Note: handleSave now receives the raw formData from AddEditProgram
   // The DTO transform already happened inside AddEditProgram before the API call,
   // but onSave still passes formData back for local state update.
-  const handleSave = (formData) => {
+  const handleSave = (formData, message) => {
+    if (message) notify("success", message);
     // Optimistic local update — real data already persisted by AddEditProgram
     if (panelMode === "add") {
       setPrograms((prev) => [
@@ -536,16 +592,9 @@ export default function FeaturedProgramsList() {
     try {
       await courseService.deleteFeaturedProgram(id);
       setPrograms((prev) => prev.filter((p) => p.id !== id));
-      setStats((prev) => ({
-        ...prev,
-        totalPrograms: prev.totalPrograms - 1,
-        activePrograms:
-          programs.find((p) => p.id === id)?.status === "Active"
-            ? prev.activePrograms - 1
-            : prev.activePrograms,
-      }));
+      notify("success", "Program deleted successfully");
     } catch (err) {
-      alert("Delete failed: " + (err?.response?.data?.message || err.message));
+      notify("error", "Delete failed: " + (err?.response?.data?.message || err.message));
     }
     setDeleteModal(null);
   };
@@ -686,6 +735,13 @@ export default function FeaturedProgramsList() {
                 icon={<BookOpen size={18} className="text-indigo-400" />}
                 value={statsLoading ? "…" : stats.totalPrograms}
                 label="Total Programs"
+                active={statusFilter === "all" && categoryFilter === "all" && !search}
+                onClick={() => {
+                  setStatusFilter("all");
+                  setCategoryFilter("all");
+                  setSearch("");
+                  setPage(1);
+                }}
               />
               <StatCard
                 dark={dark}
@@ -693,6 +749,11 @@ export default function FeaturedProgramsList() {
                 icon={<CheckCircle size={18} className="text-emerald-400" />}
                 value={statsLoading ? "…" : stats.activePrograms}
                 label="Active"
+                active={statusFilter === "Active"}
+                onClick={() => {
+                  setStatusFilter(statusFilter === "Active" ? "all" : "Active");
+                  setPage(1);
+                }}
               />
               <StatCard
                 dark={dark}
@@ -700,6 +761,11 @@ export default function FeaturedProgramsList() {
                 icon={<MinusCircle size={18} className="text-red-400" />}
                 value={statsLoading ? "…" : stats.inactivePrograms}
                 label="Inactive"
+                active={statusFilter === "Inactive"}
+                onClick={() => {
+                  setStatusFilter(statusFilter === "Inactive" ? "all" : "Inactive");
+                  setPage(1);
+                }}
               />
               <StatCard
                 dark={dark}
@@ -707,6 +773,7 @@ export default function FeaturedProgramsList() {
                 icon={<Tag size={18} className="text-amber-400" />}
                 value={statsLoading ? "…" : stats.totalCategories}
                 label="Categories"
+                onClick={() => categoryFilterRef.current?.focus()}
               />
             </div>
 
@@ -739,6 +806,7 @@ export default function FeaturedProgramsList() {
                 </span>
 
                 <select
+                  ref={categoryFilterRef}
                   value={categoryFilter}
                   onChange={(e) => {
                     setCategoryFilter(e.target.value);
@@ -829,9 +897,10 @@ export default function FeaturedProgramsList() {
                       <tr
                         className={`border-b ${dark ? "border-white/[0.06]" : "border-gray-200"} ${theadBg}`}
                       >
+                        <SortTh label="#" field={null} />
                         <SortTh label="Thumb" field={null} />
                         <SortTh label="Course" field="title" />
-                        <SortTh label="Category" field="categoryName" />
+                        <SortTh label="Category" field="category" />
                         <SortTh label="Instructor" field="instructorName" />
                         <SortTh label="Price" field="price" />
                         <SortTh label="Status" field="status" />
@@ -845,7 +914,7 @@ export default function FeaturedProgramsList() {
                       </tr>
                     </thead>
                     <tbody className={`divide-y ${rowDivide}`}>
-                      {paginated.map((program) => {
+                      {paginated.map((program, rowIdx) => {
                         const isActive =
                           panelProgram?.id === program.id && panelOpen;
                         return (
@@ -861,14 +930,19 @@ export default function FeaturedProgramsList() {
                                   : ""
                               }`}
                           >
+                            {/* Serial No */}
+                            <td className={`px-3 py-2.5 text-xs font-medium ${mutedText}`}>
+                              {(page - 1) * perPage + rowIdx + 1}
+                            </td>
+
                             {/* Thumb */}
                             <td className="px-3 py-2.5">
                               <div
                                 className={`w-10 h-8 rounded-md flex items-center justify-center overflow-hidden border ${thumbBg}`}
                               >
-                                {program.thumbnail ? (
+                                {program.thumbnailUrl || program.thumbnail ? (
                                   <img
-                                    src={program.thumbnail}
+                                    src={program.thumbnailUrl || program.thumbnail}
                                     alt=""
                                     className="w-full h-full object-cover rounded-md"
                                   />
@@ -1044,7 +1118,7 @@ export default function FeaturedProgramsList() {
                           : "border-gray-200 bg-white text-gray-600 hover:bg-gray-100"
                       }`}
                     >
-                      <ChevronUp size={12} /> Prev
+                      <ChevronLeft size={12} /> Prev
                     </button>
                     {Array.from({ length: totalPages }, (_, i) => i + 1).map(
                       (p) => (
@@ -1074,7 +1148,7 @@ export default function FeaturedProgramsList() {
                           : "border-gray-200 bg-white text-gray-600 hover:bg-gray-100"
                       }`}
                     >
-                      Next <ChevronDown size={12} />
+                      Next <ChevronRight size={12} />
                     </button>
                   </div>
                 </div>
@@ -1106,12 +1180,29 @@ export default function FeaturedProgramsList() {
               categories={categories}
               onCategoriesChange={setCategories}
               onSave={handleSave}
+              onNotify={notify}
               onClose={closePanel}
               onSwitchToEdit={(prog) => openPanel("edit", prog)}
             />
           </div>
         )}
       </div>
+
+      {toast && (
+        <div
+          key={toast.key}
+          role="status"
+          className={`fixed top-4 right-4 z-[80] max-w-sm flex items-start gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-medium text-white ${
+            toast.type === "error" ? "bg-red-600" : "bg-emerald-600"
+          }`}
+        >
+          {toast.type === "error" ? <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" /> : <CheckCircle size={16} className="mt-0.5 flex-shrink-0" />}
+          <span className="break-words">{toast.message}</span>
+          <button onClick={() => setToast(null)} className="ml-2 opacity-80 hover:opacity-100">
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       <DeleteModal
         program={deleteModal}

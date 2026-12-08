@@ -146,11 +146,12 @@ function DetailSkeleton() {
   );
 }
 
-export default function ApplicationDetail() {
+// embedded: shown inside the docked panel of the applications queue (no back link).
+export default function ApplicationDetail({ id: idProp, embedded = false }) {
   const uid = useId();
   const params = useParams();
   const rawId = params && params.id;
-  const id = Array.isArray(rawId) ? rawId[0] : rawId;
+  const id = idProp ?? (Array.isArray(rawId) ? rawId[0] : rawId);
   const { can } = useStaff();
   const canEdit = can("trainer_applications:edit");
 
@@ -266,7 +267,7 @@ export default function ApplicationDetail() {
   };
 
   // ----- render -----
-  const back = (
+  const back = embedded ? null : (
     <Link href="/staff/trainer-applications" className={styles.backLink}>
       <ArrowLeft size={16} aria-hidden="true" />
       Back to applications

@@ -138,6 +138,41 @@ const userService = {
     );
   },
 
+  // One page of /users/by-org/{orgId}, returned RAW (the Page object with its
+  // paging fields) so callers can read totalPages / totalElements / last.
+  getUsersByOrgPage(orgId, page = 0, size = 100) {
+    return axios
+      .get(`${API_GATEWAY}/users/by-org/${orgId}`, {
+        params: { page, size },
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("lms_token")}`,
+        },
+      })
+      .then((res) => res.data);
+  },
+
+  // Loads EVERY page of /users/by-org/{orgId} and returns one plain array.
+  // Stops on the answer's own paging fields: `last === true`, or page >= totalPages - 1.
+  // If the answer has no paging fields, stops when a page comes back shorter than `size`.
+  async getAllUsersByOrg(orgId, size = 100) {
+    const MAX_PAGES = 500; // safety cap against a loop
+    const all = [];
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const data = await userService.getUsersByOrgPage(orgId, page, size);
+      // Old/plain-array answer: nothing to page through.
+      if (Array.isArray(data)) return data;
+      const content = Array.isArray(data?.content) ? data.content : [];
+      all.push(...content);
+      const totalPages = Number.isFinite(data?.totalPages) ? data.totalPages : null;
+      if (data?.last === true) break;
+      if (totalPages !== null && page >= totalPages - 1) break;
+      if (data?.last === undefined && totalPages === null && content.length < size)
+        break;
+      if (content.length === 0) break;
+    }
+    return all;
+  },
+
   getMyOrgUsers() {
     return axios
       .get(`${API_GATEWAY}/users/my-org`, {

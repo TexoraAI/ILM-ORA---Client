@@ -15,6 +15,25 @@ import BreadcrumbNavigation from "../components/layout/navigation/BreadcrumbNavi
 // (there it is "../../services/authService"). Adjust the ../ count if needed.
 import authService from "../../services/authService";
 
+const ORG_FONT =
+  "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+// Dashboard jaisa look: Inter, weight 400/500, dark-mode safe
+const orgUiCss = (dark) => `
+  .org-ui { font-family: ${ORG_FONT}; }
+  .org-ui button, .org-ui input, .org-ui select, .org-ui textarea { font-family: inherit; }
+  .org-ui [style*="font-weight: 800"], .org-ui [style*="font-weight: 700"], .org-ui [style*="font-weight: 600"] { font-weight: 500 !important; }
+  .org-ui h1[style] { font-weight: 400 !important; letter-spacing: -0.01em; }
+  .org-ui input, .org-ui select, .org-ui textarea { color-scheme: ${dark ? "dark" : "light"}; }
+  .org-ui input::placeholder, .org-ui textarea::placeholder { color: ${dark ? "#64748b" : "#94a3b8"}; }
+  .org-ui input:-webkit-autofill, .org-ui input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px ${dark ? "#1a1a22" : "#ffffff"} inset !important;
+    -webkit-text-fill-color: ${dark ? "#e5e7eb" : "#1e293b"} !important;
+  }
+  ${dark ? '.org-ui [style*="background: rgb(15, 23, 42)"], .org-ui [style*="background: rgb(17, 24, 39)"] { background: #14141a !important; }' : ""}
+`;
+
+
 // -----------------------------------------------------------------------------
 // CONSTANTS
 // -----------------------------------------------------------------------------
@@ -287,13 +306,17 @@ const NewOrganizationPage = () => {
 
   // -- Design tokens (same as rest of codebase) --
   const cardBg  = dark ? "rgba(255,255,255,0.03)" : "#ffffff";
-  const cardBdr = dark ? "rgba(255,255,255,0.08)" : "#e5e7eb";
-  const txtMain = dark ? "#f1f5f9" : "#0f172a";
-  const txtSub  = dark ? "#64748b" : "#94a3b8";
+  const cardBdr = dark ? "rgba(255,255,255,0.08)" : "#eef0f3";
+  const txtMain = dark ? "#e5e7eb" : "#1e293b";
+  const txtSub  = dark ? "#94a3b8" : "#64748b";
   const inputBg = dark ? "rgba(255,255,255,0.05)" : "#f8fafc";
-  const inputBdr = dark ? "rgba(255,255,255,0.10)" : "#e5e7eb";
+  const inputBdr = dark ? "rgba(255,255,255,0.10)" : "#e2e8f0";
   const inputFocus = "#6366f1";
-  const divClr  = dark ? "rgba(255,255,255,0.06)" : "#f1f5f9";
+  const divClr  = dark ? "rgba(255,255,255,0.06)" : "#eef0f3";
+  const heroBg  = dark
+    ? "linear-gradient(120deg, rgba(139,92,246,0.14) 0%, rgba(56,189,248,0.08) 100%)"
+    : "linear-gradient(120deg, #f5f3ff 0%, #f0f9ff 100%)";
+  const heroBdr = dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #ece9fb";
 
   // -- Input style helper --
   const inputStyle = (hasError) => ({
@@ -554,7 +577,8 @@ const NewOrganizationPage = () => {
   // -- Success state --
   if (success) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 40px", gap: 14, textAlign: "center" }}>
+      <div className="org-ui" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 40px", gap: 14, textAlign: "center", fontFamily: ORG_FONT }}>
+        <style>{orgUiCss(dark)}</style>
         <Icon name={inviteSent ? "check" : "alert"} size={56} color={inviteSent ? "#10b981" : "#d97706"} />
         {/* <div style={{ fontSize: 18, fontWeight: 800, color: txtMain }}>Organization created</div> */}
                 <div style={{ fontSize: 18, fontWeight: 800, color: txtMain }}>Organization created</div>
@@ -604,7 +628,8 @@ const NewOrganizationPage = () => {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div className="org-ui" style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%", maxWidth: 1600, margin: "0 auto", fontFamily: ORG_FONT }}>
+      <style>{orgUiCss(dark)}</style>
 
       {/* Breadcrumb */}
       <BreadcrumbNavigation
@@ -615,11 +640,11 @@ const NewOrganizationPage = () => {
       />
 
       {/* Page Header (no buttons here - Create / Cancel are at the bottom) */}
-      <div>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: txtMain, margin: 0, letterSpacing: "-0.02em" }}>
+      <div style={{ padding: "16px 20px", borderRadius: 14, background: heroBg, border: heroBdr }}>
+        <h1 style={{ fontSize: 22, fontWeight: 400, color: txtMain, margin: 0, lineHeight: 1.25 }}>
           New Organization
         </h1>
-        <p style={{ fontSize: 13, color: txtSub, margin: "4px 0 0" }}>
+        <p style={{ fontSize: 12, color: txtSub, margin: "4px 0 0" }}>
           Fill in the details to onboard a new organization
         </p>
       </div>
@@ -1239,5 +1264,3 @@ const NewOrganizationPage = () => {
 };
 
 export default NewOrganizationPage;
-
-

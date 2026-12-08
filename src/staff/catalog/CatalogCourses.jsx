@@ -5,15 +5,15 @@
 // TODO 4c: restrict to catalog permission (today every STAFF user can use this screen).
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Check, Plus, X } from "lucide-react";
 import { listCatalogCourses, listLandingCourses, landingLabel, errorText, statusToneKey } from "./catalogApi";
 import NewCatalogCourseDialog from "./NewCatalogCourseDialog";
+import CatalogCourseDetail from "./CatalogCourseDetail";
+import DockLayout from "@/staff/ui/DockLayout";
 import m from "@/staff/manager/manager.module.css";
 import c from "./catalog.module.css";
 
 export default function CatalogCourses() {
-  const router = useRouter();
   const [items, setItems] = useState(null);
   const [landing, setLanding] = useState({}); // id -> title
   const [loading, setLoading] = useState(true);
@@ -55,7 +55,8 @@ export default function CatalogCourses() {
   }, [load]);
 
   const list = items || [];
-  const open = (id) => router.push(`/staff/catalog/${id}`);
+  const [openId, setOpenId] = useState(""); // course shown in the docked panel
+  const open = (id) => setOpenId(String(id));
 
   return (
     <div className={m.page}>
@@ -78,6 +79,30 @@ export default function CatalogCourses() {
         </div>
       </div>
 
+      <DockLayout
+        open={creating || Boolean(openId)}
+        title={creating ? "New catalog course" : "Catalog course"}
+        fullHref={creating ? undefined : `/staff/catalog/${openId}`}
+        onClose={() => {
+          setCreating(false);
+          setOpenId("");
+        }}
+        renderDock={() =>
+          creating ? (
+            <NewCatalogCourseDialog
+              onClose={() => setCreating(false)}
+              onCreated={(created) => {
+                setCreating(false);
+                setNotice("Catalog course created.");
+                if (created?.id) open(created.id);
+                else load();
+              }}
+            />
+          ) : (
+            <CatalogCourseDetail key={openId} courseId={openId} embedded />
+          )
+        }
+      >
       {notice ? (
         <div className={m.notice} role="status">
           <Check size={16} aria-hidden="true" />
@@ -123,7 +148,16 @@ export default function CatalogCourses() {
               {list.map((course) => (
                 <tr key={course.id} className={c.clickRow} onClick={() => open(course.id)}>
                   <td data-label="Title" className={m.cellMain}>
-                    <Link href={`/staff/catalog/${course.id}`} className={m.cellName} onClick={(e) => e.stopPropagation()}>
+                    <Link
+                      href={`/staff/catalog/${course.id}`}
+                      className={m.cellName}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                        e.preventDefault();
+                        open(course.id);
+                      }}
+                    >
                       {course.title}
                     </Link>
                   </td>
@@ -141,17 +175,7 @@ export default function CatalogCourses() {
         </section>
       )}
 
-      {creating ? (
-        <NewCatalogCourseDialog
-          onClose={() => setCreating(false)}
-          onCreated={(created) => {
-            setCreating(false);
-            setNotice("Catalog course created.");
-            if (created?.id) open(created.id);
-            else load();
-          }}
-        />
-      ) : null}
+      </DockLayout>
     </div>
   );
 }

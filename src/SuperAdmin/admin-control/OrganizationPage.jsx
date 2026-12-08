@@ -2,10 +2,37 @@
 
 // export default OrganizationPage;
 // OrganizationPage.jsx — connected to real backend API
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from "react";
+import {
+  X, Plus, Pencil, Save, AlertTriangle, Building2, Maximize2, Minimize2,
+} from "lucide-react";
 import { useNavigate } from "@/lib/routerCompat";
 import authService from "../../services/authService";
 import userService from "../../services/userService";
+import { useTheme } from "../context/ThemeContext";
+
+const ICON_INLINE = { display: "inline-block", verticalAlign: "-2px", marginRight: 4, flexShrink: 0 };
+// Full details open inside the docked panel (no page change)
+const OrganizationDetailsPage = lazy(() => import("./OrganizationDetailsPage"));
+
+const ORG_FONT =
+  "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+// Dashboard jaisa look: Inter, weight 400/500, dark-mode safe
+const orgUiCss = (dark) => `
+  .org-ui { font-family: ${ORG_FONT}; }
+  .org-ui button, .org-ui input, .org-ui select, .org-ui textarea { font-family: inherit; }
+  .org-ui [style*="font-weight: 800"], .org-ui [style*="font-weight: 700"], .org-ui [style*="font-weight: 600"] { font-weight: 500 !important; }
+  .org-ui h1[style] { font-weight: 400 !important; letter-spacing: -0.01em; }
+  .org-ui input, .org-ui select, .org-ui textarea { color-scheme: ${dark ? "dark" : "light"}; }
+  .org-ui input::placeholder, .org-ui textarea::placeholder { color: ${dark ? "#64748b" : "#94a3b8"}; }
+  .org-ui input:-webkit-autofill, .org-ui input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px ${dark ? "#1a1a22" : "#ffffff"} inset !important;
+    -webkit-text-fill-color: ${dark ? "#e5e7eb" : "#1e293b"} !important;
+  }
+  ${dark ? '.org-ui [style*="background: rgb(15, 23, 42)"], .org-ui [style*="background: rgb(17, 24, 39)"] { background: #14141a !important; }' : ""}
+`;
+
 
 // ─────────────────────────────────────────────
 // HELPERS
@@ -137,7 +164,7 @@ const Badge = ({ cfg }) => {
         borderRadius: 99,
         fontSize: 11,
         fontWeight: 700,
-        background: cfg.bg,
+        background: /^#[0-9a-f]{6}$/i.test(cfg.color) ? cfg.color + "1f" : cfg.bg,
         color: cfg.color,
       }}
     >
@@ -211,8 +238,9 @@ const OrgDetailsPanel = ({
   onStatusToggle,
   onDeleteClick,
   dark,
+  expanded,
+  onToggleExpand,
 }) => {
-  const navigate = useNavigate();
   const [capacity, setCapacity] = useState(null);
 
   // ── NEW: inline edit state ──
@@ -234,6 +262,40 @@ const OrgDetailsPanel = ({
   const [prodEditing, setProdEditing] = useState(false);
   const [prodDraft, setProdDraft] = useState({});
   const [prodSaving, setProdSaving] = useState(false);
+
+  // ── Drag-to-resize (side panel) ──
+  const [panelW, setPanelW] = useState(440);
+  const dragRef = useRef(null);
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!dragRef.current) return;
+      const max = Math.min(900, Math.round(window.innerWidth * 0.6));
+      setPanelW(
+        Math.max(
+          340,
+          Math.min(max, dragRef.current.w + (dragRef.current.x - e.clientX)),
+        ),
+      );
+    };
+    const onUp = () => {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, []);
+  const onDragStart = (e) => {
+    e.preventDefault();
+    dragRef.current = { x: e.clientX, w: panelW };
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  };
 
     useEffect(() => {
     if (!org?.id) return;
@@ -377,11 +439,11 @@ const OrgDetailsPanel = ({
     }
   };
 
-  const panelBg = dark ? "#0f1117" : "#fff";
+  const panelBg = dark ? "#14141a" : "#ffffff";
 
-  const txtMain = dark ? "#f1f5f9" : "#0f172a";
-  const txtSub = dark ? "#64748b" : "#94a3b8";
-  const divClr = dark ? "rgba(255,255,255,0.06)" : "#f1f5f9";
+  const txtMain = dark ? "#e5e7eb" : "#1e293b";
+  const txtSub = dark ? "#94a3b8" : "#64748b";
+  const divClr = dark ? "rgba(255,255,255,0.06)" : "#eef0f3";
 
   const Row = ({ label, value, color }) => (
     <div
@@ -417,37 +479,57 @@ const OrgDetailsPanel = ({
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 100,
-        background: "rgba(0,0,0,0.42)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "flex-end",
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <aside
+      className={"org-aside" + (expanded ? " is-expanded" : "")}
+      style={{ "--aside-w": panelW + "px" }}
     >
+      {/* Drag handle (resize) - desktop only */}
       <div
+        className="org-grip"
+        onPointerDown={onDragStart}
+        title="Drag to resize"
         style={{
-          width: 360,
+          position: "absolute", top: 0, bottom: 0, left: -9, width: 14, zIndex: 2,
+          cursor: "col-resize", touchAction: "none",
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}
+        onMouseEnter={(e) => (e.currentTarget.firstChild.style.background = "#6366f1")}
+        onMouseLeave={(e) =>
+          (e.currentTarget.firstChild.style.background = dark ? "rgba(255,255,255,0.25)" : "#cbd5e1")
+        }
+      >
+        <div style={{ width: 3, height: 44, borderRadius: 4, background: dark ? "rgba(255,255,255,0.25)" : "#cbd5e1", transition: "background 0.2s" }} />
+      </div>
+      <div
+        className="org-panel-in"
+        style={{
+          width: "100%",
           height: "100%",
           background: panelBg,
-          borderLeft: dark
-            ? "1px solid rgba(255,255,255,0.10)"
-            : "1px solid #e5e7eb",
-          padding: "24px 22px",
+          border: dark ? "1px solid rgba(255,255,255,0.10)" : "1px solid #e6e8f0",
+          borderRadius: 14,
+          boxShadow: dark ? "0 10px 30px rgba(0,0,0,0.35)" : "0 10px 30px rgba(15,23,42,0.08)",
+          padding: "20px 18px",
           display: "flex",
           flexDirection: "column",
           gap: 16,
           overflowY: "auto",
+          overflowX: "hidden",
           animation: "slideIn 0.22s ease",
         }}
       >
-        <style>{`@keyframes slideIn { from { transform:translateX(30px); opacity:0; } to { transform:translateX(0); opacity:1; } } @keyframes spin { to { transform:rotate(360deg); } }`}</style>
+        <style>{`
+          @keyframes slideIn { from { transform:translateX(24px); opacity:0; } to { transform:translateX(0); opacity:1; } }
+          @keyframes spin { to { transform:rotate(360deg); } }
+          .org-aside { position:sticky; top:12px; flex:0 0 var(--aside-w); width:var(--aside-w); height:calc(100vh - 24px); height:calc(100dvh - 24px); min-width:0; }
+          .org-aside.is-expanded { flex:1 1 100%; width:100%; }
+          .org-aside.is-expanded .org-grip { display:none !important; }
+          @media (max-width: 1023px) {
+            .org-aside { position:fixed; inset:0; z-index:100; width:100% !important; height:100dvh; flex:none; }
+            .org-aside .org-panel-in { border-radius:0 !important; border:none !important; padding-top:calc(16px + env(safe-area-inset-top, 0px)) !important; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
+            .org-aside .org-grip { display:none !important; }
+          }
+        `}</style>
 
         {/* Header */}
         <div
@@ -475,29 +557,38 @@ const OrgDetailsPanel = ({
               </div>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: txtSub,
-              padding: 4,
-            }}
-          >
-            <svg
-              width={15}
-              height={15}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.5}
+<div style={{ display: "flex", gap: 2, flexShrink: 0 }}>
+            <button
+              onClick={onToggleExpand}
+              aria-label={expanded ? "Collapse details" : "Expand details"}
+              title={expanded ? "Collapse details" : "Expand details"}
+              style={{ background: "none", border: "none", cursor: "pointer", color: txtSub, padding: 6, borderRadius: 8, display: "inline-flex" }}
             >
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
+              {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            </button>
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              title="Close"
+              style={{ background: "none", border: "none", cursor: "pointer", color: txtSub, padding: 6, borderRadius: 8, display: "inline-flex" }}
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
+        {expanded ? (
+          <Suspense
+            fallback={
+              <div style={{ display: "flex", justifyContent: "center", padding: 40 }}>
+                <div style={{ width: 28, height: 28, border: "3px solid #e2e8f0", borderTop: "3px solid #6366f1", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
+              </div>
+            }
+          >
+            <OrganizationDetailsPage orgId={org.id} embedded />
+          </Suspense>
+        ) : (
+          <>
         {/* Badges */}
         <div style={{ display: "flex", gap: 6 }}>
           <Badge cfg={statusCfg} />
@@ -747,7 +838,7 @@ const OrgDetailsPanel = ({
                   cursor: "pointer",
                 }}
               >
-                ✏️ Edit
+                <Pencil size={12} style={ICON_INLINE} />Edit
               </button>
             ) : (
               <div style={{ display: "flex", gap: 5 }}>
@@ -858,7 +949,7 @@ const OrgDetailsPanel = ({
                     opacity: saving ? 0.6 : 1,
                   }}
                 >
-                  {saving ? "Saving…" : "💾 Save"}
+                  {saving ? "Saving…" : <><Save size={13} style={ICON_INLINE} />Save</>}
                 </button>
               </div>
             )}
@@ -1408,10 +1499,7 @@ const OrgDetailsPanel = ({
           }}
         >
           <button
-            onClick={() => {
-              onClose();
-              navigate(`/superadmin/organizations/${org.id}`);
-            }}
+            onClick={onToggleExpand}
             style={{
               width: "100%",
               padding: "10px 0",
@@ -1428,18 +1516,7 @@ const OrgDetailsPanel = ({
               gap: 6,
             }}
           >
-            <svg
-              width={13}
-              height={13}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
-            </svg>
+            <Maximize2 size={14} />
             View Full Details
           </button>
           <div style={{ display: "flex", gap: 8 }}>
@@ -1477,8 +1554,10 @@ const OrgDetailsPanel = ({
             </button>
           </div>
         </div>
+          </>
+        )}
       </div>
-    </div>
+    </aside>
   );
 };
 
@@ -1638,7 +1717,7 @@ const OrgRow = ({
 // ─────────────────────────────────────────────
 const OrganizationPage = () => {
   const navigate = useNavigate();
-  const dark = false;
+  const { dark } = useTheme();
 
   const [organizations, setOrganizations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1649,6 +1728,10 @@ const OrganizationPage = () => {
   const [planFilter, setPlanFilter] = useState("all");
 
   const [selectedOrg, setSelectedOrg] = useState(null);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  useEffect(() => {
+    if (!selectedOrg) setDetailsExpanded(false);
+  }, [selectedOrg]);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -1736,12 +1819,16 @@ const OrganizationPage = () => {
   };
 
   // ── Colors ──
-  const bg = dark ? "#0a0d14" : "#f8fafc";
-  const cardBg = dark ? "#0f1117" : "#fff";
-  const txtMain = dark ? "#f1f5f9" : "#0f172a";
-  const txtSub = dark ? "#64748b" : "#94a3b8";
-  const border = dark ? "rgba(255,255,255,0.07)" : "#e5e7eb";
-  const inputBg = dark ? "#1e2330" : "#f1f5f9";
+  const bg = "transparent";
+  const cardBg = dark ? "rgba(255,255,255,0.03)" : "#ffffff";
+  const txtMain = dark ? "#e5e7eb" : "#1e293b";
+  const txtSub = dark ? "#94a3b8" : "#64748b";
+  const border = dark ? "rgba(255,255,255,0.08)" : "#eef0f3";
+  const inputBg = dark ? "rgba(255,255,255,0.05)" : "#f8fafc";
+  const heroBg = dark
+    ? "linear-gradient(120deg, rgba(139,92,246,0.14) 0%, rgba(56,189,248,0.08) 100%)"
+    : "linear-gradient(120deg, #f5f3ff 0%, #f0f9ff 100%)";
+  const heroBdr = dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #ece9fb";
 
   const activeCount = organizations.filter((o) => o.status === "active").length;
 
@@ -1790,7 +1877,7 @@ const OrganizationPage = () => {
           fontFamily: "Inter,sans-serif",
         }}
       >
-        <div style={{ fontSize: 32 }}>⚠️</div>
+        <AlertTriangle size={32} color="#f59e0b" strokeWidth={1.75} />
         <span style={{ fontSize: 14, color: "#374151", fontWeight: 600 }}>
           {apiError}
         </span>
@@ -1814,14 +1901,24 @@ const OrganizationPage = () => {
 
   return (
     <div
+      className="org-ui"
       style={{
         background: bg,
-        padding: "28px 32px",
-        fontFamily: "Inter, sans-serif",
+        width: "100%",
+        maxWidth: 1600,
+        margin: "0 auto",
+        fontFamily: ORG_FONT,
         minHeight: "100vh",
       }}
     >
-      <style>{`@keyframes spin { to { transform:rotate(360deg); } } * { box-sizing:border-box; }`}</style>
+      <style>{`@keyframes spin { to { transform:rotate(360deg); } } * { box-sizing:border-box; } ${orgUiCss(dark)}
+        .org-split { display:flex; gap:16px; align-items:flex-start; width:100%; }
+        .org-list { flex:1 1 0; min-width:0; }
+        .org-split.is-expanded .org-list { display:none; }
+        .org-tbl { overflow-x:auto !important; }
+        .org-tbl > * { min-width:680px; }
+        @media (max-width: 1023px) { .org-split { display:block; } .org-split.is-expanded .org-list { display:block; } }
+      `}</style>
 
       {/* ── Header ── */}
       <div
@@ -1829,21 +1926,28 @@ const OrganizationPage = () => {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: 24,
+          gap: 12,
+          flexWrap: "wrap",
+          padding: "16px 20px",
+          borderRadius: 14,
+          background: heroBg,
+          border: heroBdr,
+          marginBottom: 16,
         }}
       >
         <div>
           <h1
             style={{
               fontSize: 22,
-              fontWeight: 800,
+              fontWeight: 400,
               color: txtMain,
               margin: 0,
+              lineHeight: 1.25,
             }}
           >
             Organizations
           </h1>
-          <p style={{ fontSize: 13, color: txtSub, margin: "4px 0 0" }}>
+          <p style={{ fontSize: 12, color: txtSub, margin: "4px 0 0" }}>
             {organizations.length} total · {activeCount} active
           </p>
         </div>
@@ -1864,16 +1968,7 @@ const OrganizationPage = () => {
             boxShadow: "0 2px 10px rgba(99,102,241,0.35)",
           }}
         >
-          <svg
-            width={14}
-            height={14}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.5}
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+          <Plus size={15} />
           New Organization
         </button>
       </div>
@@ -1890,13 +1985,15 @@ const OrganizationPage = () => {
         </div>
       )}
 
-      {/* ── Stat pills ── */}
+      <div className={"org-split" + (selectedOrg && detailsExpanded ? " is-expanded" : "")}>
+      <div className="org-list">
+      {/* ── Stat cards ── */}
       <div
         style={{
-          display: "flex",
-          gap: 10,
-          marginBottom: 20,
-          flexWrap: "wrap",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+          gap: 12,
+          marginBottom: 16,
         }}
       >
         {[
@@ -1904,43 +2001,80 @@ const OrganizationPage = () => {
             label: "Total",
             val: organizations.length,
             color: "#6366f1",
-            bg: "#eef2ff",
+            icon: "M3 21h18M5 21V7l7-4 7 4v14M9 9h1M9 13h1M14 9h1M14 13h1",
           },
           {
             label: "Active",
             val: organizations.filter((o) => o.status === "active").length,
             color: "#16a34a",
-            bg: "#dcfce7",
+            icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
           },
           {
             label: "Trial",
             val: organizations.filter((o) => o.plan === "trial").length,
             color: "#ca8a04",
-            bg: "#fef9c3",
+            icon: "M12 6v6l4 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
           },
           {
             label: "Inactive",
             val: organizations.filter((o) => o.status === "inactive").length,
             color: "#dc2626",
-            bg: "#fee2e2",
+            icon: "M4.93 4.93l14.14 14.14M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
           },
-        ].map(({ label, val, color, bg: pillBg }) => (
+        ].map(({ label, val, color, icon }) => (
           <div
             key={label}
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 7,
-              padding: "7px 14px",
-              borderRadius: 99,
-              background: pillBg,
-              border: `1px solid ${color}25`,
+              gap: 12,
+              background: cardBg,
+              border: `1px solid ${border}`,
+              borderRadius: 12,
+              padding: "12px 14px",
             }}
           >
-            <span style={{ fontSize: 17, fontWeight: 800, color }}>{val}</span>
-            <span style={{ fontSize: 11, fontWeight: 600, color }}>
-              {label}
-            </span>
+            <div
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 10,
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: color + "1a",
+                color,
+              }}
+            >
+              <svg
+                width={18}
+                height={18}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={icon} />
+              </svg>
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: 18,
+                  fontWeight: 500,
+                  lineHeight: 1.2,
+                  color: txtMain,
+                }}
+              >
+                {Number(val).toLocaleString()}
+              </div>
+              <div style={{ fontSize: 12, color: txtSub, marginTop: 1 }}>
+                {label}
+              </div>
+            </div>
           </div>
         ))}
       </div>
@@ -2043,10 +2177,11 @@ const OrganizationPage = () => {
       <div
         style={{
           background: cardBg,
-          borderRadius: 14,
+          borderRadius: 12,
           border: `1px solid ${border}`,
           overflow: "hidden",
         }}
+        className="org-tbl"
       >
         {/* Table header */}
         <div
@@ -2079,7 +2214,7 @@ const OrganizationPage = () => {
         {/* Rows */}
         {filtered.length === 0 ? (
           <div style={{ padding: "52px 0", textAlign: "center" }}>
-            <div style={{ fontSize: 32, marginBottom: 10 }}>🏢</div>
+            <div style={{ marginBottom: 10, display: "flex", justifyContent: "center", color: txtSub }}><Building2 size={36} strokeWidth={1.5} /></div>
             <div style={{ fontSize: 14, fontWeight: 600, color: txtMain }}>
               No organizations found
             </div>
@@ -2106,10 +2241,14 @@ const OrganizationPage = () => {
         )}
       </div>
 
-      {/* ── Side Panel ── */}
+      </div>
+
+      {/* ── Side Panel (docked inside the page, no overlay/blur) ── */}
       {selectedOrg && (
         <OrgDetailsPanel
           org={selectedOrg}
+          expanded={detailsExpanded}
+          onToggleExpand={() => setDetailsExpanded((v) => !v)}
           dark={dark}
           onClose={() => setSelectedOrg(null)}
           onStatusToggle={handleStatusToggle}
@@ -2119,6 +2258,7 @@ const OrganizationPage = () => {
           }}
         />
       )}
+      </div>
 
       {/* ── Delete Confirm ── */}
       {confirmDelete && (

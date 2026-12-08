@@ -142,23 +142,23 @@ const studentMenus = [
     ],
   },
   { name: "Roadmap", path: "/student/roadmap-upgraded", icon: GitBranch },
-  // ================= Webinars (dropdown) =================
-{
-  name: "Webinars",
-  icon: Radio,
-  children: [
-    {
-      name: "Live Webinars",
-      path: "/student/live-classes",
-      icon: Radio,
-    },
-    {
-      name: "Recorded Webinars",
-      path: "/student/recorded-classes",
-      icon: PlayCircle,
-    },
-  ],
-},
+  // ================= Classes (dropdown) =================
+  {
+    name: "Classes",
+    icon: Radio,
+    children: [
+      {
+        name: "Live Classes",
+        path: "/student/live-classes",
+        icon: Radio,
+      },
+      {
+        name: "Recorded Classes",
+        path: "/student/recorded-classes",
+        icon: PlayCircle,
+      },
+    ],
+  },
 
   // ================= Workspace (top-level) =================
   {
@@ -327,19 +327,19 @@ const trainerMenus = [
   },
 
   // ═══════════════════════════════════════════════════════════════
-// 9. WEBINAR
-// ═══════════════════════════════════════════════════════════════
-{
-  name: "Webinar Management",
-  icon: Video,
-  children: [
-    {
-      name: "Live Webinars",
-      path: "/trainer/live",
-      icon: LayoutDashboard,
-    },
-  ],
-},
+  // 9. LIVE CLASSES
+  // ═══════════════════════════════════════════════════════════════
+  {
+    name: "Live Classes",
+    icon: Video,
+    children: [
+      {
+        name: "Live Dashboard",
+        path: "/trainer/live",
+        icon: LayoutDashboard,
+      },
+    ],
+  },
 
   // ═══════════════════════════════════════════════════════════════
   // 10. REPORTS & ANALYTICS
@@ -374,17 +374,12 @@ const trainerMenus = [
 
 const adminMenus = [
   { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
-   { name: "Admin Guide", path: "/admin/guide", icon: Sparkles },
-  
-  // {
-  //   name: "Organisation Manager",
-  //   icon: Building2,
-  //   path: "/admin/organisation-overview",
-  // },
-    { name: "Batches", icon: Layers, path: "/admin/batches" },
+  { name: "Admin Guide", path: "/admin/guide", icon: Sparkles },
+
+  { name: "Batches", icon: Layers, path: "/admin/batches" },
   { name: "Members", icon: Users, path: "/admin/members" },
   {
-    name: "Organisation structure ",
+    name: "Organisation structure (optional)",
     icon: Building2,
     path: "/admin/organisation-overview",
   },
@@ -393,9 +388,8 @@ const adminMenus = [
     icon: ShieldCheck,
     path: "/admin/access-control",
   },
-  { name: "WorkSpace", path: "/admin/workspace", icon: Video },
   { name: "Roadmap", icon: GitBranch, path: "/admin/roadmap-upgraded" },
-   
+  { name: "WorkSpace", path: "/admin/workspace", icon: Video },
   {
     name: "Assessment System",
     icon: ClipboardCheck,
@@ -420,16 +414,16 @@ const adminMenus = [
     children: [{ name: "Admin Files", path: "/admin/files", icon: FileText }],
   },
   {
-  name: "Webinar Management",
-  icon: Video,
-  children: [
-    {
-      name: "Admin Webinars",
-      path: "/admin/live-sessions",
-      icon: Radio,
-    },
-  ],
-},
+    name: "Live & Recorded Control",
+    icon: Video,
+    children: [
+      {
+        name: "Admin Live Sessions",
+        path: "/admin/live-sessions",
+        icon: Radio,
+      },
+    ],
+  },
   {
     name: "Document Generator",
     icon: FileText,
@@ -661,7 +655,6 @@ const IlmDemoSidebar = ({
     menus = businessMenus;
     roleKey = "business";
   }
-
   const role = roleConfig[roleKey] || roleConfig.student;
   // Role-specific Brand Logo
   React.useEffect(() => {

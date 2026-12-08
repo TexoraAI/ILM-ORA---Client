@@ -2,7 +2,7 @@
 
 // }
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import {
   X,
   Save,
@@ -713,6 +713,7 @@ export default function AddEditProgram({
   categories,
   onCategoriesChange,
   onSave,
+  onNotify,
   onClose,
   onSwitchToEdit,
 }) {
@@ -727,6 +728,23 @@ export default function AddEditProgram({
   const [errorTabs, setErrorTabs] = useState(new Set());
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
+
+  // ── Dirty tracking: snapshot of the form as first loaded ──
+  const initialSnapshot = useRef(null);
+  if (initialSnapshot.current === null) {
+    initialSnapshot.current = JSON.stringify(formData);
+  }
+  const isDirty = JSON.stringify(formData) !== initialSnapshot.current;
+  // Nothing to publish when the program is already Published and untouched.
+  const publishDisabled =
+    saving || (!isDirty && formData.publishStatus === "Published");
+  const draftDisabled = saving || !isDirty;
+  const isInactive = formData.status === "Inactive";
+  const primaryLabel = isInactive
+    ? "Save Changes"
+    : formData.publishStatus === "Published"
+      ? "Update"
+      : "Publish";
 
   const currentIdx = TABS.findIndex((t) => t.id === activeTab);
 
@@ -868,14 +886,24 @@ export default function AddEditProgram({
       setFormData(nextFormData);
       setSaving(false);
       setSaveStatus("saved");
+      const successMsg = !publishAfter
+        ? "Program saved as draft"
+        : isInactive
+          ? "Changes saved successfully"
+          : isEdit && formData.publishStatus === "Published"
+            ? "Program updated successfully"
+            : "Program published successfully";
       setTimeout(() => {
-        onSave(nextFormData);
+        onSave(nextFormData, successMsg);
         setSaveStatus(null);
       }, 400);
     } catch (err) {
       setSaving(false);
       setSaveStatus(null);
-      alert("Save failed: " + (err?.response?.data?.message || err.message));
+      const msg =
+        "Save failed: " + (err?.response?.data?.message || err.message);
+      if (onNotify) onNotify("error", msg);
+      else alert(msg);
     }
   };
 
@@ -963,8 +991,9 @@ export default function AddEditProgram({
             <>
               <button
                 onClick={() => handleSave(false)}
-                disabled={saving}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-60"
+                disabled={draftDisabled}
+                title={!isDirty ? "No changes to save" : undefined}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -981,15 +1010,16 @@ export default function AddEditProgram({
               </button>
               <button
                 onClick={() => handleSave(true)}
-                disabled={saving}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-60"
+                disabled={publishDisabled}
+                title={publishDisabled && !saving ? "No changes to publish" : undefined}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <Loader2 size={14} className="animate-spin" />
                 ) : (
                   <Save size={14} />
                 )}
-                Publish
+                {primaryLabel}
               </button>
             </>
           )}
@@ -1185,7 +1215,8 @@ export default function AddEditProgram({
               </button> */}
               <button
                 onClick={() => handleSave(false)}
-                disabled={saving}
+                disabled={draftDisabled}
+                title={!isDirty ? "No changes to save" : undefined}
                 className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {saving ? (
@@ -1197,15 +1228,16 @@ export default function AddEditProgram({
               </button>
               <button
                 onClick={() => handleSave(true)}
-                disabled={saving}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                disabled={publishDisabled}
+                title={publishDisabled && !saving ? "No changes to publish" : undefined}
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <Loader2 size={14} className="animate-spin" />
                 ) : (
                   <Save size={14} />
                 )}
-                {saving ? "Saving…" : "Publish"}
+                {saving ? "Saving…" : primaryLabel}
               </button>
             </div>
           </div>

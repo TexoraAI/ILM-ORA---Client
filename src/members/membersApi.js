@@ -100,6 +100,15 @@ export async function removeMember(userId) {
   return res.data;
 }
 
+// Block or unblock one STUDENT or TRAINER of the same organization (org admin only).
+// PATCH /auth/users/{userId}/block?blocked=true|false
+export async function setUserBlocked(userId, blocked) {
+  const res = await apiClient.patch(`/auth/users/${seg(userId)}/block`, null, {
+    params: { blocked: blocked === true },
+  });
+  return res.data;
+}
+
 // The CSV text goes as the raw request body (NOT FormData).
 export async function importCsv(csvText, { dryRun, fileName, defaultRole } = {}) {
   if (typeof csvText !== "string") throw new Error("CSV text is required");

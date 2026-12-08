@@ -1,23 +1,21 @@
-﻿// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-// ILM DEMO â€” REAL CONTENT REGISTRY
+﻿// ILM DEMO - REAL CONTENT REGISTRY
 //
 // Every component below is lazy-loaded from the exact same file App.jsx
-// already routes to at /student/*, /trainer/*, /admin/* â€” nothing here is
+// already routes to at /student/*, /trainer/*, /admin/* - nothing here is
 // rebuilt, recreated, or a placeholder. IlmOraDemoPage.jsx renders
 // whichever one this file resolves to, inside its own header/sidebar,
 // instead of navigating away from /onboarding.
 //
 // "Business & Partnership" always normalizes to the "admin" role in
-// IlmOraDemoPage.jsx (see normalizeAppRole/featureRoleKey) â€” there is no
+// IlmOraDemoPage.jsx (see normalizeAppRole/featureRoleKey) - there is no
 // separate Business dashboard in this app, by design, so ROLE_HOME and
 // SECTION maps below only cover student / trainer / admin.
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 "use client";
 
 import { lazy } from "react";
 
-// â”€â”€â”€ Dynamic Trainer Classroom â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Dynamic Trainer Classroom ---
 const TrainerClassroomComponent = lazy(
   () => import("../../Trainer/TrainerClassroomPage.jsx"),
 );
@@ -62,12 +60,12 @@ const StudentRoadmapDetailComponent = lazy(
   () => import("../../Student/StudentRoadmapUpgradedDetail.jsx"),
 );
 
-// â”€â”€â”€ Migration status note â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Task 6 (Admin module) has landed â€” src/Admin/* now exists in this
+// --- Migration status note ---
+// Task 6 (Admin module) has landed - src/Admin/* now exists in this
 // project, so AdminSections below is live, matching StudentSections and
 // TrainerSections.
 
-/* â”€â”€â”€ Role home dashboards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* --- Role home dashboards --- */
 const RoleHome = {
   student: lazy(() => import("../../Student/DashboardPage.jsx")),
   trainer: lazy(() => import("../../Trainer/Dashboard.jsx")),
@@ -78,7 +76,7 @@ export function getRoleHomeComponent(roleKey) {
   return RoleHome[roleKey] || RoleHome.student;
 }
 
-/* â”€â”€â”€ Student sidebar items â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* --- Student sidebar items --- */
 const StudentSections = {
   "/student": RoleHome.student,
   "/student/workspace": lazy(() => import("../../Student/StudentMeetings.jsx")),
@@ -118,7 +116,7 @@ const StudentSections = {
   ),
 };
 
-/* â”€â”€â”€ Trainer sidebar items â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* --- Trainer sidebar items --- */
 const TrainerSections = {
   "/trainer": RoleHome.trainer,
   "/trainer/batches": lazy(
@@ -131,7 +129,8 @@ const TrainerSections = {
   "/trainer/course-management": lazy(
     () => import("../../Trainer/TrainerCourseManagement.jsx"),
   ),
-    "/trainer/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
+  "/trainer/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
+  "/trainer/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
   "/trainer/assessments": lazy(() => import("../../Trainer/Assessments.jsx")),
   "/trainer/templates": lazy(
     () => import("../../Trainer/templates/MyTemplates.jsx"),
@@ -174,7 +173,7 @@ const TrainerSections = {
   ),
 };
 
-/* â”€â”€â”€ Admin ("Business & Partnership") sidebar items â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* --- Admin ("Business & Partnership") sidebar items --- */
 const AdminSections = {
   "/admin": RoleHome.admin,
   // "/admin/workspace": lazy(() =>
@@ -197,7 +196,7 @@ const AdminSections = {
     () => import("../../Admin/AdminAssessmentSystem"),
   ),
   "/admin/access-control": lazy(() => import("../../Admin/AccessControlPage")),
-    "/admin/courses": lazy(() => import("../../Admin/AllCourses")),
+  "/admin/courses": lazy(() => import("../../Admin/AllCourses")),
   "/admin/trash": lazy(() => import("@/components/trash/TrashPage.jsx")),
   "/admin/videos": lazy(() => import("../../Admin/AdminVideos")),
   "/admin/files": lazy(() => import("../../Admin/AdminFiles")),

@@ -294,10 +294,11 @@ function ActivityItem({ activity }) {
   );
 }
 
-export default function LeadDetail() {
+// embedded: shown inside the docked panel of the leads list (no back link). compact: panel is narrow.
+export default function LeadDetail({ leadId: leadIdProp, embedded = false, compact = false, onOpenLead }) {
   const params = useParams();
   const rawId = params && params.id;
-  const leadId = Array.isArray(rawId) ? rawId[0] : rawId;
+  const leadId = leadIdProp ?? (Array.isArray(rawId) ? rawId[0] : rawId);
 
   const { me, can, isManager, roleCodes } = useStaff();
 
@@ -408,10 +409,12 @@ export default function LeadDetail() {
       <div className={styles.page}>
         <div className={styles.notFound}>
           <h1 className={styles.notFoundTitle}>This lead was not found, or you do not have access to it</h1>
+          {!embedded && (
           <Link href="/staff/leads" className={shared.backLink}>
             <ArrowLeft size={16} aria-hidden="true" />
             Back to leads
           </Link>
+        )}
         </div>
       </div>
     );
@@ -424,10 +427,12 @@ export default function LeadDetail() {
       <div className={styles.page}>
         <div className={styles.notFound} role="alert">
           <h1 className={styles.notFoundTitle}>This lead was not found, or you do not have access to it</h1>
+          {!embedded && (
           <Link href="/staff/leads" className={shared.backLink}>
             <ArrowLeft size={16} aria-hidden="true" />
             Back to leads
           </Link>
+        )}
         </div>
       </div>
     );
@@ -436,10 +441,12 @@ export default function LeadDetail() {
   if (error || !lead) {
     return (
       <div className={styles.page}>
-        <Link href="/staff/leads" className={shared.backLink}>
+        {!embedded && (
+          <Link href="/staff/leads" className={shared.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back to leads
         </Link>
+        )}
         <div className={shared.errorBox} role="alert">
           <p className={shared.errorText}>{error || "Something went wrong, please try again"}</p>
           <button type="button" className={shared.btnGhost} onClick={() => load()}>
@@ -456,20 +463,33 @@ export default function LeadDetail() {
   const show = (value) => (isEmpty(value) ? "-" : value);
 
   return (
-    <div className={styles.page}>
-      <div className={styles.topBar}>
-        <Link href="/staff/leads" className={shared.backLink}>
+    <div className={styles.page} data-compact={compact ? "true" : undefined}>
+      {!embedded && (
+        <div className={styles.topBar}>
+        {!embedded && (
+          <Link href="/staff/leads" className={shared.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back to leads
         </Link>
+        )}
       </div>
+      )}
 
       {archived ? (
         <div className={styles.mergedBanner} role="status">
           <GitMerge size={16} aria-hidden="true" />
           <span>This lead was merged into another lead</span>
           {hasMergeTarget ? (
-            <Link href={`/staff/leads/${encodeURIComponent(String(lead.mergedIntoId))}`} className={styles.mergedLink}>
+            <Link
+              href={`/staff/leads/${encodeURIComponent(String(lead.mergedIntoId))}`}
+              className={styles.mergedLink}
+              onClick={(e) => {
+                if (embedded && onOpenLead) {
+                  e.preventDefault();
+                  onOpenLead(String(lead.mergedIntoId));
+                }
+              }}
+            >
               Open the lead it was merged into
             </Link>
           ) : null}

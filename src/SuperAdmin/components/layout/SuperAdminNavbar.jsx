@@ -3284,6 +3284,7 @@ const INIT_NOTIFS = [
     type: "approval",
     msg: "New trainer application from Rajesh Kumar",
     time: "2m ago",
+    path: "/superadmin/onboarding",
     unread: true,
   },
   {
@@ -3291,6 +3292,7 @@ const INIT_NOTIFS = [
     type: "alert",
     msg: "Student account suspended: Priya Singh",
     time: "15m ago",
+    path: "/superadmin/audit-monitoring",
     unread: true,
   },
   {
@@ -3298,6 +3300,7 @@ const INIT_NOTIFS = [
     type: "info",
     msg: "System backup completed successfully",
     time: "1h ago",
+    path: "/superadmin/audit-monitoring",
     unread: false,
   },
   {
@@ -3305,6 +3308,7 @@ const INIT_NOTIFS = [
     type: "warning",
     msg: "High CPU usage on live session server",
     time: "2h ago",
+    path: "/superadmin/audit-monitoring",
     unread: false,
   },
 ];
@@ -3624,6 +3628,17 @@ const Sidebar = ({ dark, collapsed, onToggle, pendingCount, hasPermission }) => 
   );
 };
 
+// ── Global search index: every page in NAV (label + parent group) ──
+const SEARCH_INDEX = NAV.flatMap((e) =>
+  e.type === "dropdown"
+    ? (e.children || []).map((c) => ({
+        label: c.label,
+        group: e.label,
+        path: c.path,
+      }))
+    : [{ label: e.label, group: null, path: e.path }],
+).filter((x) => x.path);
+
 // ── Main navbar ───────────────────────────────────────────────
 const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
   const { dark, toggleTheme } = useTheme();
@@ -3645,6 +3660,30 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
   // variable so the fixed top bar and SuperAdminLayout's <main> can offset.
   const [collapsed, setCollapsed] = useState(false);
   const searchRef = useRef(null);
+  const searchBoxRef = useRef(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchIdx, setSearchIdx] = useState(0);
+  useOutside(searchBoxRef, () => setSearchOpen(false));
+
+  const searchResults = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return SEARCH_INDEX.slice(0, 8);
+    return SEARCH_INDEX.filter(
+      (x) =>
+        x.label.toLowerCase().includes(q) ||
+        (x.group || "").toLowerCase().includes(q) ||
+        x.path.toLowerCase().includes(q),
+    ).slice(0, 8);
+  }, [searchQuery]);
+
+  const goToResult = (item) => {
+    if (!item) return;
+    navigate(item.path);
+    setSearchOpen(false);
+    setSearchQuery("");
+    searchRef.current?.blur();
+  };
 
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -3662,6 +3701,8 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
         if (!el || el.getClientRects().length === 0) return;
         e.preventDefault();
         el.focus();
+        el.select();
+        setSearchOpen(true);
       }
     };
     document.addEventListener("keydown", onKey);
@@ -3826,7 +3867,9 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
           {/* Search — desktop only. UI only: the app has no search API yet. */}
           <label
             className="sa-search"
+            ref={searchBoxRef}
             style={{
+              position: "relative",
               alignItems: "center",
               gap: 10,
               flex: "1 1 auto",
@@ -3846,9 +3889,31 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
             <input
               ref={searchRef}
               type="text"
-              placeholder="Search anything..."
+              placeholder="Search pages... (e.g. Featured Programs)"
               aria-label="Search"
               autoComplete="off"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSearchIdx(0);
+                setSearchOpen(true);
+              }}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setSearchIdx((i) => Math.min(i + 1, searchResults.length - 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setSearchIdx((i) => Math.max(i - 1, 0));
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  goToResult(searchResults[searchIdx]);
+                } else if (e.key === "Escape") {
+                  setSearchOpen(false);
+                  e.currentTarget.blur();
+                }
+              }}
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -3871,69 +3936,73 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
             >
               Ctrl + K
             </kbd>
+            {searchOpen && (
+              <div
+                role="listbox"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: "calc(100% + 6px)",
+                  background: panel,
+                  border: `1px solid ${pdBdr}`,
+                  borderRadius: 12,
+                  boxShadow: dark
+                    ? "0 24px 64px rgba(0,0,0,.55)"
+                    : "0 8px 32px rgba(0,0,0,.14)",
+                  zIndex: 600,
+                  overflow: "hidden",
+                  cursor: "default",
+                }}
+              >
+                {searchResults.length === 0 ? (
+                  <div style={{ padding: "12px 14px", fontSize: 13, color: idle }}>
+                    No results for "{searchQuery}"
+                  </div>
+                ) : (
+                  searchResults.map((r, i) => (
+                    <div
+                      key={r.path}
+                      role="option"
+                      aria-selected={i === searchIdx}
+                      onMouseEnter={() => setSearchIdx(i)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        goToResult(r);
+                      }}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "9px 14px",
+                        cursor: "pointer",
+                        fontSize: 13,
+                        color: mText,
+                        background:
+                          i === searchIdx
+                            ? dark
+                              ? "rgba(124,58,237,.14)"
+                              : "rgba(124,58,237,.08)"
+                            : "transparent",
+                      }}
+                    >
+                      <span style={{ fontWeight: 600 }}>{r.label}</span>
+                      <span style={{ fontSize: 11, color: idle }}>
+                        {r.group || "Page"}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </label>
 
           <div style={{ flex: 1 }} />
 
           {/* Right controls */}
           <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-            {/* Stats — desktop only */}
-            <div
-              className="sa-stats"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-                fontSize: 13,
-                paddingRight: 8,
-              }}
-            >
-              <span
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                  color: idle,
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    background: "#34d399",
-                    display: "inline-block",
-                  }}
-                />
-                <b style={{ color: uName, fontWeight: 600 }}>{activeUsers}</b>
-                &nbsp;active
-              </span>
-              <span
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                  color: idle,
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    background: "#fbbf24",
-                    display: "inline-block",
-                  }}
-                />
-                <b style={{ color: uName, fontWeight: 600 }}>{pendingCount}</b>
-                &nbsp;pending
-              </span>
-            </div>
-
-            <div
-              className="sa-stats"
-              style={{ width: 1, height: 20, background: bdr, margin: "0 6px" }}
-            />
+                       {/* Active users and pending approvals counters removed */}
 
             {/* Theme toggle */}
             <button
@@ -4034,7 +4103,26 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
                     {notifs.map((n) => (
                       <div
                         key={n.id}
+                        role="button"
+                        tabIndex={0}
+                        title={n.path ? "Open" : undefined}
+                        onClick={() => {
+                          setNotifs((list) =>
+                            list.map((x) =>
+                              x.id === n.id ? { ...x, unread: false } : x,
+                            ),
+                          );
+                          setShowNotif(false);
+                          if (n.path) navigate(n.path);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.currentTarget.click();
+                          }
+                        }}
                         style={{
+                          cursor: "pointer",
                           display: "flex",
                           alignItems: "flex-start",
                           gap: 8,
@@ -4086,6 +4174,10 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
                   </div>
                   <div style={{ padding: "8px 14px", textAlign: "center" }}>
                     <button
+                      onClick={() => {
+                        setShowNotif(false);
+                        navigate("/superadmin/audit-monitoring");
+                      }}
                       style={{
                         fontSize: 11,
                         color: "#a78bfa",
@@ -4337,22 +4429,7 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
                 Super Admin
               </p>
             </div>
-            <div
-              style={{
-                marginLeft: "auto",
-                display: "flex",
-                gap: 12,
-                fontSize: 11,
-                color: idle,
-              }}
-            >
-              <span>
-                <b style={{ color: uName }}>{activeUsers}</b> active
-              </span>
-              <span>
-                <b style={{ color: "#fbbf24" }}>{pendingCount}</b> pending
-              </span>
-            </div>
+                        {/* Mobile active users and pending approvals counters removed */}
           </div>
 
           {/* Nav items */}

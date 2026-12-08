@@ -1,15 +1,32 @@
 "use client";
 
-// Members tab: list (client-side search and role filter), Add member, Remove.
+// Members tab: list (client-side search and role filter), Add member, Remove, Block / Unblock.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search } from "lucide-react";
-import { listOrgUsers, removeMember } from "@/members/membersApi";
+import {
+  listOrgUsers,
+  removeMember,
+  setUserBlocked,
+} from "@/members/membersApi";
+import { getAllBatches } from "@/services/batchService";
 import AddMemberDialog from "./AddMemberDialog";
-import ConfirmDialog, { RoleChip, describeError, normalizeRole } from "./ConfirmDialog";
+import ConfirmDialog, {
+  RoleChip,
+  describeError,
+  normalizeRole,
+} from "./ConfirmDialog";
+import {
+  BLOCK_BODY,
+  REMOVE_BODY,
+  REMOVE_CONFIRM_LABEL,
+  UNBLOCK_BODY,
+  batchListFrom,
+  countTrainerBatches,
+  displayName,
+  removedMessage,
+  trainerBatchWarning,
+} from "./memberText";
 import styles from "./members.module.css";
-
-const REMOVE_TEXT =
-  "The account stays and becomes an individual account. Their personal plan, if paused, comes back.";
 
 function readOwnEmail() {
   try {
@@ -31,6 +48,7 @@ function toMember(u) {
     email: typeof u.email === "string" ? u.email : "",
     role: normalizeRole(u.role),
     blocked: u.blocked === true,
+    hasBlockedFlag: typeof u.blocked === "boolean", // false = the server did not send the flag
     passwordSet: u.passwordSet,
   };
 }
@@ -41,8 +59,12 @@ function matchesRoleFilter(role, filter) {
   return role === filter;
 }
 
-export default function MembersTab({ onChanged }) {
-  const [load, setLoad] = useState({ status: "loading", items: [], message: "" });
+export default function MembersTab({ onChanged, onManageAdmins }) {
+  const [load, setLoad] = useState({
+    status: "loading",
+    items: [],
+    message: "",
+  });
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [ownEmail, setOwnEmail] = useState("");
@@ -51,8 +73,13 @@ export default function MembersTab({ onChanged }) {
   const [removing, setRemoving] = useState(null); // member being confirmed
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState("");
+  const [trainerBatches, setTrainerBatches] = useState(0); // batches of the trainer being removed
+  const [blocking, setBlocking] = useState(null); // { member, block } being confirmed
+  const [blockBusy, setBlockBusy] = useState(false);
+  const [blockError, setBlockError] = useState("");
   const reqId = useRef(0);
   const busyRef = useRef(false);
+  const blockBusyRef = useRef(false);
   const mounted = useRef(true);
 
   const fetchList = useCallback(() => {
@@ -61,12 +88,18 @@ export default function MembersTab({ onChanged }) {
     listOrgUsers()
       .then((data) => {
         if (id !== reqId.current) return; // stale answer
-        const items = (Array.isArray(data) ? data : []).map(toMember).filter(Boolean);
+        const items = (Array.isArray(data) ? data : [])
+          .map(toMember)
+          .filter(Boolean);
         setLoad({ status: "ready", items, message: "" });
       })
       .catch((err) => {
         if (id !== reqId.current) return;
-        setLoad({ status: "error", items: [], message: describeError(err, "list").message });
+        setLoad({
+          status: "error",
+          items: [],
+          message: describeError(err, "list").message,
+        });
       });
   }, []);
 
@@ -80,12 +113,33 @@ export default function MembersTab({ onChanged }) {
     };
   }, [fetchList]);
 
+  // Trainer only: count his batches from the batches list the admin screens already use.
+  // On any failure no warning is shown and Remove still works.
+  useEffect(() => {
+    setTrainerBatches(0);
+    if (!removing || removing.role !== "TRAINER" || !removing.email)
+      return undefined;
+    let alive = true;
+    getAllBatches()
+      .then((res) => {
+        if (!alive) return;
+        const list = batchListFrom(res);
+        setTrainerBatches(list ? countTrainerBatches(list, removing.email) : 0);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [removing]);
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return load.items.filter((m) => {
       if (!matchesRoleFilter(m.role, roleFilter)) return false;
       if (!q) return true;
-      return m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q);
+      return (
+        m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
+      );
     });
   }, [load.items, search, roleFilter]);
 
@@ -93,6 +147,12 @@ export default function MembersTab({ onChanged }) {
     if (m.role !== "STUDENT" && m.role !== "TRAINER") return false;
     if (ownEmail && m.email.trim().toLowerCase() === ownEmail) return false;
     return true;
+  }
+
+  // Never the signed-in admin, never an admin. Only when the server really sent the flag.
+  function canBlock(m) {
+    if (!m.hasBlockedFlag) return false;
+    return canRemove(m);
   }
 
   async function confirmRemove() {
@@ -103,8 +163,7 @@ export default function MembersTab({ onChanged }) {
     try {
       const res = await removeMember(removing.id);
       if (!mounted.current) return;
-      const restored = res && res.planRestored === true;
-      setNotice(restored ? "Member removed. Their paused plan was restored." : "Member removed.");
+      setNotice(removedMessage(removing, res && res.accountReleased));
       setRemoving(null);
       fetchList(); // reload, never patch local state
       if (onChanged) onChanged();
@@ -119,6 +178,37 @@ export default function MembersTab({ onChanged }) {
     }
   }
 
+  async function confirmBlock() {
+    if (!blocking || blockBusyRef.current) return;
+    if (!canBlock(blocking.member)) return; // defensive: never block yourself or an admin
+    blockBusyRef.current = true;
+    setBlockBusy(true);
+    setBlockError("");
+    try {
+      await setUserBlocked(blocking.member.id, blocking.block);
+      if (!mounted.current) return;
+      setNotice(
+        `${displayName(blocking.member)} was ${blocking.block ? "blocked" : "unblocked"}.`,
+      );
+      setBlocking(null);
+      fetchList(); // reload, never patch local state
+    } catch (err) {
+      if (!mounted.current) return;
+      const info = describeError(err, "block");
+      setBlockError(info.message);
+      if (info.kind === "not_found" || info.kind === "conflict") fetchList();
+    } finally {
+      blockBusyRef.current = false;
+      if (mounted.current) setBlockBusy(false);
+    }
+  }
+
+  function closeBlock() {
+    if (blockBusyRef.current) return;
+    setBlocking(null);
+    setBlockError("");
+  }
+
   function closeRemove() {
     if (busyRef.current) return;
     setRemoving(null);
@@ -130,7 +220,12 @@ export default function MembersTab({ onChanged }) {
       {notice ? (
         <div className={styles.notice} role="status">
           <p className={styles.noticeText}>{notice}</p>
-          <button type="button" className={styles.noticeClose} onClick={() => setNotice("")} aria-label="Dismiss message">
+          <button
+            type="button"
+            className={styles.noticeClose}
+            onClick={() => setNotice("")}
+            aria-label="Dismiss message"
+          >
             ×
           </button>
         </div>
@@ -160,13 +255,30 @@ export default function MembersTab({ onChanged }) {
           <option value="TRAINER">Trainers</option>
           <option value="ADMINS">Admins</option>
         </select>
-        <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setAdding(true)}>
+        {onManageAdmins ? (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnSecondary}`}
+            onClick={onManageAdmins}
+          >
+            Manage admins
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={`${styles.btn} ${styles.btnPrimary}`}
+          onClick={() => setAdding(true)}
+        >
           <Plus size={16} aria-hidden="true" /> Add member
         </button>
       </div>
 
       {load.status === "loading" ? (
-        <div className={styles.card} aria-busy="true" aria-label="Loading members">
+        <div
+          className={styles.card}
+          aria-busy="true"
+          aria-label="Loading members"
+        >
           <div className={styles.skel} />
           <div className={styles.skel} />
           <div className={`${styles.skel} ${styles.skelShort}`} />
@@ -176,7 +288,11 @@ export default function MembersTab({ onChanged }) {
       {load.status === "error" ? (
         <div className={styles.errBox} role="alert">
           <p className={styles.errText}>{load.message}</p>
-          <button type="button" className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSmall}`} onClick={fetchList}>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSmall}`}
+            onClick={fetchList}
+          >
             Retry
           </button>
         </div>
@@ -184,7 +300,9 @@ export default function MembersTab({ onChanged }) {
 
       {load.status === "ready" && visible.length === 0 ? (
         <div className={styles.empty}>
-          {load.items.length === 0 ? "No members yet" : "No members match your search"}
+          {load.items.length === 0
+            ? "No members yet"
+            : "No members match your search"}
         </div>
       ) : null}
 
@@ -210,14 +328,35 @@ export default function MembersTab({ onChanged }) {
                   </td>
                   <td data-label="Status">
                     <span className={styles.chips}>
-                      {m.blocked ? <span className={`${styles.chip} ${styles.chipBad}`}>Blocked</span> : null}
-                      {m.passwordSet === false ? (
-                        <span className={`${styles.chip} ${styles.chipWarn}`}>Password not set yet</span>
+                      {m.blocked ? (
+                        <span className={`${styles.chip} ${styles.chipBad}`}>
+                          Blocked
+                        </span>
                       ) : null}
-                      {!m.blocked && m.passwordSet !== false ? <span className={styles.cellMuted}>—</span> : null}
+                      {m.passwordSet === false ? (
+                        <span className={`${styles.chip} ${styles.chipWarn}`}>
+                          Password not set yet
+                        </span>
+                      ) : null}
+                      {!m.blocked && m.passwordSet !== false ? (
+                        <span className={styles.cellMuted}>—</span>
+                      ) : null}
                     </span>
                   </td>
                   <td data-label="Actions" className={styles.cellActions}>
+                    {canBlock(m) ? (
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSmall}`}
+                        onClick={() => {
+                          setNotice("");
+                          setBlockError("");
+                          setBlocking({ member: m, block: !m.blocked });
+                        }}
+                      >
+                        {m.blocked ? "Unblock" : "Block"}
+                      </button>
+                    ) : null}{" "}
                     {canRemove(m) ? (
                       <button
                         type="button"
@@ -251,14 +390,37 @@ export default function MembersTab({ onChanged }) {
 
       {removing ? (
         <ConfirmDialog
-          title={<>Remove {removing.name || removing.email || "this member"}?</>}
-          text={REMOVE_TEXT}
-          confirmLabel="Remove"
+          title={<>Remove {displayName(removing)} from your organization?</>}
+          text={REMOVE_BODY}
+          note={
+            removing.role === "TRAINER"
+              ? trainerBatchWarning(trainerBatches)
+              : ""
+          }
+          confirmLabel={REMOVE_CONFIRM_LABEL}
           danger
           busy={removeBusy}
           error={removeError}
           onConfirm={confirmRemove}
           onCancel={closeRemove}
+        />
+      ) : null}
+
+      {blocking ? (
+        <ConfirmDialog
+          title={
+            <>
+              {blocking.block ? "Block" : "Unblock"}{" "}
+              {displayName(blocking.member)}?
+            </>
+          }
+          text={blocking.block ? BLOCK_BODY : UNBLOCK_BODY}
+          confirmLabel={blocking.block ? "Block" : "Unblock"}
+          danger={blocking.block}
+          busy={blockBusy}
+          error={blockError}
+          onConfirm={confirmBlock}
+          onCancel={closeBlock}
         />
       ) : null}
     </div>

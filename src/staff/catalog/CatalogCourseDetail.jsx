@@ -13,7 +13,8 @@ import AddItemForm from "./AddItemForm";
 import m from "@/staff/manager/manager.module.css";
 import c from "./catalog.module.css";
 
-export default function CatalogCourseDetail({ courseId }) {
+// embedded: shown inside the docked panel of the catalog list (no back link).
+export default function CatalogCourseDetail({ courseId, embedded = false }) {
   const [course, setCourse] = useState(null);
   const [items, setItems] = useState(null);
   const [landingList, setLandingList] = useState([]);
@@ -142,9 +143,11 @@ export default function CatalogCourseDetail({ courseId }) {
 
   return (
     <div className={m.page}>
-      <Link href="/staff/catalog" className={c.backLink}>
+      {!embedded && (
+        <Link href="/staff/catalog" className={c.backLink}>
         <ArrowLeft size={14} aria-hidden="true" /> Catalog courses
       </Link>
+      )}
 
       {error ? (
         <div className={m.errorBox} role="alert">

@@ -533,3 +533,12 @@
 .mergedLink:hover {
   text-decoration: underline;
 }
+
+/* ---------- Inside the docked panel (narrow) ---------- */
+.page[data-compact="true"] .columns { grid-template-columns: minmax(0, 1fr); }
+.page[data-compact="true"] .rows,
+.page[data-compact="true"] .contactMeta { grid-template-columns: minmax(0, 1fr); }
+.page[data-compact="true"] .head { flex-direction: column; padding: 16px; }
+.page[data-compact="true"] .headTitle { font-size: 21px; }
+.page[data-compact="true"] .headActions { justify-content: flex-start; width: 100%; }
+.page[data-compact="true"] .card { padding: 14px; }

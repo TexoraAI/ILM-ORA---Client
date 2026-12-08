@@ -1,0 +1,7 @@
+/* Colors, table, buttons and dialogs come from ../admin/members.module.css. */
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.warning { margin: 0 0 14px; }
+
+@media (max-width: 759px) {
+  .head > button { width: 100%; margin-bottom: 14px; }
+}

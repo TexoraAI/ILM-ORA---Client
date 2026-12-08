@@ -9,6 +9,25 @@ import { useTheme } from "../context/ThemeContext";
 import { STATUS_CONFIG } from "../constants/permissions";
 import BreadcrumbNavigation from "../components/layout/navigation/BreadcrumbNavigation";
 
+const ORG_FONT =
+  "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+// Dashboard jaisa look: Inter, weight 400/500, dark-mode safe
+const orgUiCss = (dark) => `
+  .org-ui { font-family: ${ORG_FONT}; }
+  .org-ui button, .org-ui input, .org-ui select, .org-ui textarea { font-family: inherit; }
+  .org-ui [style*="font-weight: 800"], .org-ui [style*="font-weight: 700"], .org-ui [style*="font-weight: 600"] { font-weight: 500 !important; }
+  .org-ui h1[style] { font-weight: 400 !important; letter-spacing: -0.01em; }
+  .org-ui input, .org-ui select, .org-ui textarea { color-scheme: ${dark ? "dark" : "light"}; }
+  .org-ui input::placeholder, .org-ui textarea::placeholder { color: ${dark ? "#64748b" : "#94a3b8"}; }
+  .org-ui input:-webkit-autofill, .org-ui input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px ${dark ? "#1a1a22" : "#ffffff"} inset !important;
+    -webkit-text-fill-color: ${dark ? "#e5e7eb" : "#1e293b"} !important;
+  }
+  ${dark ? '.org-ui [style*="background: rgb(15, 23, 42)"], .org-ui [style*="background: rgb(17, 24, 39)"] { background: #14141a !important; }' : ""}
+`;
+
+
 // ─────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────
@@ -33,7 +52,7 @@ const avatarColor = (name = "") => AVATAR_COLORS[(name.charCodeAt(0) || 0) % AVA
 const Badge = ({ cfg }) => {
   const c = cfg || STATUS_CONFIG.inactive;
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: c.bg, color: c.color }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color + "1f" : c.bg, color: c.color }}>
       <span style={{ width: 6, height: 6, borderRadius: "50%", background: c.dot, flexShrink: 0 }} />
       {c.label}
     </span>
@@ -44,9 +63,9 @@ const Badge = ({ cfg }) => {
 // STAT MINI
 // ─────────────────────────────────────────────
 const StatMini = ({ value, label, color, dark }) => (
-  <div style={{ textAlign: "center", padding: "14px 18px", borderRadius: 10, background: dark ? "rgba(255,255,255,0.04)" : "#f8fafc", flex: 1, minWidth: 0 }}>
-    <div style={{ fontSize: 26, fontWeight: 800, color: color || (dark ? "#f1f5f9" : "#0f172a"), lineHeight: 1 }}>{value}</div>
-    <div style={{ fontSize: 11, color: dark ? "#64748b" : "#94a3b8", marginTop: 3 }}>{label}</div>
+  <div style={{ textAlign: "left", padding: "12px 14px", borderRadius: 12, background: color ? color + "14" : (dark ? "rgba(255,255,255,0.04)" : "#f8fafc"), border: dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #eef0f3", flex: 1, minWidth: 0 }}>
+    <div style={{ fontSize: 20, fontWeight: 500, color: color || (dark ? "#e5e7eb" : "#1e293b"), lineHeight: 1.2 }}>{value}</div>
+    <div style={{ fontSize: 12, color: dark ? "#94a3b8" : "#64748b", marginTop: 2 }}>{label}</div>
   </div>
 );
 
@@ -124,12 +143,16 @@ const OrganizationAdminDetailsPage = () => {
 
   // tokens
   const cardBg  = dark ? "rgba(255,255,255,0.03)" : "#ffffff";
-  const cardBdr = dark ? "rgba(255,255,255,0.08)" : "#e5e7eb";
+  const cardBdr = dark ? "rgba(255,255,255,0.08)" : "#eef0f3";
   const thBg    = dark ? "rgba(255,255,255,0.04)" : "#f8fafc";
-  const thColor = dark ? "#64748b" : "#94a3b8";
-  const txtMain = dark ? "#f1f5f9" : "#0f172a";
-  const txtSub  = dark ? "#64748b" : "#94a3b8";
-  const divClr  = dark ? "rgba(255,255,255,0.06)" : "#f1f5f9";
+  const thColor = dark ? "#94a3b8" : "#64748b";
+  const txtMain = dark ? "#e5e7eb" : "#1e293b";
+  const txtSub  = dark ? "#94a3b8" : "#64748b";
+  const divClr  = dark ? "rgba(255,255,255,0.06)" : "#eef0f3";
+  const heroBg  = dark
+    ? "linear-gradient(120deg, rgba(139,92,246,0.14) 0%, rgba(56,189,248,0.08) 100%)"
+    : "linear-gradient(120deg, #f5f3ff 0%, #f0f9ff 100%)";
+  const heroBdr = dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #ece9fb";
 
   if (!admin || !org) {
     return (
@@ -155,7 +178,8 @@ const OrganizationAdminDetailsPage = () => {
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div className="org-ui" style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%", maxWidth: 1600, margin: "0 auto", fontFamily: ORG_FONT }}>
+      <style>{orgUiCss(dark)}</style>
       {/* Breadcrumb */}
       <BreadcrumbNavigation
         items={[
@@ -166,7 +190,7 @@ const OrganizationAdminDetailsPage = () => {
       />
 
       {/* Admin Header */}
-      <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "24px 28px" }}>
+      <div style={{ background: heroBg, border: heroBdr, borderRadius: 14, padding: "20px 22px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 18, flexWrap: "wrap" }}>
           <div style={{ width: 64, height: 64, borderRadius: "50%", background: `linear-gradient(135deg,${a},${b})`, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 800, flexShrink: 0 }}>
             {initials(admin.name)}
@@ -204,7 +228,7 @@ const OrganizationAdminDetailsPage = () => {
         </div>
 
         {/* Stats */}
-        <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+        <div style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
           <StatMini value={orgTrainers.length}  label="Trainers"  color="#8b5cf6" dark={dark} />
           <StatMini value={orgBatches.length}   label="Batches"   color="#3b82f6" dark={dark} />
           <StatMini value={orgStudents.length}  label="Students"  color="#14b8a6" dark={dark} />

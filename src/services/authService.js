@@ -3,8 +3,7 @@
 import axios from "axios";
 import { sanitizePublicRole } from "../utils/signupErrors";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 
 const api = axios.create({ baseURL: API_BASE_URL });
 
@@ -40,8 +39,12 @@ api.interceptors.response.use(
   (error) => {
     const serverMsg = String(error?.response?.data?.message || "");
     const isInfraError = /redis/i.test(serverMsg);
-    if (error?.response?.status === 401 && !error?.config?.skipAuthRedirect && !isInfraError) {
-          console.warn("[401 redirect]", error?.config?.method, error?.config?.url);
+    if (
+      error?.response?.status === 401 &&
+      !error?.config?.skipAuthRedirect &&
+      !isInfraError
+    ) {
+      console.warn("[401 redirect]", error?.config?.method, error?.config?.url);
       // DEBUG: redirect ke baad console saaf ho jata hai, isliye culprit yahan save hota hai
       try {
         sessionStorage.setItem(
@@ -56,7 +59,14 @@ api.interceptors.response.use(
         );
       } catch {}
       localStorage.removeItem("lms_token");
-            const publicPaths = ["/", "/login", "/register", "/forgot-password", "/workspace", "/calendry"];
+      const publicPaths = [
+        "/",
+        "/login",
+        "/register",
+        "/forgot-password",
+        "/workspace",
+        "/calendry",
+      ];
       if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = "/login";
       }
@@ -206,7 +216,7 @@ const authService = {
 
   // GET capacity + full profile (admin profile tab uses this)
   getOrgCapacity(orgId) {
-      return api
+    return api
       .get(`/organizations/${orgId}/capacity`, { skipAuthRedirect: true })
       .then((res) => res.data);
   },
@@ -226,7 +236,9 @@ const authService = {
   // PATCH admin self-update (only editable fields, locked fields untouched)
   updateAdminOrgProfile(orgId, payload) {
     return api
-    .patch(`/organizations/${orgId}/profile`, payload, { skipAuthRedirect: true })
+      .patch(`/organizations/${orgId}/profile`, payload, {
+        skipAuthRedirect: true,
+      })
       .then((res) => res.data);
   },
 
@@ -243,10 +255,17 @@ const authService = {
       .then((res) => res.data);
   },
 
-  // DELETE org (super admin)
+  // DELETE org (super admin). Backend now CLOSES the organization (status
+  // "deleted"): members keep their accounts, admins are blocked, nothing is deleted.
   deleteOrganizationById(id) {
     return api.delete(`/organizations/${id}`).then((res) => res.data);
   },
+
+  // POST restore a closed org (super admin only). Members are not re-added.
+  restoreOrganization(id) {
+    return api.post(`/organizations/${id}/restore`).then((res) => res.data);
+  },
+
   // Block/unblock individual user (onboarding page)
   toggleUserBlock(userId, blocked) {
     return api
@@ -362,7 +381,7 @@ const authService = {
     return localStorage.getItem("role");
   },
 
-    saveOnboarding({ role, onboardingAnswers }) {
+  saveOnboarding({ role, onboardingAnswers }) {
     return api.patch("/auth/me/onboarding", {
       role: role == null ? role : sanitizePublicRole(role),
       onboardingAnswers,
@@ -388,7 +407,7 @@ const authService = {
   // roleKey. Resolves the admin's org via their email, then returns the same
   // shape as getOrgCapacity(). NOT unwrapped (.data) — component reads res.data.
   getAdminProfileByEmail(email) {
-      return api.get(`/organizations/by-admin-email`, {
+    return api.get(`/organizations/by-admin-email`, {
       params: { email },
       skipAuthRedirect: true,
     });
@@ -396,7 +415,7 @@ const authService = {
 
   // PATCH admin org profile by email (editable fields only, locked fields untouched)
   updateAdminProfileByEmail(email, payload) {
-        return api.patch(`/organizations/by-admin-email/profile`, payload, {
+    return api.patch(`/organizations/by-admin-email/profile`, payload, {
       params: { email },
       skipAuthRedirect: true,
     });
