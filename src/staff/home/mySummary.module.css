@@ -1,41 +1,63 @@
+/* Flat section: the tiles are the cards (same as the Super admin dashboard), no card inside a card */
 .card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 18px 20px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 .title {
-  margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 700;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sx-color-1e293b, #1e293b);
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
 }
 .tile {
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: #f9fafb;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--sx-border-e8e9f1, #e8e9f1);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--sx-bg-ffffff, #ffffff);
 }
+.tileText {
+  min-width: 0;
+}
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.icon_violet { background: var(--sx-bg-ede9fe, #ede9fe); color: var(--sx-color-7c3aed, #7c3aed); }
+.icon_blue { background: var(--sx-bg-dbeafe, #dbeafe); color: var(--sx-color-2563eb, #2563eb); }
+.icon_green { background: var(--sx-bg-dcfce7, #dcfce7); color: var(--sx-color-16a34a, #16a34a); }
+.icon_amber { background: var(--sx-bg-fef3c7, #fef3c7); color: var(--sx-color-d97706, #d97706); }
+.icon_red { background: var(--sx-bg-fee2e2, #fee2e2); color: var(--sx-color-dc2626, #dc2626); }
 .tileWide {
   grid-column: 1 / -1;
 }
 .value {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 600;
   line-height: 1.1;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
 }
 .valueRed {
-  color: #dc2626;
+  color: var(--sx-color-dc2626, #dc2626);
 }
 .label {
   margin-top: 4px;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .stages {
   list-style: none;
@@ -47,28 +69,28 @@
 }
 .stage {
   font-size: 12px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--sx-bg-ffffff, #ffffff);
+  border: 1px solid var(--sx-border-e5e7eb, #e5e7eb);
   border-radius: 999px;
   padding: 2px 10px;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
 }
 .errorBox {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: var(--sx-bg-fef2f2, #fef2f2);
+  color: var(--sx-color-b91c1c, #b91c1c);
+  border: 1px solid var(--sx-border-fecaca, #fecaca);
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 14px;
 }
 .retry {
-  background: #ffffff;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background: var(--sx-bg-ffffff, #ffffff);
+  border: 1px solid var(--sx-border-fecaca, #fecaca);
+  color: var(--sx-color-b91c1c, #b91c1c);
   border-radius: 8px;
   padding: 5px 12px;
   font-weight: 600;
@@ -77,7 +99,7 @@
 .skel {
   height: 74px;
   border-radius: 10px;
-  background: linear-gradient(90deg, #eceff4 25%, #f6f8fb 50%, #eceff4 75%);
+  background: linear-gradient(90deg, var(--sx-bg-eceff4, #eceff4) 25%, var(--sx-bg-f6f8fb, #f6f8fb) 50%, var(--sx-bg-eceff4, #eceff4) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite linear;
 }

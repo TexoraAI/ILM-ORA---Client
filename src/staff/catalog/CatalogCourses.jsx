@@ -1,3 +1,4 @@
+
 "use client";
 
 // Catalog courses (staff). List + "New catalog course". Row click opens the detail screen.

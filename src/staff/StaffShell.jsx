@@ -1,25 +1,173 @@
 "use client";
 
-// Staff layout chrome: sidebar (drawer under 900px), top bar with bell, user, logout.
-import { useEffect, useState } from "react";
+// Staff layout chrome: main sidebar (drawer under 900px), top bar with page search, bell and user menu,
+// and a sub sidebar for the active module (same layout as the Super admin panel).
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, LogOut, Menu as MenuIcon, X } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
+  LogOut,
+  Menu as MenuIcon,
+  Search,
+  X,
+} from "lucide-react";
 import { useLocation, useNavigate } from "@/lib/routerCompat";
 import auth from "@/auth";
 import apiClient from "@/services/apiClient";
 import { useStaff, formatRoleCode, getDisplayName } from "./StaffContext";
-import {
-  staffMenu,
-  getVisibleMenu,
-  getItemLabel,
-  getMenuItem,
-  isItemActive,
-} from "./menu";
+import { staffMenu, getVisibleModules, getItemLabel, getMenuItem, isItemActive } from "./menu";
 import styles from "./staff.module.css";
 
 const UNREAD_PATH = "/auth/sales/alerts/unread-count"; // no "/api" prefix
 const POLL_MS = 60 * 1000;
 const VISIBLE_MIN_GAP_MS = 30 * 1000;
+const COLLAPSE_KEY = "staff_sidebar_collapsed";
+
+function readFlag(key) {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+function writeFlag(key, value) {
+  try {
+    localStorage.setItem(key, value ? "1" : "0");
+  } catch (_) {
+    // storage can be blocked; the choice then lasts for this visit only
+  }
+}
+
+function Brand({ compact }) {
+  return (
+    <span className={styles.brandWrap}>
+      <span className={styles.brand}>
+        <span className={styles.brandIlm}>ILM</span> <span className={styles.brandOra}>ORA</span>
+      </span>
+      {compact ? null : <span className={styles.brandSub}>Staff panel</span>}
+    </span>
+  );
+}
+
+// "Search pages..." box in the top bar. Ctrl/Cmd + K focuses it. Only pages the user may see are listed.
+function PageSearch({ entries, onGo }) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const inputRef = useRef(null);
+  const boxRef = useRef(null);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return entries.slice(0, 8);
+    return entries
+      .filter((e) => `${e.label} ${e.module} ${e.description || ""}`.toLowerCase().includes(q))
+      .slice(0, 8);
+  }, [entries, query]);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "k") {
+        e.preventDefault();
+        if (inputRef.current) inputRef.current.focus();
+        setOpen(true);
+      }
+    };
+    const onDown = (e) => {
+      if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, []);
+
+  const go = (entry) => {
+    if (!entry) return;
+    setOpen(false);
+    setQuery("");
+    if (inputRef.current) inputRef.current.blur();
+    onGo(entry.href);
+  };
+
+  const onInputKey = (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpen(true);
+      setIndex((i) => (results.length ? (i + 1) % results.length : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setIndex((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      go(results[index]);
+    } else if (e.key === "Escape") {
+      setOpen(false);
+      if (inputRef.current) inputRef.current.blur();
+    }
+  };
+
+  return (
+    <div className={styles.search} ref={boxRef}>
+      <Search size={18} aria-hidden="true" className={styles.searchIcon} />
+      <input
+        ref={inputRef}
+        type="search"
+        className={styles.searchInput}
+        placeholder="Search pages... (e.g. Leads)"
+        aria-label="Search pages"
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls="staff-search-list"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={onInputKey}
+      />
+      <kbd className={styles.searchKey} aria-hidden="true">
+        Ctrl + K
+      </kbd>
+      {open ? (
+        <ul id="staff-search-list" className={styles.searchList} role="listbox">
+          {results.length === 0 ? (
+            <li className={styles.searchEmpty}>No pages found</li>
+          ) : (
+            results.map((r, i) => {
+              const Icon = r.icon;
+              return (
+                <li key={r.key} role="option" aria-selected={i === index}>
+                  <button
+                    type="button"
+                    className={`${styles.searchItem} ${i === index ? styles.searchItemOn : ""}`}
+                    onMouseEnter={() => setIndex(i)}
+                    onClick={() => go(r)}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    <span className={styles.searchLabel}>{r.label}</span>
+                    <span className={styles.searchModule}>{r.module}</span>
+                  </button>
+                </li>
+              );
+            })
+          )}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 function FullPageMessage({ title, text, children }) {
   return (
@@ -67,6 +215,49 @@ export default function StaffShell({ children }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [unread, setUnread] = useState(null); // null until the first good answer
   const [bellOff, setBellOff] = useState(false);
+  const [collapsed, setCollapsed] = useState(false); // main sidebar: icons only
+  const [openGroups, setOpenGroups] = useState({}); // module key -> folded open (accordion in main sidebar)
+  const [userOpen, setUserOpen] = useState(false);
+  const userRef = useRef(null);
+
+  // Remembered sidebar choices (read after mount so the server and browser first paint match).
+  useEffect(() => {
+    setCollapsed(readFlag(COLLAPSE_KEY));
+  }, []);
+
+  // User menu: closes on outside click, Escape and page change.
+  useEffect(() => {
+    setUserOpen(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!userOpen) return undefined;
+    const onDown = (e) => {
+      if (userRef.current && !userRef.current.contains(e.target)) setUserOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setUserOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [userOpen]);
+
+
+  // Folding sidebar: the module that holds the current page opens by itself.
+  // Clicking a module header only folds / unfolds it; it never changes the page.
+  const [autoOpenedFor, setAutoOpenedFor] = useState(null);
+  const toggleGroup = (key) => {
+    if (collapsed) {
+      setCollapsed(false);
+      writeFlag(COLLAPSE_KEY, false);
+      setOpenGroups((prev) => ({ ...prev, [key]: true }));
+      return;
+    }
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   // Bell only after the real /staff/me answer, and only with tasks:view (the alerts endpoints need it).
   const canSeeBell = !loading && !!me && !error && can("tasks:view");
@@ -179,9 +370,9 @@ export default function StaffShell({ children }) {
 
   if (!me) return <ShellSkeleton />;
 
-  const groups = getVisibleMenu(staff);
+  const modules = getVisibleModules(staff);
 
-  // Page title: the best matching menu item (longest href), else "Staff".
+  // Active page: the best matching menu item (longest href). Its module is the active module.
   let activeItem = null;
   for (const group of staffMenu) {
     for (const item of group.items) {
@@ -193,7 +384,30 @@ export default function StaffShell({ children }) {
       }
     }
   }
-  const pageTitle = activeItem ? getItemLabel(activeItem, staff) : "Staff";
+  const activeModule =
+    (activeItem && modules.find((m) => m.sections.some((sec) => sec.items.some((i) => i.key === activeItem.key)))) ||
+    null;
+  const activeKey = activeModule ? activeModule.key : null;
+  if (activeKey && autoOpenedFor !== `${activeKey}|${pathname}`) {
+    // Page changed: make sure its module is unfolded (other folds stay as the user left them).
+    setAutoOpenedFor(`${activeKey}|${pathname}`);
+    if (!openGroups[activeKey]) setOpenGroups((prev) => ({ ...prev, [activeKey]: true }));
+  }
+
+  const searchEntries = modules.flatMap((m) =>
+    m.sections.flatMap((sec) =>
+      sec.items
+        .filter((item) => item.ready)
+        .map((item) => ({
+          key: item.key,
+          href: item.href,
+          icon: item.icon,
+          label: getItemLabel(item, staff),
+          description: item.description,
+          module: m.label,
+        })),
+    ),
+  );
 
   const alertsItem = getMenuItem("alerts");
   const unreadText =
@@ -221,6 +435,10 @@ export default function StaffShell({ children }) {
   }
 
   const name = getDisplayName(me);
+  const initial = (name || "?").trim().charAt(0).toUpperCase() || "?";
+  const roleText = isSuperAdmin
+    ? "Super admin"
+    : roleCodes.map((code) => formatRoleCode(code)).join(", ");
 
   return (
     <div className={styles.shell}>
@@ -230,11 +448,28 @@ export default function StaffShell({ children }) {
 
       <aside
         id="staff-sidebar"
-        className={`${styles.sidebar} ${drawerOpen ? styles.sidebarOpen : ""}`}
+        className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ""} ${drawerOpen ? styles.sidebarOpen : ""}`}
         aria-label="Staff navigation"
       >
         <div className={styles.sidebarHead}>
-          <span className={styles.brand}>ILM ORA Staff</span>
+          <Brand compact={collapsed} />
+          <button
+            type="button"
+            className={`${styles.collapseBtn} ${styles.desktopOnly}`}
+            onClick={() => {
+              const next = !collapsed;
+              setCollapsed(next);
+              writeFlag(COLLAPSE_KEY, next);
+            }}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <ChevronsRight size={16} aria-hidden="true" />
+            ) : (
+              <ChevronsLeft size={16} aria-hidden="true" />
+            )}
+          </button>
           <button
             type="button"
             className={styles.iconBtn + " " + styles.drawerClose}
@@ -246,42 +481,107 @@ export default function StaffShell({ children }) {
         </div>
 
         <nav className={styles.nav}>
-          {groups.map((group) => (
-            <div key={group.key} className={styles.group}>
-              {group.title ? <div className={styles.groupTitle}>{group.title}</div> : null}
-              <ul className={styles.list}>
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const label = getItemLabel(item, staff);
-                  if (!item.ready) {
-                    return (
-                      <li key={item.key}>
-                        <span className={`${styles.item} ${styles.itemDisabled}`} aria-disabled="true">
-                          <Icon size={18} aria-hidden="true" />
-                          <span className={styles.itemLabel}>{label}</span>
-                          <span className={styles.soon}>Soon</span>
-                        </span>
-                      </li>
-                    );
-                  }
-                  const active = isItemActive(item, pathname);
-                  return (
-                    <li key={item.key}>
-                      <Link
-                        href={item.href}
-                        className={`${styles.item} ${active ? styles.itemActive : ""}`}
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => setDrawerOpen(false)}
-                      >
-                        <Icon size={18} aria-hidden="true" />
-                        <span className={styles.itemLabel}>{label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          <ul className={styles.list}>
+            {modules.map((mod) => {
+              const Icon = mod.icon;
+              const active = !!activeModule && activeModule.key === mod.key;
+
+              // Nothing clickable in this module yet.
+              if (!mod.href) {
+                return (
+                  <li key={mod.key}>
+                    <span className={`${styles.item} ${styles.itemDisabled}`} aria-disabled="true">
+                      <Icon size={18} aria-hidden="true" />
+                      <span className={styles.itemLabel}>{mod.label}</span>
+                      <span className={styles.soon}>Soon</span>
+                    </span>
+                  </li>
+                );
+              }
+
+              // One page only: plain link, no fold.
+              if (mod.itemCount === 1) {
+                return (
+                  <li key={mod.key}>
+                    <Link
+                      href={mod.href}
+                      className={`${styles.item} ${active ? styles.itemActive : ""}`}
+                      aria-current={active ? "page" : undefined}
+                      title={collapsed ? mod.label : undefined}
+                      onClick={() => setDrawerOpen(false)}
+                    >
+                      <Icon size={18} aria-hidden="true" />
+                      <span className={styles.itemLabel}>{mod.label}</span>
+                    </Link>
+                  </li>
+                );
+              }
+
+              // Several pages: header folds / unfolds the pages below it (no navigation).
+              const isOpen = !collapsed && !!openGroups[mod.key];
+              const foldId = `staff-fold-${mod.key}`;
+              return (
+                <li key={mod.key}>
+                  <button
+                    type="button"
+                    className={`${styles.item} ${styles.groupBtn} ${active && !isOpen ? styles.itemActive : ""}`}
+                    onClick={() => toggleGroup(mod.key)}
+                    aria-expanded={isOpen}
+                    aria-controls={foldId}
+                    title={collapsed ? mod.label : undefined}
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    <span className={styles.itemLabel}>{mod.label}</span>
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ""}`}
+                    />
+                  </button>
+
+                  {isOpen ? (
+                    <div id={foldId} className={styles.fold}>
+                      {mod.sections.map((section, si) => (
+                        <div key={section.title || si} className={styles.foldSection}>
+                          {section.title && mod.sections.length > 1 ? (
+                            <div className={styles.foldTitle}>{section.title}</div>
+                          ) : null}
+                          <ul className={styles.list}>
+                            {section.items.map((item) => {
+                              const label = getItemLabel(item, staff);
+                              if (!item.ready) {
+                                return (
+                                  <li key={item.key}>
+                                    <span className={`${styles.foldItem} ${styles.itemDisabled}`} aria-disabled="true">
+                                      <span className={styles.itemLabel}>{label}</span>
+                                      <span className={styles.soon}>Soon</span>
+                                    </span>
+                                  </li>
+                                );
+                              }
+                              const itemActive = isItemActive(item, pathname);
+                              return (
+                                <li key={item.key}>
+                                  <Link
+                                    href={item.href}
+                                    className={`${styles.foldItem} ${itemActive ? styles.foldItemActive : ""}`}
+                                    aria-current={itemActive ? "page" : undefined}
+                                    onClick={() => setDrawerOpen(false)}
+                                  >
+                                    <span className={styles.itemLabel}>{label}</span>
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </nav>
       </aside>
 
@@ -298,32 +598,59 @@ export default function StaffShell({ children }) {
             <MenuIcon size={22} aria-hidden="true" />
           </button>
 
-          <div className={styles.pageTitle}>{pageTitle}</div>
+          <PageSearch entries={searchEntries} onGo={(href) => navigate(href)} />
 
           <div className={styles.topRight}>
             {bell}
-            <div className={styles.userBox}>
-              <span className={styles.userName}>{name}</span>
-              <span className={styles.chips}>
-                {isSuperAdmin ? (
-                  <span className={styles.chip}>Super admin</span>
-                ) : (
-                  roleCodes.map((code) => (
-                    <span key={code} className={styles.chip}>
-                      {formatRoleCode(code)}
+            <div className={styles.userWrap} ref={userRef}>
+              <button
+                type="button"
+                className={styles.userBtn}
+                onClick={() => setUserOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={userOpen}
+              >
+                <span className={styles.avatar} aria-hidden="true">
+                  {initial}
+                </span>
+                <span className={styles.userBox}>
+                  <span className={styles.userName}>{name}</span>
+                  <span className={styles.userRole}>{roleText}</span>
+                </span>
+                <ChevronDown size={14} aria-hidden="true" className={styles.userCaret} />
+              </button>
+              {userOpen ? (
+                <div className={styles.userMenu} role="menu">
+                  <div className={styles.userMenuHead}>
+                    <div className={styles.userMenuName}>{name}</div>
+                    {me.email ? <div className={styles.userMenuEmail}>{me.email}</div> : null}
+                    <span className={styles.chips}>
+                      {isSuperAdmin ? (
+                        <span className={styles.chip}>Super admin</span>
+                      ) : (
+                        roleCodes.map((code) => (
+                          <span key={code} className={styles.chip}>
+                            {formatRoleCode(code)}
+                          </span>
+                        ))
+                      )}
                     </span>
-                  ))
-                )}
-              </span>
+                  </div>
+                  <button type="button" role="menuitem" className={styles.userMenuItem} onClick={handleLogout}>
+                    <LogOut size={16} aria-hidden="true" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              ) : null}
             </div>
-            <button type="button" className={styles.btnGhost} onClick={handleLogout}>
-              <LogOut size={16} aria-hidden="true" />
-              <span className={styles.logoutText}>Logout</span>
-            </button>
           </div>
         </header>
 
-        <main className={styles.content}>{children}</main>
+        <div className={styles.body}>
+          <main className={`${styles.content} ${styles.contentSolo}`}>
+            <div className={styles.contentInner}>{children}</div>
+          </main>
+        </div>
       </div>
     </div>
   );

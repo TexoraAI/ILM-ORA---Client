@@ -5,11 +5,11 @@
 
 .aside {
   position: sticky;
-  top: 74px;
+  top: 80px;
   flex: 0 0 var(--dock-w);
   width: var(--dock-w);
-  height: calc(100vh - 90px);
-  height: calc(100dvh - 90px);
+  height: calc(100vh - 96px);
+  height: calc(100dvh - 96px);
   min-width: 0;
   animation: dockIn 0.22s ease;
 }
@@ -22,26 +22,26 @@
   cursor: col-resize; touch-action: none;
 }
 .gripBar { width: 3px; height: 44px; border-radius: 4px; background: #cbd5e1; transition: background 0.2s; }
-.grip:hover .gripBar { background: #6366f1; }
+.grip:hover .gripBar { background: #7c3aed; }
 
 .panel {
   display: flex; flex-direction: column; height: 100%; min-height: 0;
-  background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px;
+  background: var(--sx-bg-ffffff, #ffffff); border: 1px solid var(--sx-border-e5e7eb, #e5e7eb); border-radius: 14px;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); overflow: hidden;
 }
 .head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 14px 12px 18px; border-bottom: 1px solid #e5e7eb; background: #ffffff;
+  padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--sx-border-e5e7eb, #e5e7eb); background: var(--sx-bg-ffffff, #ffffff);
 }
-.title { margin: 0; font-size: 15px; font-weight: 700; color: #111827; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title { margin: 0; font-size: 15px; font-weight: 700; color: var(--sx-color-111827, #111827); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; gap: 2px; flex-shrink: 0; }
 .iconBtn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 34px; height: 34px; border: none; border-radius: 8px; background: transparent;
-  color: #4b5563; cursor: pointer; text-decoration: none;
+  color: var(--sx-color-4b5563, #4b5563); cursor: pointer; text-decoration: none;
 }
-.iconBtn:hover { background: #f3f4f6; color: #111827; }
-.iconBtn:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
+.iconBtn:hover { background: var(--sx-bg-f3f4f6, #f3f4f6); color: var(--sx-color-111827, #111827); }
+.iconBtn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 1px; }
 
 /* transform makes .body the containing block of fixed descendants (dialogs stay inside the panel) */
 .body { position: relative; flex: 1; min-height: 0; overflow: hidden; transform: translateZ(0); }
@@ -49,7 +49,7 @@
 
 /* Dialogs opened inside the panel become a solid pane: no dim layer, no blur, no floating card */
 .body :global([class*="backdrop"]) {
-  background: #ffffff !important;
+  background: var(--sx-bg-ffffff, #ffffff) !important;
   padding: 0 !important;
   align-items: stretch !important;
   justify-content: stretch !important;

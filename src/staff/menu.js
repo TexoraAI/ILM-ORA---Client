@@ -18,6 +18,8 @@ import {
   Hourglass,
   Library,
   Trash2,
+  Briefcase,
+  GraduationCap,
 } from "lucide-react";
 
 export const staffMenu = [
@@ -203,4 +205,95 @@ export function isItemActive(item, pathname) {
   const path = (pathname || "").replace(/\/+$/, "") || "/";
   if (item.href === "/staff") return path === "/staff";
   return path === item.href || path.startsWith(item.href + "/");
+}
+
+// ---------------------------------------------------------------------------
+// Layout layer (UI only). Groups the items above into the main-sidebar modules
+// and the sub-sidebar sections. It never decides who may see what: visibility
+// always comes from group.show + item.show above, so permissions are unchanged.
+// ---------------------------------------------------------------------------
+export const staffModules = [
+  {
+    key: "overview",
+    label: "Overview",
+    icon: LayoutDashboard,
+    sections: [{ title: null, keys: ["overview"] }],
+  },
+  {
+    key: "sales",
+    label: "Sales CRM",
+    icon: Briefcase,
+    sections: [
+      { title: "Main", keys: ["leads", "tasks", "alerts"] },
+      { title: "Manager", keys: ["dashboard", "assignment-rules", "templates", "imports"] },
+    ],
+  },
+  {
+    key: "academics",
+    label: "Trainers & Batches",
+    icon: GraduationCap,
+    sections: [
+      { title: "Main", keys: ["trainer-applications", "batch-templates", "waitlist-demand"] },
+    ],
+  },
+  {
+    key: "catalog",
+    label: "Catalog",
+    icon: Library,
+    sections: [{ title: "Main", keys: ["catalog", "trash"] }],
+  },
+  {
+    key: "superadmin",
+    label: "Super admin",
+    icon: ShieldCheck,
+    sections: [{ title: "Main", keys: ["provisioning"] }],
+  },
+];
+
+// Modules the user may see. Each has sections with the visible items, plus
+// `href` (first clickable item) for the main sidebar link.
+// An item that no module lists is put in a "More" module so it is never lost.
+export function getVisibleModules(ctx) {
+  const visible = new Map(); // item key -> item
+  for (const group of staffMenu) {
+    if (!group.show(ctx)) continue;
+    for (const item of group.items) {
+      if (item.show(ctx)) visible.set(item.key, item);
+    }
+  }
+
+  const used = new Set();
+  const modules = staffModules.map((mod) => ({
+    key: mod.key,
+    label: mod.label,
+    icon: mod.icon,
+    sections: mod.sections.map((section) => ({
+      title: section.title,
+      items: section.keys
+        .filter((k) => visible.has(k))
+        .map((k) => {
+          used.add(k);
+          return visible.get(k);
+        }),
+    })),
+  }));
+
+  const leftovers = [...visible.values()].filter((item) => !used.has(item.key));
+  if (leftovers.length > 0) {
+    modules.push({
+      key: "more",
+      label: "More",
+      icon: LayoutDashboard,
+      sections: [{ title: "Main", items: leftovers }],
+    });
+  }
+
+  return modules
+    .map((mod) => {
+      const sections = mod.sections.filter((s) => s.items.length > 0);
+      const all = sections.flatMap((s) => s.items);
+      const first = all.find((item) => item.ready);
+      return { ...mod, sections, itemCount: all.length, href: first ? first.href : null };
+    })
+    .filter((mod) => mod.itemCount > 0);
 }

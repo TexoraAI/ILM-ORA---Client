@@ -5,6 +5,7 @@
 //      myOpenTasks, myOverdueTasks, unreadAlerts }
 // 403 means this user has no summary: the card hides itself silently.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, Bell, CalendarClock, Clock, Inbox, ListChecks, Users } from "lucide-react";
 import apiClient, { getApiErrorMessage } from "@/services/apiClient";
 import { useStaff } from "@/staff/StaffContext";
 import styles from "./mySummary.module.css";
@@ -37,11 +38,18 @@ function normalize(raw) {
   };
 }
 
-function Tile({ label, value, red }) {
+function Tile({ label, value, red, icon: Icon, tone = "violet" }) {
   return (
     <div className={styles.tile}>
-      <div className={`${styles.value} ${red && value > 0 ? styles.valueRed : ""}`}>{value}</div>
-      <div className={styles.label}>{label}</div>
+      {Icon ? (
+        <span className={`${styles.icon} ${styles[`icon_${tone}`] || ""}`} aria-hidden="true">
+          <Icon size={20} />
+        </span>
+      ) : null}
+      <div className={styles.tileText}>
+        <div className={`${styles.value} ${red && value > 0 ? styles.valueRed : ""}`}>{value}</div>
+        <div className={styles.label}>{label}</div>
+      </div>
     </div>
   );
 }
@@ -116,24 +124,29 @@ export default function MySummary() {
           ) : null}
           <div className={styles.tiles}>
             <div className={`${styles.tile} ${styles.tileWide}`}>
-              <div className={styles.value}>{data.openTotal}</div>
-              <div className={styles.label}>Open leads</div>
-              {data.stages.length > 0 ? (
-                <ul className={styles.stages}>
-                  {data.stages.map((s) => (
-                    <li key={s.code} className={styles.stage}>
-                      {stageText(s.code)}: {s.count}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <span className={`${styles.icon} ${styles.icon_violet}`} aria-hidden="true">
+                <Users size={20} />
+              </span>
+              <div className={styles.tileText}>
+                <div className={styles.value}>{data.openTotal}</div>
+                <div className={styles.label}>Open leads</div>
+                {data.stages.length > 0 ? (
+                  <ul className={styles.stages}>
+                    {data.stages.map((s) => (
+                      <li key={s.code} className={styles.stage}>
+                        {stageText(s.code)}: {s.count}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             </div>
-            <Tile label="New, not yet worked" value={data.newUnworked} />
-            <Tile label="Overdue leads" value={data.overdueLeads} red />
-            <Tile label="Follow-ups due today" value={data.followUpsDueToday} />
-            <Tile label="My open tasks" value={data.myOpenTasks} />
-            <Tile label="My overdue tasks" value={data.myOverdueTasks} red />
-            <Tile label="Unread alerts" value={data.unreadAlerts} />
+            <Tile label="New, not yet worked" value={data.newUnworked} icon={Inbox} tone="blue" />
+            <Tile label="Overdue leads" value={data.overdueLeads} red icon={AlertTriangle} tone="red" />
+            <Tile label="Follow-ups due today" value={data.followUpsDueToday} icon={CalendarClock} tone="amber" />
+            <Tile label="My open tasks" value={data.myOpenTasks} icon={ListChecks} tone="green" />
+            <Tile label="My overdue tasks" value={data.myOverdueTasks} red icon={Clock} tone="red" />
+            <Tile label="Unread alerts" value={data.unreadAlerts} icon={Bell} tone="violet" />
           </div>
         </>
       ) : null}

@@ -73,7 +73,7 @@ export default function ReviewerSummary() {
 
   return (
     <section className={styles.summaryCard} aria-label="Trainer applications">
-      <h2 className={styles.cardTitle}>Trainer applications</h2>
+      <h2 className={styles.summaryTitle}>Trainer applications</h2>
 
       {loading && !data ? (
         <div className={styles.tiles} aria-busy="true">

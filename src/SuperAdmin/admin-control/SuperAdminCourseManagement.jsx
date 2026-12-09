@@ -1,1192 +1,646 @@
 "use client";
 
-// import { courseService } from "@/services/courseService";
-// import {
-//   ArrowLeft,
-//   BookOpen,
-//   Layers,
-//   Mail,
-//   Search,
-//   Tag,
-//   Users,
-//   Globe,
-// } from "lucide-react";
-// import { useEffect, useState } from "react";
-// import { useNavigate } from "react-router-dom";
-
-// /* ─── Styles ──────────────────────────────────────────────────────────── */
-// const STYLES = `
-// @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-
-// :root {
-//   --bg:#f1f5f9;--card:#ffffff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;
-//   --c1:#a78bfa;--c2:#fb923c;--c3:#34d399;--c4:#22d3ee;--cr:#f87171;
-//   --sh:0 4px 24px rgba(0,0,0,0.06);--shl:0 8px 40px rgba(0,0,0,0.10);--r:20px;
-// }
-// .sm-dk {
-//   --bg:#0a0a0a;--card:#111111;--tx:#ffffff;--mu:#94a3b8;
-//   --bd:rgba(255,255,255,0.06);
-//   --sh:0 4px 24px rgba(0,0,0,0.40);--shl:0 8px 40px rgba(0,0,0,0.60);
-// }
-
-// .sm { font-family:'Poppins',sans-serif;min-height:100vh;background:var(--bg);color:var(--tx);padding:24px;box-sizing:border-box; }
-// .sm-inner { max-width:1300px;margin:0 auto;display:flex;flex-direction:column;gap:20px; }
-
-// /* ── header ── */
-// .sm-hdr { background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:24px 28px;box-shadow:var(--sh);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap; }
-// .sm-hdr-l { display:flex;align-items:center;gap:14px; }
-// .sm-back { display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--mu);font-family:'Poppins',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:border-color .2s,color .2s;flex-shrink:0; }
-// .sm-back:hover { border-color:rgba(167,139,250,.35);color:var(--c1); }
-// .sm-hdr-ico { width:52px;height:52px;border-radius:14px;background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.18);display:flex;align-items:center;justify-content:center;color:var(--c1);flex-shrink:0; }
-// .sm-bdg { display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:50px;border:1px solid var(--bd);background:rgba(167,139,250,.08);color:var(--c1);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px; }
-// .sm-h1 { font-size:22px;font-weight:800;color:var(--tx);margin:0 0 2px; }
-// .sm-sub { font-size:13px;color:var(--mu);margin:0; }
-// .sm-chips { display:flex;gap:10px;flex-wrap:wrap; }
-// .sm-chip { display:flex;align-items:center;gap:7px;padding:10px 18px;border-radius:13px;background:var(--bg);border:1px solid var(--bd);font-size:13px;font-weight:700;white-space:nowrap;box-shadow:var(--sh); }
-
-// /* ── tabs ── */
-// .sm-tabs { display:flex;gap:4px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:5px;width:fit-content;box-shadow:var(--sh); }
-// .sm-tab { display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:12px;border:none;font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;background:transparent;color:var(--mu); }
-// .sm-tab:hover { color:var(--c1); }
-// .sm-tab.sm-tab-active { background:rgba(167,139,250,.12);color:var(--c1);border:1px solid rgba(167,139,250,.25); }
-
-// /* ── toolbar ── */
-// .sm-toolbar { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
-// .sm-search { position:relative; }
-// .sm-search svg { position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mu); }
-// .sm-search input { padding:10px 14px 10px 38px;border-radius:13px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-family:'Poppins',sans-serif;font-size:13px;font-weight:500;outline:none;width:280px;transition:border-color .2s,box-shadow .2s; }
-// .sm-search input::placeholder { color:var(--mu); }
-// .sm-search input:focus { border-color:var(--c1);box-shadow:0 0 0 3px rgba(167,139,250,.12); }
-
-// /* ── card ── */
-// .sm-card { background:var(--card);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden; }
-// .sm-card-head { display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--bd);background:var(--bg); }
-// .sm-card-title { font-size:13px;font-weight:700;color:var(--tx);margin:0 0 2px; }
-// .sm-card-sub { font-size:11px;color:var(--mu);margin:0; }
-
-// /* ── skeleton ── */
-// .sm-skel { display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--bd);animation:sm-pulse 1.4s ease-in-out infinite; }
-// .sm-skel-l { display:flex;align-items:center;gap:12px; }
-// .sm-skel-sq { width:38px;height:38px;border-radius:12px;background:var(--bd); }
-// .sm-skel-line { height:10px;border-radius:6px;background:var(--bd); }
-// .sm-skel-pill { height:22px;width:80px;border-radius:30px;background:var(--bd); }
-// @keyframes sm-pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
-
-// /* ── empty ── */
-// .sm-empty { display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 20px;gap:12px;text-align:center; }
-// .sm-empty-ico { width:56px;height:56px;border-radius:16px;background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.15);display:flex;align-items:center;justify-content:center;color:var(--c1); }
-// .sm-empty-t { font-size:14px;font-weight:700;color:var(--tx);margin:0 0 4px; }
-// .sm-empty-s { font-size:12px;color:var(--mu);margin:0; }
-
-// /* ── table ── */
-// table.sm-t { width:100%;border-collapse:collapse;font-size:13px; }
-// .sm-t thead th { padding:11px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;background:var(--bg);border-bottom:1px solid var(--bd); }
-// .sm-t thead th:first-child { padding-left:22px; }
-// .sm-t thead th:last-child { padding-right:22px; }
-// .sm-t tbody tr { border-bottom:1px solid var(--bd);transition:background .15s; }
-// .sm-t tbody tr:last-child { border-bottom:none; }
-// .sm-t tbody tr:hover { background:rgba(167,139,250,.025); }
-// .sm-t tbody td { padding:12px 14px;vertical-align:middle; }
-// .sm-t tbody td:first-child { padding-left:22px; }
-// .sm-t tbody td:last-child { padding-right:22px; }
-// .sm-idx { font-size:12px;font-weight:700;color:var(--mu); }
-// .sm-course-cell { display:flex;align-items:center;gap:12px; }
-// .sm-course-av { width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
-// .sm-course-name { font-size:13px;font-weight:700;color:var(--tx);transition:color .15s; }
-// .sm-t tbody tr:hover .sm-course-name { color:var(--c1); }
-// .sm-cat-tag { display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;border:1px solid; }
-// .sm-trainer-cell { display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mu); }
-// .sm-status-ok { display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.20);color:var(--c3); }
-// .sm-dot { width:6px;height:6px;border-radius:50%;background:var(--c3);animation:sm-blink 1.4s ease-in-out infinite; }
-// @keyframes sm-blink { 0%,100%{opacity:1} 50%{opacity:.3} }
-// .sm-count-cell { display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--tx); }
-// `;
-
-// if (!document.getElementById("sm-st")) {
-//   const t = document.createElement("style");
-//   t.id = "sm-st";
-//   t.textContent = STYLES;
-//   document.head.appendChild(t);
-// }
-
-// /* ── helpers ── */
-// const isDark = () =>
-//   document.documentElement.classList.contains("dark") ||
-//   document.body.classList.contains("dark") ||
-//   window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-// const CAT_COLORS = [
-//   {
-//     bg: "rgba(167,139,250,.10)",
-//     color: "var(--c1)",
-//     bd: "rgba(167,139,250,.20)",
-//   },
-//   {
-//     bg: "rgba(34,211,238,.10)",
-//     color: "var(--c4)",
-//     bd: "rgba(34,211,238,.20)",
-//   },
-//   {
-//     bg: "rgba(251,146,60,.10)",
-//     color: "var(--c2)",
-//     bd: "rgba(251,146,60,.20)",
-//   },
-//   {
-//     bg: "rgba(52,211,153,.10)",
-//     color: "var(--c3)",
-//     bd: "rgba(52,211,153,.20)",
-//   },
-//   {
-//     bg: "rgba(248,113,113,.10)",
-//     color: "var(--cr)",
-//     bd: "rgba(248,113,113,.20)",
-//   },
-// ];
-// const catColor = (val) =>
-//   CAT_COLORS[(String(val)?.charCodeAt(0) ?? 0) % CAT_COLORS.length];
-
-// const GRAD_BG = [
-//   "linear-gradient(135deg,#6d28d9,#4338ca)",
-//   "linear-gradient(135deg,#0891b2,#0e7490)",
-//   "linear-gradient(135deg,#be123c,#9f1239)",
-//   "linear-gradient(135deg,#b45309,#92400e)",
-//   "linear-gradient(135deg,#047857,#065f46)",
-//   "linear-gradient(135deg,#1d4ed8,#1e40af)",
-// ];
-// const gradBg = (val) =>
-//   GRAD_BG[(String(val)?.charCodeAt(0) ?? 0) % GRAD_BG.length];
-
-// /* ════════════════════════════════════════════════════════════════════
-//    COURSES TAB
-// ════════════════════════════════════════════════════════════════════ */
-// const CoursesTab = ({ courses, loading }) => {
-//   const [search, setSearch] = useState("");
-
-//   const filtered = courses.filter(
-//     (c) =>
-//       c.name.toLowerCase().includes(search.toLowerCase()) ||
-//       (c.trainerEmail || "").toLowerCase().includes(search.toLowerCase()) ||
-//       (c.category || "").toLowerCase().includes(search.toLowerCase()),
-//   );
-
-//   return (
-//     <>
-//       <div className="sm-toolbar">
-//         <div className="sm-search">
-//           <Search size={14} />
-//           <input
-//             placeholder="Search by course, trainer, or category…"
-//             value={search}
-//             onChange={(e) => setSearch(e.target.value)}
-//           />
-//         </div>
-//       </div>
-
-//       <div className="sm-card">
-//         <div className="sm-card-head">
-//           <div>
-//             <p className="sm-card-title">Independent Trainer Courses</p>
-//             <p className="sm-card-sub">
-//               {filtered.length} course{filtered.length !== 1 && "s"} found
-//             </p>
-//           </div>
-//         </div>
-
-//         {loading &&
-//           [1, 2, 3, 4].map((i) => (
-//             <div key={i} className="sm-skel">
-//               <div className="sm-skel-l">
-//                 <div className="sm-skel-sq" />
-//                 <div>
-//                   <div
-//                     className="sm-skel-line"
-//                     style={{ width: 160, marginBottom: 8 }}
-//                   />
-//                   <div className="sm-skel-line" style={{ width: 110 }} />
-//                 </div>
-//               </div>
-//               <div className="sm-skel-pill" />
-//             </div>
-//           ))}
-
-//         {!loading && filtered.length === 0 && (
-//           <div className="sm-empty">
-//             <div className="sm-empty-ico">
-//               <BookOpen size={26} />
-//             </div>
-//             <p className="sm-empty-t">No courses found</p>
-//             <p className="sm-empty-s">
-//               Courses created by independent trainers (no organization) will
-//               appear here
-//             </p>
-//           </div>
-//         )}
-
-//         {!loading && filtered.length > 0 && (
-//           <table className="sm-t">
-//             <thead>
-//               <tr>
-//                 <th>#</th>
-//                 <th>Course</th>
-//                 <th>Category</th>
-//                 <th>Trainer</th>
-//                 <th>Batch ID</th>
-//                 <th>Status</th>
-//               </tr>
-//             </thead>
-//             <tbody>
-//               {filtered.map((c, i) => {
-//                 const cc = catColor(c.category);
-//                 return (
-//                   <tr key={c.id}>
-//                     <td>
-//                       <span className="sm-idx">
-//                         {String(i + 1).padStart(2, "0")}
-//                       </span>
-//                     </td>
-//                     <td>
-//                       <div className="sm-course-cell">
-//                         <div
-//                           className="sm-course-av"
-//                           style={{ background: gradBg(c.name) }}
-//                         >
-//                           <BookOpen size={16} color="white" />
-//                         </div>
-//                         <span className="sm-course-name">{c.name}</span>
-//                       </div>
-//                     </td>
-//                     <td>
-//                       <span
-//                         className="sm-cat-tag"
-//                         style={{
-//                           background: cc.bg,
-//                           color: cc.color,
-//                           borderColor: cc.bd,
-//                         }}
-//                       >
-//                         <Tag size={11} /> {c.category || "—"}
-//                       </span>
-//                     </td>
-//                     <td>
-//                       <div className="sm-trainer-cell">
-//                         <Mail size={12} /> {c.trainerEmail}
-//                       </div>
-//                     </td>
-//                     <td>
-//                       <span
-//                         style={{
-//                           fontSize: 12,
-//                           fontWeight: 600,
-//                           color: "var(--mu)",
-//                         }}
-//                       >
-//                         #{c.batchId}
-//                       </span>
-//                     </td>
-//                     <td>
-//                       <span className="sm-status-ok">
-//                         <span className="sm-dot" /> PUBLISHED
-//                       </span>
-//                     </td>
-//                   </tr>
-//                 );
-//               })}
-//             </tbody>
-//           </table>
-//         )}
-//       </div>
-//     </>
-//   );
-// };
-
-// /* ════════════════════════════════════════════════════════════════════
-//    CATEGORIES TAB
-// ════════════════════════════════════════════════════════════════════ */
-// const CategoriesTab = ({ courses, loading }) => {
-//   const [search, setSearch] = useState("");
-
-//   // Derive category counts from the same courses list — no extra API call needed
-//   const categoryMap = {};
-//   courses.forEach((c) => {
-//     const cat = c.category || "Uncategorized";
-//     categoryMap[cat] = (categoryMap[cat] || 0) + 1;
-//   });
-//   const allCategories = Object.entries(categoryMap).map(([name, count]) => ({
-//     name,
-//     count,
-//   }));
-
-//   const filtered = allCategories.filter((c) =>
-//     c.name.toLowerCase().includes(search.toLowerCase()),
-//   );
-
-//   return (
-//     <>
-//       <div className="sm-toolbar">
-//         <div className="sm-search">
-//           <Search size={14} />
-//           <input
-//             placeholder="Search categories…"
-//             value={search}
-//             onChange={(e) => setSearch(e.target.value)}
-//           />
-//         </div>
-//       </div>
-
-//       <div className="sm-card">
-//         <div className="sm-card-head">
-//           <div>
-//             <p className="sm-card-title">Course Categories</p>
-//             <p className="sm-card-sub">
-//               {filtered.length} categor{filtered.length !== 1 ? "ies" : "y"}{" "}
-//               found
-//             </p>
-//           </div>
-//         </div>
-
-//         {loading &&
-//           [1, 2, 3].map((i) => (
-//             <div key={i} className="sm-skel">
-//               <div className="sm-skel-l">
-//                 <div className="sm-skel-sq" />
-//                 <div>
-//                   <div
-//                     className="sm-skel-line"
-//                     style={{ width: 140, marginBottom: 8 }}
-//                   />
-//                   <div className="sm-skel-line" style={{ width: 80 }} />
-//                 </div>
-//               </div>
-//               <div className="sm-skel-pill" />
-//             </div>
-//           ))}
-
-//         {!loading && filtered.length === 0 && (
-//           <div className="sm-empty">
-//             <div className="sm-empty-ico">
-//               <Layers size={26} />
-//             </div>
-//             <p className="sm-empty-t">No categories found</p>
-//             <p className="sm-empty-s">
-//               Categories are derived from independent trainer courses
-//             </p>
-//           </div>
-//         )}
-
-//         {!loading && filtered.length > 0 && (
-//           <table className="sm-t">
-//             <thead>
-//               <tr>
-//                 <th>#</th>
-//                 <th>Category</th>
-//                 <th>Total Courses</th>
-//                 <th>Status</th>
-//               </tr>
-//             </thead>
-//             <tbody>
-//               {filtered.map((c, i) => {
-//                 const cc = catColor(c.name);
-//                 return (
-//                   <tr key={c.name}>
-//                     <td>
-//                       <span className="sm-idx">
-//                         {String(i + 1).padStart(2, "0")}
-//                       </span>
-//                     </td>
-//                     <td>
-//                       <div className="sm-course-cell">
-//                         <div
-//                           className="sm-course-av"
-//                           style={{ background: gradBg(c.name) }}
-//                         >
-//                           <Tag size={16} color="white" />
-//                         </div>
-//                         <span
-//                           className="sm-cat-tag"
-//                           style={{
-//                             background: cc.bg,
-//                             color: cc.color,
-//                             borderColor: cc.bd,
-//                           }}
-//                         >
-//                           <Tag size={11} /> {c.name}
-//                         </span>
-//                       </div>
-//                     </td>
-//                     <td>
-//                       <span className="sm-count-cell">
-//                         <BookOpen size={13} style={{ color: "var(--mu)" }} />
-//                         {c.count} {c.count === 1 ? "course" : "courses"}
-//                       </span>
-//                     </td>
-//                     <td>
-//                       <span className="sm-status-ok">
-//                         <span className="sm-dot" /> Active
-//                       </span>
-//                     </td>
-//                   </tr>
-//                 );
-//               })}
-//             </tbody>
-//           </table>
-//         )}
-//       </div>
-//     </>
-//   );
-// };
-
-// /* ════════════════════════════════════════════════════════════════════
-//    MAIN PAGE
-// ════════════════════════════════════════════════════════════════════ */
-// const SuperAdminCourseManagement = () => {
-//   const navigate = useNavigate();
-//   const [dark, setDark] = useState(isDark);
-//   const [activeTab, setActiveTab] = useState("courses"); // "courses" | "categories"
-//   const [courses, setCourses] = useState([]);
-//   const [loading, setLoading] = useState(true);
-
-//   useEffect(() => {
-//     const o = new MutationObserver(() => setDark(isDark()));
-//     o.observe(document.documentElement, {
-//       attributes: true,
-//       attributeFilter: ["class"],
-//     });
-//     o.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-//     return () => o.disconnect();
-//   }, []);
-
-//   useEffect(() => {
-//     setLoading(true);
-//     courseService
-//       .getIndependentTrainerCourses() // ← new service method
-//       .then((res) => {
-//         const mapped = (res.data || []).map((c) => ({
-//           id: c.id,
-//           name: c.title,
-//           category: c.category,
-//           trainerEmail: c.ownerEmail,
-//           batchId: c.batchId,
-//         }));
-//         setCourses(mapped);
-//       })
-//       .catch((err) => console.error("Failed to load independent courses", err))
-//       .finally(() => setLoading(false));
-//   }, []);
-
-//   // Derive category count for chips
-//   const categoryCount = new Set(
-//     courses.map((c) => c.category || "Uncategorized"),
-//   ).size;
-
-//   return (
-//     <div className={`sm${dark ? " sm-dk" : ""}`}>
-//       <div className="sm-inner">
-//         {/* ── Header ── */}
-//         <div className="sm-hdr">
-//           <div className="sm-hdr-l">
-//             <button className="sm-back" onClick={() => navigate(-1)}>
-//               <ArrowLeft size={14} /> Back
-//             </button>
-//             <div className="sm-hdr-ico">
-//               <BookOpen size={24} />
-//             </div>
-//             <div>
-//               <div className="sm-bdg">
-//                 <Globe size={10} /> Super Admin · Independent Trainers
-//               </div>
-//               <h1 className="sm-h1">Course Management</h1>
-//               <p className="sm-sub">
-//                 Courses created by trainers not linked to any organization
-//               </p>
-//             </div>
-//           </div>
-//           <div className="sm-chips">
-//             <div className="sm-chip">
-//               <BookOpen size={14} style={{ color: "var(--c1)" }} />
-//               <span style={{ fontWeight: 800, color: "var(--c1)" }}>
-//                 {courses.length}
-//               </span>
-//               <span style={{ color: "var(--mu)", fontWeight: 500 }}>
-//                 Courses
-//               </span>
-//             </div>
-//             <div className="sm-chip">
-//               <Layers size={14} style={{ color: "var(--c4)" }} />
-//               <span style={{ fontWeight: 800, color: "var(--c4)" }}>
-//                 {categoryCount}
-//               </span>
-//               <span style={{ color: "var(--mu)", fontWeight: 500 }}>
-//                 Categories
-//               </span>
-//             </div>
-//           </div>
-//         </div>
-
-//         {/* ── Tabs ── */}
-//         <div className="sm-tabs">
-//           <button
-//             className={`sm-tab${activeTab === "courses" ? " sm-tab-active" : ""}`}
-//             onClick={() => setActiveTab("courses")}
-//           >
-//             <BookOpen size={14} /> Courses
-//           </button>
-//           <button
-//             className={`sm-tab${activeTab === "categories" ? " sm-tab-active" : ""}`}
-//             onClick={() => setActiveTab("categories")}
-//           >
-//             <Layers size={14} /> Categories
-//           </button>
-//         </div>
-
-//         {/* ── Tab content ── */}
-//         {activeTab === "courses" ? (
-//           <CoursesTab courses={courses} loading={loading} />
-//         ) : (
-//           <CategoriesTab courses={courses} loading={loading} />
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default SuperAdminCourseManagement;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { courseService } from "@/services/courseService";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   BookOpen,
   Layers,
   Mail,
   Search,
   Tag,
-  Users,
-  Globe,
+  CheckCircle2,
+  Loader2,
+  AlertTriangle,
+  RotateCw,
+  X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
 
-/* ─── Styles ──────────────────────────────────────────────────────────── */
-const STYLES = `
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+/* =====================================================================
+   NOTE
+   - Visual style mirrors the Super Admin "Assessment System" page
+     (lavender banner, clickable stat cards, underline tabs with count
+     badges, summary line + search, white rounded table card).
+   - Styling uses Tailwind utility classes only (no dynamic class-name
+     interpolation, so nothing gets purged in production builds).
+   - Business logic is unchanged: same service call
+     (courseService.getIndependentTrainerCourses), same field mapping,
+     same search fields, same category derivation.
+===================================================================== */
 
-:root {
-  --bg:#f1f5f9;--card:#ffffff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;
-  --c1:#a78bfa;--c2:#fb923c;--c3:#34d399;--c4:#22d3ee;--cr:#f87171;
-  --sh:0 4px 24px rgba(0,0,0,0.06);--shl:0 8px 40px rgba(0,0,0,0.10);--r:16px;
-}
-.sm-dk {
-  --bg:#0a0a0a;--card:#111111;--tx:#ffffff;--mu:#94a3b8;
-  --bd:rgba(255,255,255,0.06);
-  --sh:0 4px 24px rgba(0,0,0,0.40);--shl:0 8px 40px rgba(0,0,0,0.60);
-}
+const SEARCH_MAX = 100;
 
-.sm { font-family:'Poppins',sans-serif;min-height:100vh;background:var(--bg);color:var(--tx);padding:16px 20px;box-sizing:border-box;width:100%; }
-.sm-inner { max-width:100%;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px;box-sizing:border-box; }
-
-/* ── header (compact, colorful gradient hero — color switches per tab) ── */
-.sm-hdr { position:relative;overflow:hidden;border-radius:14px;padding:14px 18px;box-shadow:var(--sh);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;transition:background .25s; }
-.sm-hdr::before { content:"";position:absolute;top:0;left:0;bottom:0;width:4px; }
-.sm-hdr-courses, .sm-hdr-categories { background:linear-gradient(135deg,#fff5f0 0%,#ffe9d6 55%,#ffdfc2 100%);border:1px solid rgba(251,146,60,.25); }
-.sm-hdr-courses::before, .sm-hdr-categories::before { background:linear-gradient(180deg,#fed7aa,#fb923c); }
-.sm-hdr-courses .sm-h1, .sm-hdr-categories .sm-h1 { color:#7c2d12; }
-.sm-hdr-courses .sm-sub, .sm-hdr-categories .sm-sub { color:rgba(124,45,18,.65); }
-.sm-hdr-courses .sm-bdg, .sm-hdr-categories .sm-bdg { background:rgba(251,146,60,.16);border-color:rgba(251,146,60,.35);color:#c2410c; }
-.sm-hdr-courses .sm-hdr-ico, .sm-hdr-categories .sm-hdr-ico { background:rgba(251,146,60,.14);border-color:rgba(251,146,60,.30);color:#c2410c; }
-.sm-hdr-l { display:flex;align-items:center;gap:12px;position:relative; }
-.sm-hdr-ico { width:38px;height:38px;border-radius:10px;background:rgba(167,139,250,.14);border:1px solid rgba(167,139,250,.22);display:flex;align-items:center;justify-content:center;color:var(--c1);flex-shrink:0; }
-.sm-bdg { display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:50px;border:1px solid rgba(167,139,250,.3);background:rgba(167,139,250,.12);color:var(--c1);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px; }
-.sm-h1 { font-size:17px;font-weight:600;color:var(--tx);margin:0 0 2px;letter-spacing:-.01em; }
-.sm-sub { font-size:11px;color:var(--mu);margin:0;font-weight:500; }
-.sm-chips { display:flex;gap:8px;flex-wrap:wrap;position:relative; }
-.sm-chip { display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:11px;font-size:11px;font-weight:600;white-space:nowrap;color:#fff;position:relative;overflow:hidden;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28); }
-.sm-hdr-courses .sm-chip, .sm-hdr-categories .sm-chip { box-shadow:0 2px 8px rgba(124,45,18,.10); }
-.sm-chip-num { font-size:15px;font-weight:700; }
-
-/* ── tabs (compact) ── */
-.sm-tabs { display:flex;gap:3px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;width:fit-content;box-shadow:var(--sh); }
-.sm-tab { display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:9px;border:none;font-family:'Poppins',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;background:transparent;color:var(--mu); }
-.sm-tab:hover { color:var(--c1); }
-.sm-tab.sm-tab-active { background:rgba(167,139,250,.12);color:var(--c1);border:1px solid rgba(167,139,250,.25); }
-
-/* ── toolbar ── */
-.sm-toolbar { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap; }
-.sm-search { position:relative;flex:0 1 260px;min-width:180px;max-width:260px;margin-left:auto; }
-.sm-search svg { position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mu); }
-.sm-search input { padding:8px 12px 8px 32px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-family:'Poppins',sans-serif;font-size:12px;font-weight:500;outline:none;width:100%;box-sizing:border-box;transition:border-color .2s,box-shadow .2s; }
-.sm-search input::placeholder { color:var(--mu); }
-.sm-search input:focus { border-color:var(--c1);box-shadow:0 0 0 3px rgba(167,139,250,.12); }
-
-/* ── card ── */
-.sm-card { background:var(--card);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden; }
-.sm-card-head { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-bottom:1px solid var(--bd);background:var(--bg);flex-wrap:wrap; }
-.sm-card-title { font-size:12px;font-weight:600;color:var(--tx);margin:0 0 2px; }
-.sm-card-sub { font-size:10px;color:var(--mu);margin:0; }
-
-/* ── skeleton ── */
-.sm-skel { display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--bd);animation:sm-pulse 1.4s ease-in-out infinite; }
-.sm-skel-l { display:flex;align-items:center;gap:10px; }
-.sm-skel-sq { width:30px;height:30px;border-radius:9px;background:var(--bd); }
-.sm-skel-line { height:8px;border-radius:5px;background:var(--bd); }
-.sm-skel-pill { height:18px;width:64px;border-radius:30px;background:var(--bd); }
-@keyframes sm-pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
-
-/* ── empty ── */
-.sm-empty { display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 16px;gap:9px;text-align:center; }
-.sm-empty-ico { width:42px;height:42px;border-radius:12px;background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.15);display:flex;align-items:center;justify-content:center;color:var(--c1); }
-.sm-empty-t { font-size:12px;font-weight:600;color:var(--tx);margin:0 0 3px; }
-.sm-empty-s { font-size:10px;color:var(--mu);margin:0; }
-
-/* ── table ── */
-table.sm-t { width:100%;border-collapse:collapse;font-size:12px; }
-.sm-t thead th { padding:8px 12px;text-align:left;font-size:9px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;background:var(--bg);border-bottom:1px solid var(--bd); }
-.sm-t thead th:first-child { padding-left:16px; }
-.sm-t thead th:last-child { padding-right:16px; }
-.sm-t tbody tr { border-bottom:1px solid var(--bd);transition:background .15s; }
-.sm-t tbody tr:last-child { border-bottom:none; }
-.sm-t tbody tr:hover { background:rgba(167,139,250,.025); }
-.sm-t tbody td { padding:9px 12px;vertical-align:middle; }
-.sm-t tbody td:first-child { padding-left:16px; }
-.sm-t tbody td:last-child { padding-right:16px; }
-.sm-idx { font-size:11px;font-weight:600;color:var(--mu); }
-.sm-course-cell { display:flex;align-items:center;gap:9px; }
-.sm-course-av { width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
-.sm-course-name { font-size:12px;font-weight:600;color:var(--tx);transition:color .15s; }
-.sm-t tbody tr:hover .sm-course-name { color:var(--c1); }
-.sm-cat-tag { display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;font-size:10px;font-weight:600;border:1px solid; }
-.sm-trainer-cell { display:flex;align-items:center;gap:4px;font-size:11px;color:var(--mu); }
-.sm-status-ok { display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;font-size:10px;font-weight:600;background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.20);color:var(--c3); }
-.sm-dot { width:5px;height:5px;border-radius:50%;background:var(--c3);animation:sm-blink 1.4s ease-in-out infinite; }
-@keyframes sm-blink { 0%,100%{opacity:1} 50%{opacity:.3} }
-.sm-count-cell { display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--tx); }
-
-/* ── mobile responsiveness ── */
-@media (max-width: 480px) {
-  .sm { padding:12px; }
-  .sm-hdr { padding:14px; }
-  .sm-hdr-l { width:100%; }
-  .sm-chips { width:100%; }
-  .sm-chip { flex:1 1 auto;justify-content:center; }
-  .sm-card-head { flex-direction:column;align-items:stretch; }
-  .sm-search { flex:1 1 auto;width:100%;min-width:0;max-width:100%;margin-left:0; }
-  .sm-t { display:block;overflow-x:auto;white-space:nowrap; }
-}
-
-`;
-
-if (!document.getElementById("sm-st")) {
-  const t = document.createElement("style");
-  t.id = "sm-st";
-  t.textContent = STYLES;
-  document.head.appendChild(t);
-}
-
-/* ── helpers ── */
-const isDark = () =>
-  document.documentElement.classList.contains("dark") ||
-  document.body.classList.contains("dark") ||
-  window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-const CAT_COLORS = [
-  {
-    bg: "rgba(167,139,250,.10)",
-    color: "var(--c1)",
-    bd: "rgba(167,139,250,.20)",
-  },
-  {
-    bg: "rgba(34,211,238,.10)",
-    color: "var(--c4)",
-    bd: "rgba(34,211,238,.20)",
-  },
-  {
-    bg: "rgba(251,146,60,.10)",
-    color: "var(--c2)",
-    bd: "rgba(251,146,60,.20)",
-  },
-  {
-    bg: "rgba(52,211,153,.10)",
-    color: "var(--c3)",
-    bd: "rgba(52,211,153,.20)",
-  },
-  {
-    bg: "rgba(248,113,113,.10)",
-    color: "var(--cr)",
-    bd: "rgba(248,113,113,.20)",
-  },
+const TABS = [
+  { key: "courses", label: "Courses", icon: BookOpen, accent: "orange" },
+  { key: "categories", label: "Categories", icon: Layers, accent: "purple" },
 ];
-const catColor = (val) =>
-  CAT_COLORS[(String(val)?.charCodeAt(0) ?? 0) % CAT_COLORS.length];
 
-const GRAD_BG = [
-  "linear-gradient(135deg,#6d28d9,#4338ca)",
-  "linear-gradient(135deg,#0891b2,#0e7490)",
-  "linear-gradient(135deg,#be123c,#9f1239)",
-  "linear-gradient(135deg,#b45309,#92400e)",
-  "linear-gradient(135deg,#047857,#065f46)",
-  "linear-gradient(135deg,#1d4ed8,#1e40af)",
-];
-const gradBg = (val) =>
-  GRAD_BG[(String(val)?.charCodeAt(0) ?? 0) % GRAD_BG.length];
+const ACCENTS = {
+  orange: {
+    text: "text-orange-600 dark:text-orange-400",
+    border: "border-orange-500",
+    ring: "focus:ring-orange-500",
+    badgeBg: "bg-orange-100 dark:bg-orange-500/20",
+    badgeText: "text-orange-700 dark:text-orange-300",
+  },
+  purple: {
+    text: "text-purple-600 dark:text-purple-400",
+    border: "border-purple-600",
+    ring: "focus:ring-purple-500",
+    badgeBg: "bg-purple-100 dark:bg-purple-500/20",
+    badgeText: "text-purple-700 dark:text-purple-300",
+  },
+};
 
-/* ── per-tab header content (title/subtitle/badge/color switch per tab) ── */
-const TAB_CONTENT = {
+// Same neutral stat-card look as the Assessment System page.
+const NEUTRAL_TILE = {
+  tile: "bg-slate-100 dark:bg-slate-800",
+  icon: "text-slate-900 dark:text-white",
+  hint: "text-slate-500 dark:text-slate-400",
+  activeBorder: "border-slate-400 dark:border-slate-500",
+};
+
+// Heading + subheading, driven by the active tab.
+const HEADER_META = {
   courses: {
-    badge: "Super Admin · Independent Trainers",
     title: "Course Management",
     subtitle: "Courses created by trainers not linked to any organization",
-    cls: "sm-hdr-courses",
-    icon: BookOpen,
   },
   categories: {
-    badge: "Super Admin · Independent Trainers",
     title: "Category Management",
     subtitle: "Categories derived from independent trainer courses",
-    cls: "sm-hdr-categories",
-    icon: Layers,
   },
 };
 
-/* ════════════════════════════════════════════════════════════════════
-   COURSES TAB
-════════════════════════════════════════════════════════════════════ */
-const CoursesTab = ({ courses, loading }) => {
-  const [search, setSearch] = useState("");
-
-  const filtered = courses.filter(
-    (c) =>
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      (c.trainerEmail || "").toLowerCase().includes(search.toLowerCase()) ||
-      (c.category || "").toLowerCase().includes(search.toLowerCase()),
-  );
-
-  return (
-    <>
-      <div className="sm-card">
-        <div className="sm-card-head">
-          <div>
-            <p className="sm-card-title">Independent Trainer Courses</p>
-            <p className="sm-card-sub">
-              {filtered.length} course{filtered.length !== 1 && "s"} found
-            </p>
-          </div>
-          <div className="sm-search">
-            <Search size={13} />
-            <input
-              placeholder="Search by course, trainer, or category…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {loading &&
-          [1, 2, 3, 4].map((i) => (
-            <div key={i} className="sm-skel">
-              <div className="sm-skel-l">
-                <div className="sm-skel-sq" />
-                <div>
-                  <div
-                    className="sm-skel-line"
-                    style={{ width: 140, marginBottom: 7 }}
-                  />
-                  <div className="sm-skel-line" style={{ width: 95 }} />
-                </div>
-              </div>
-              <div className="sm-skel-pill" />
-            </div>
-          ))}
-
-        {!loading && filtered.length === 0 && (
-          <div className="sm-empty">
-            <div className="sm-empty-ico">
-              <BookOpen size={20} />
-            </div>
-            <p className="sm-empty-t">No courses found</p>
-            <p className="sm-empty-s">
-              Courses created by independent trainers (no organization) will
-              appear here
-            </p>
-          </div>
-        )}
-
-        {!loading && filtered.length > 0 && (
-          <table className="sm-t">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Course</th>
-                <th>Category</th>
-                <th>Trainer</th>
-                <th>Batch ID</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((c, i) => {
-                const cc = catColor(c.category);
-                return (
-                  <tr key={c.id}>
-                    <td>
-                      <span className="sm-idx">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="sm-course-cell">
-                        <div
-                          className="sm-course-av"
-                          style={{ background: gradBg(c.name) }}
-                        >
-                          <BookOpen size={14} color="white" />
-                        </div>
-                        <span className="sm-course-name">{c.name}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        className="sm-cat-tag"
-                        style={{
-                          background: cc.bg,
-                          color: cc.color,
-                          borderColor: cc.bd,
-                        }}
-                      >
-                        <Tag size={10} /> {c.category || "—"}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="sm-trainer-cell">
-                        <Mail size={11} /> {c.trainerEmail}
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: "var(--mu)",
-                        }}
-                      >
-                        #{c.batchId}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="sm-status-ok">
-                        <span className="sm-dot" /> PUBLISHED
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </>
-  );
+const SEARCH_PLACEHOLDERS = {
+  courses: "Search by course, trainer, or category…",
+  categories: "Search categories…",
 };
 
-/* ════════════════════════════════════════════════════════════════════
-   CATEGORIES TAB
-════════════════════════════════════════════════════════════════════ */
-const CategoriesTab = ({ courses, loading }) => {
-  const [search, setSearch] = useState("");
+// Category pill colours (static strings so Tailwind keeps them).
+const PILLS = [
+  "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+  "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300",
+  "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+  "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+];
 
-  // Derive category counts from the same courses list — no extra API call needed
-  const categoryMap = {};
-  courses.forEach((c) => {
-    const cat = c.category || "Uncategorized";
-    categoryMap[cat] = (categoryMap[cat] || 0) + 1;
-  });
-  const allCategories = Object.entries(categoryMap).map(([name, count]) => ({
-    name,
-    count,
-  }));
+const CARD_WRAP =
+  "cm-wrap overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900";
 
-  const filtered = allCategories.filter((c) =>
-    c.name.toLowerCase().includes(search.toLowerCase()),
-  );
+/* ------------------------------ helpers ------------------------------ */
 
-  return (
-    <>
-      <div className="sm-card">
-        <div className="sm-card-head">
-          <div>
-            <p className="sm-card-title">Course Categories</p>
-            <p className="sm-card-sub">
-              {filtered.length} categor{filtered.length !== 1 ? "ies" : "y"}{" "}
-              found
-            </p>
-          </div>
-          <div className="sm-search">
-            <Search size={13} />
-            <input
-              placeholder="Search categories…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
+// null / undefined → "" ; everything else → string (prevents .toLowerCase() crashes)
+const txt = (v) => (v === null || v === undefined ? "" : String(v));
+// show a dash for empty values
+const orDash = (v) => (txt(v).trim() === "" ? "—" : txt(v));
 
-        {loading &&
-          [1, 2, 3].map((i) => (
-            <div key={i} className="sm-skel">
-              <div className="sm-skel-l">
-                <div className="sm-skel-sq" />
-                <div>
-                  <div
-                    className="sm-skel-line"
-                    style={{ width: 125, marginBottom: 7 }}
-                  />
-                  <div className="sm-skel-line" style={{ width: 70 }} />
-                </div>
-              </div>
-              <div className="sm-skel-pill" />
-            </div>
-          ))}
-
-        {!loading && filtered.length === 0 && (
-          <div className="sm-empty">
-            <div className="sm-empty-ico">
-              <Layers size={20} />
-            </div>
-            <p className="sm-empty-t">No categories found</p>
-            <p className="sm-empty-s">
-              Categories are derived from independent trainer courses
-            </p>
-          </div>
-        )}
-
-        {!loading && filtered.length > 0 && (
-          <table className="sm-t">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Category</th>
-                <th>Total Courses</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((c, i) => {
-                const cc = catColor(c.name);
-                return (
-                  <tr key={c.name}>
-                    <td>
-                      <span className="sm-idx">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="sm-course-cell">
-                        <div
-                          className="sm-course-av"
-                          style={{ background: gradBg(c.name) }}
-                        >
-                          <Tag size={14} color="white" />
-                        </div>
-                        <span
-                          className="sm-cat-tag"
-                          style={{
-                            background: cc.bg,
-                            color: cc.color,
-                            borderColor: cc.bd,
-                          }}
-                        >
-                          <Tag size={10} /> {c.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="sm-count-cell">
-                        <BookOpen size={12} style={{ color: "var(--mu)" }} />
-                        {c.count} {c.count === 1 ? "course" : "courses"}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="sm-status-ok">
-                        <span className="sm-dot" /> Active
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </>
-  );
+// first char code of the value; 0 for empty strings (charCodeAt("") is NaN)
+const seed = (val) => {
+  const n = txt(val).charCodeAt(0);
+  return Number.isFinite(n) ? n : 0;
 };
+const pillClass = (val) => PILLS[seed(val) % PILLS.length];
 
-/* ════════════════════════════════════════════════════════════════════
-   MAIN PAGE
-════════════════════════════════════════════════════════════════════ */
-const SuperAdminCourseManagement = () => {
-  const [dark, setDark] = useState(isDark);
-  const [activeTab, setActiveTab] = useState("courses"); // "courses" | "categories"
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
+function plural(n, one, many) {
+  return n === 1 ? one : many;
+}
 
-  useEffect(() => {
-    const o = new MutationObserver(() => setDark(isDark()));
-    o.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    o.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    return () => o.disconnect();
-  }, []);
+/* --------------------------- small pieces --------------------------- */
 
-  useEffect(() => {
-    setLoading(true);
-    courseService
-      .getIndependentTrainerCourses() // ← new service method
-      .then((res) => {
-        const mapped = (res.data || []).map((c) => ({
-          id: c.id,
-          name: c.title,
-          category: c.category,
-          trainerEmail: c.ownerEmail,
-          batchId: c.batchId,
-        }));
-        setCourses(mapped);
-      })
-      .catch((err) => console.error("Failed to load independent courses", err))
-      .finally(() => setLoading(false));
-  }, []);
-
-  // Derive category count for chips
-  const categoryCount = new Set(
-    courses.map((c) => c.category || "Uncategorized"),
-  ).size;
-
-  const tab = TAB_CONTENT[activeTab];
-  const TabIcon = tab.icon;
-
+function PageHeader({ title, subtitle, animKey }) {
   return (
-    <div className={`sm${dark ? " sm-dk" : ""}`}>
-      <div className="sm-inner">
-        {/* ── Header (dynamic per active tab) ── */}
-        <div className={`sm-hdr ${tab.cls}`}>
-          <div className="sm-hdr-l">
-            <div className="sm-hdr-ico">
-              <TabIcon size={18} />
-            </div>
-            <div>
-              <div className="sm-bdg">
-                <Globe size={9} /> {tab.badge}
-              </div>
-              <h1 className="sm-h1">{tab.title}</h1>
-              <p className="sm-sub">{tab.subtitle}</p>
-            </div>
-          </div>
-          <div className="sm-chips">
-            <div
-              className="sm-chip"
-              style={{
-                background: "linear-gradient(135deg,#8b5cf6,#6d28d9)",
-              }}
-            >
-              <BookOpen size={13} />
-              <span className="sm-chip-num">{courses.length}</span>
-              <span style={{ opacity: 0.85, fontWeight: 500 }}>Courses</span>
-            </div>
-            <div
-              className="sm-chip"
-              style={{
-                background: "linear-gradient(135deg,#22d3ee,#0891b2)",
-              }}
-            >
-              <Layers size={13} />
-              <span className="sm-chip-num">{categoryCount}</span>
-              <span style={{ opacity: 0.85, fontWeight: 500 }}>
-                Categories
-              </span>
-            </div>
-          </div>
-        </div>
+    <div
+      key={animKey}
+      className="cm-fade mb-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 px-5 py-4 dark:border-slate-700 dark:from-slate-800 dark:to-slate-800 sm:mb-5 sm:px-6 sm:py-5"
+    >
+      <h1 className="break-words text-xl font-normal text-slate-800 dark:text-white sm:text-2xl">
+        {title}
+      </h1>
+      <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+        {subtitle}
+      </p>
+    </div>
+  );
+}
 
-        {/* ── Tabs ── */}
-        <div className="sm-tabs">
-          <button
-            className={`sm-tab${activeTab === "courses" ? " sm-tab-active" : ""}`}
-            onClick={() => setActiveTab("courses")}
-          >
-            <BookOpen size={13} /> Courses
-          </button>
-          <button
-            className={`sm-tab${activeTab === "categories" ? " sm-tab-active" : ""}`}
-            onClick={() => setActiveTab("categories")}
-          >
-            <Layers size={13} /> Categories
-          </button>
-        </div>
-
-        {/* ── Tab content ── */}
-        {activeTab === "courses" ? (
-          <CoursesTab courses={courses} loading={loading} />
-        ) : (
-          <CategoriesTab courses={courses} loading={loading} />
-        )}
+// Stat card for the active tab (display only).
+function StatCard({ icon: Icon, label, value, hint }) {
+  const t = NEUTRAL_TILE;
+  return (
+    <div
+      className={`cm-fade flex items-center gap-3 rounded-xl border bg-white p-3.5 shadow-md dark:bg-slate-900 ${t.activeBorder}`}
+    >
+      <div
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${t.tile}`}
+      >
+        <Icon
+          className={`h-[18px] w-[18px] ${t.icon}`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xl font-normal leading-tight text-slate-800 dark:text-white">
+          {value}
+        </p>
+        <p className="truncate text-[13px] leading-tight text-slate-500 dark:text-slate-400">
+          {label}
+        </p>
+        {hint ? (
+          <p className={`mt-0.5 truncate text-xs ${t.hint}`}>{hint}</p>
+        ) : null}
       </div>
     </div>
   );
-};
+}
 
-export default SuperAdminCourseManagement;
+function EmptyState({ icon: Icon, title, message }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+        <Icon
+          className="h-7 w-7 text-slate-400 dark:text-slate-500"
+          aria-hidden="true"
+        />
+      </div>
+      <div className="px-4">
+        <p className="break-words text-sm font-normal text-slate-700 dark:text-slate-200">
+          {title}
+        </p>
+        <p className="mx-auto mt-1 max-w-md break-words text-xs text-slate-500 dark:text-slate-400">
+          {message}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function StatusBadge({ label }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-normal text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+    </span>
+  );
+}
+
+function CategoryPill({ name }) {
+  const label = orDash(name);
+  return (
+    <span
+      title={label}
+      className={`inline-flex max-w-[220px] items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-normal ${pillClass(name)}`}
+    >
+      <Tag className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="cm-pill-txt truncate">{label}</span>
+    </span>
+  );
+}
+
+function SearchBar({ value, onChange, placeholder, accent }) {
+  const a = ACCENTS[accent];
+  return (
+    <div className="relative w-full sm:max-w-xs">
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+        aria-hidden="true"
+      />
+      <input
+        type="text"
+        inputMode="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && value) onChange("");
+        }}
+        placeholder={placeholder}
+        aria-label={placeholder.replace(/…$/, "")}
+        maxLength={SEARCH_MAX}
+        autoComplete="off"
+        spellCheck={false}
+        className={`cm-input w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-700 shadow-sm outline-none transition focus:border-transparent focus:ring-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${a.ring}`}
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label="Clear search"
+          className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/* ------------------------------ tables ------------------------------- */
+
+const TH = "px-4 py-3 font-normal";
+const THEAD =
+  "bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400";
+
+function CoursesTable({ rows, emptyMessage }) {
+  if (rows.length === 0)
+    return (
+      <EmptyState
+        icon={BookOpen}
+        title="No courses found"
+        message={
+          emptyMessage ??
+          "Courses created by independent trainers (no organization) will appear here"
+        }
+      />
+    );
+  return (
+    <div className={CARD_WRAP}>
+      <table className="cm-t w-full min-w-[720px] text-sm">
+        <thead className={THEAD}>
+          <tr>
+            <th className={TH}>#</th>
+            <th className={TH}>Course</th>
+            <th className={TH}>Category</th>
+            <th className={TH}>Trainer</th>
+            <th className={TH}>Batch ID</th>
+            <th className={TH}>Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+          {rows.map((c, i) => {
+            const name = orDash(c.name);
+            const email = orDash(c.trainerEmail);
+            const hasBatch = txt(c.batchId).trim() !== "";
+            return (
+              <tr
+                key={`${txt(c.id) || "row"}-${i}`}
+                className="transition hover:bg-slate-50 dark:hover:bg-slate-700/60"
+              >
+                <td
+                  data-label="#"
+                  className="cm-idx px-4 py-3 text-slate-400 dark:text-slate-500"
+                >
+                  {i + 1}
+                </td>
+                <td
+                  data-label="Course"
+                  title={name}
+                  className="cm-main max-w-[280px] break-words px-4 py-3 font-normal text-slate-800 dark:text-slate-100"
+                >
+                  {name}
+                </td>
+                <td data-label="Category" className="px-4 py-3">
+                  <CategoryPill name={c.category} />
+                </td>
+                <td
+                  data-label="Trainer"
+                  title={email}
+                  className="max-w-[260px] break-all px-4 py-3 text-slate-600 dark:text-slate-300"
+                >
+                  <span className="inline-flex items-start gap-1.5">
+                    <Mail
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
+                      aria-hidden="true"
+                    />
+                    <span>{email}</span>
+                  </span>
+                </td>
+                <td
+                  data-label="Batch ID"
+                  className="break-all px-4 py-3 text-slate-600 dark:text-slate-300"
+                >
+                  {hasBatch ? `#${c.batchId}` : "—"}
+                </td>
+                <td data-label="Status" className="px-4 py-3">
+                  <StatusBadge label="Published" />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CategoriesTable({ rows, emptyMessage }) {
+  if (rows.length === 0)
+    return (
+      <EmptyState
+        icon={Layers}
+        title="No categories found"
+        message={
+          emptyMessage ??
+          "Categories are derived from independent trainer courses"
+        }
+      />
+    );
+  return (
+    <div className={CARD_WRAP}>
+      <table className="cm-t w-full min-w-[520px] text-sm">
+        <thead className={THEAD}>
+          <tr>
+            <th className={TH}>#</th>
+            <th className={TH}>Category</th>
+            <th className={TH}>Total Courses</th>
+            <th className={TH}>Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+          {rows.map((c, i) => (
+            <tr
+              key={c.name}
+              className="transition hover:bg-slate-50 dark:hover:bg-slate-700/60"
+            >
+              <td
+                data-label="#"
+                className="cm-idx px-4 py-3 text-slate-400 dark:text-slate-500"
+              >
+                {i + 1}
+              </td>
+              <td data-label="Category" className="cm-main px-4 py-3">
+                <CategoryPill name={c.name} />
+              </td>
+              <td
+                data-label="Total Courses"
+                className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300"
+              >
+                {c.count} {c.count === 1 ? "course" : "courses"}
+              </td>
+              <td data-label="Status" className="px-4 py-3">
+                <StatusBadge label="Active" />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ------------------------------- page -------------------------------- */
+
+export default function SuperAdminCourseManagement() {
+  const [activeTab, setActiveTab] = useState("courses"); // "courses" | "categories"
+  const [searchTerms, setSearchTerms] = useState({ courses: "", categories: "" });
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let alive = true; // ignore results after unmount / re-fetch
+    setLoading(true);
+    setError(null);
+    Promise.resolve()
+      .then(() => courseService.getIndependentTrainerCourses()) // ← same service method
+      .then((res) => {
+        if (!alive) return;
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const mapped = list.map((c) => ({
+          id: c?.id,
+          name: c?.title,
+          category: c?.category,
+          trainerEmail: c?.ownerEmail,
+          batchId: c?.batchId,
+        }));
+        setCourses(mapped);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Failed to load independent courses", err);
+        if (!alive) return;
+        setError("Couldn't load the courses. Please try again.");
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [reloadKey]);
+
+  const handleTabChange = useCallback((key) => setActiveTab(key), []);
+  const handleRetry = useCallback(() => setReloadKey((k) => k + 1), []);
+  const handleSearchChange = useCallback(
+    (val) => setSearchTerms((prev) => ({ ...prev, [activeTab]: val })),
+    [activeTab],
+  );
+
+  // Derive category counts from the same courses list — no extra API call needed
+  const allCategories = useMemo(() => {
+    const map = new Map();
+    courses.forEach((c) => {
+      const cat = c.category || "Uncategorized";
+      map.set(cat, (map.get(cat) || 0) + 1);
+    });
+    return Array.from(map, ([name, count]) => ({ name, count }));
+  }, [courses]);
+
+  const term = searchTerms[activeTab].trim().toLowerCase();
+
+  const filteredCourses = useMemo(() => {
+    if (!term) return courses;
+    return courses.filter(
+      (c) =>
+        txt(c.name).toLowerCase().includes(term) ||
+        txt(c.trainerEmail).toLowerCase().includes(term) ||
+        txt(c.category).toLowerCase().includes(term),
+    );
+  }, [courses, term]);
+
+  const filteredCategories = useMemo(() => {
+    if (!term) return allCategories;
+    return allCategories.filter((c) => txt(c.name).toLowerCase().includes(term));
+  }, [allCategories, term]);
+
+  const categoryCount = allCategories.length;
+
+  // Always show a real number (0 until data arrives), never a dash.
+  const countFor = (key) => (key === "courses" ? courses.length : categoryCount);
+
+  const hintFor = (key) =>
+    key === "courses"
+      ? `across ${categoryCount} ${plural(categoryCount, "category", "categories")}`
+      : `${courses.length} total ${plural(courses.length, "course", "courses")}`;
+
+  const summaryLine = useMemo(() => {
+    if (courses.length === 0) return null;
+    return activeTab === "courses"
+      ? `${filteredCourses.length} ${plural(filteredCourses.length, "course", "courses")} found`
+      : `${filteredCategories.length} ${plural(filteredCategories.length, "category", "categories")} found`;
+  }, [courses.length, activeTab, filteredCourses.length, filteredCategories.length]);
+
+  const activeMeta = TABS.find((t) => t.key === activeTab);
+  const activeHeader = HEADER_META[activeTab];
+
+  const rawTerm = searchTerms[activeTab].trim();
+  const emptyMessage = rawTerm
+    ? `No results match “${rawTerm}”. Try a different keyword.`
+    : undefined;
+
+  const onTabKey = (e) => {
+    const idx = TABS.findIndex((t) => t.key === activeTab);
+    let next = null;
+    if (e.key === "ArrowRight") next = TABS[(idx + 1) % TABS.length].key;
+    if (e.key === "ArrowLeft")
+      next = TABS[(idx - 1 + TABS.length) % TABS.length].key;
+    if (next) {
+      e.preventDefault();
+      handleTabChange(next);
+      document.getElementById(`cm-tab-${next}`)?.focus();
+    }
+  };
+
+  return (
+    <div className="cm-root mx-auto w-full max-w-[1760px]">
+      {/* header — title + subtitle change based on the active tab */}
+      <PageHeader
+        animKey={`header-${activeTab}`}
+        title={activeHeader.title}
+        subtitle={activeHeader.subtitle}
+      />
+
+      {/* stat card — shows only the card of the active tab */}
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:mb-5 sm:grid-cols-2 md:grid-cols-4">
+        <StatCard
+          key={activeTab}
+          icon={activeMeta.icon}
+          label={activeMeta.label}
+          value={countFor(activeTab)}
+          hint={hintFor(activeTab)}
+        />
+      </div>
+
+      {/* tabs */}
+      <div
+        role="tablist"
+        aria-label="Course management sections"
+        className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-700 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2"
+      >
+        {TABS.map((tab) => {
+          const isActive = tab.key === activeTab;
+          const a = ACCENTS[tab.accent];
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.key}
+              id={`cm-tab-${tab.key}`}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-controls="cm-panel"
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => handleTabChange(tab.key)}
+              onKeyDown={onTabKey}
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-3 py-2.5 text-xs font-normal transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:gap-2 sm:px-4 sm:text-sm ${
+                isActive
+                  ? `${a.border} ${a.text}`
+                  : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <Icon
+                className={`h-4 w-4 shrink-0 transition-colors duration-150 ${isActive ? a.text : "text-slate-400 dark:text-slate-500"}`}
+                aria-hidden="true"
+              />
+              {tab.label}
+              <span
+                className={`ml-1 shrink-0 rounded-full px-2 py-0.5 text-xs font-normal transition-colors duration-150 ${
+                  isActive
+                    ? `${a.badgeBg} ${a.badgeText}`
+                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                }`}
+              >
+                {countFor(tab.key)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* body */}
+      <div id="cm-panel" role="tabpanel" aria-labelledby={`cm-tab-${activeTab}`}>
+        {loading ? (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 py-24 text-slate-500 dark:text-slate-400"
+          >
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Loading
+            courses…
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center gap-3 py-24 text-center"
+          >
+            <AlertTriangle className="h-8 w-8 text-rose-500" aria-hidden="true" />
+            <p className="px-4 text-sm font-normal text-slate-600 dark:text-slate-300">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-normal text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <RotateCw className="h-4 w-4" aria-hidden="true" /> Try again
+            </button>
+          </div>
+        ) : (
+          <div key={activeTab} className="cm-fade">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p
+                className="text-sm text-slate-500 dark:text-slate-400"
+                aria-live="polite"
+              >
+                {summaryLine ?? "No data yet."}
+              </p>
+              <SearchBar
+                value={searchTerms[activeTab]}
+                onChange={handleSearchChange}
+                placeholder={SEARCH_PLACEHOLDERS[activeTab]}
+                accent={activeMeta.accent}
+              />
+            </div>
+
+            {activeTab === "courses" ? (
+              <CoursesTable rows={filteredCourses} emptyMessage={emptyMessage} />
+            ) : (
+              <CategoriesTable
+                rows={filteredCategories}
+                emptyMessage={emptyMessage}
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        .cm-root { container-type: inline-size; }
+        .cm-fade { animation: cmFade 180ms ease-out; }
+        @keyframes cmFade {
+          from { opacity: 0; transform: translateY(4px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .cm-fade { animation: none; }
+        }
+        /* iOS Safari zooms into inputs below 16px — keep touch inputs at 16px */
+        @media (pointer: coarse) {
+          .cm-input { font-size: 16px; min-height: 44px; }
+        }
+        /* Narrow content area (phones, or tablets next to an open sidebar):
+           table rows become stacked cards instead of scrolling sideways. */
+        @container (max-width: 640px) {
+          div.cm-wrap { overflow: visible; }
+          table.cm-t { min-width: 0; display: block; }
+          .cm-t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+          .cm-t tbody, .cm-t tr, .cm-t td { display: block; width: 100%; max-width: none; }
+          .cm-t tbody tr { padding: 12px 16px; }
+          .cm-t td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; text-align: right; }
+          .cm-t td::before { content: attr(data-label); flex-shrink: 0; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #64748b; }
+          .cm-t td.cm-idx { display: none; }
+          .cm-t td.cm-main { display: block; text-align: left; padding-bottom: 8px; }
+          .cm-t td.cm-main::before { display: none; }
+          .cm-t .cm-pill-txt { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+        }
+      `}</style>
+    </div>
+  );
+}

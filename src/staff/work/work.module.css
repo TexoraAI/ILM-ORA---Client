@@ -4,8 +4,8 @@
 
 /* ---------- Cards for the lead detail page ---------- */
 .card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--sx-bg-ffffff, #ffffff);
+  border: 1px solid var(--sx-border-e5e7eb, #e5e7eb);
   border-radius: 12px;
   padding: 16px 18px;
   min-width: 0;
@@ -21,13 +21,13 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
 }
 .emptyText {
   margin: 0;
   padding: 10px 0;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .inlineError {
   display: flex;
@@ -36,10 +36,10 @@
   gap: 10px;
   margin-bottom: 12px;
   padding: 10px 12px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--sx-bg-fef2f2, #fef2f2);
+  border: 1px solid var(--sx-border-fecaca, #fecaca);
   border-radius: 8px;
-  color: #991b1b;
+  color: var(--sx-color-991b1b, #991b1b);
   font-size: 14px;
   font-weight: 600;
 }
@@ -61,7 +61,7 @@
   padding: 4px 0;
   border: none;
   background: transparent;
-  color: #1d4ed8;
+  color: var(--sx-color-6d28d9, #6d28d9);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -76,11 +76,11 @@
   text-decoration: none;
 }
 .linkBtnDanger {
-  color: #b91c1c;
+  color: var(--sx-color-b91c1c, #b91c1c);
 }
 .linkBtn:focus-visible,
 .alertRow:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #7c3aed;
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -99,7 +99,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-top: 1px solid #f1f2f4;
+  border-top: 1px solid var(--sx-border-f1f2f4, #f1f2f4);
 }
 .taskItem:first-child {
   border-top: none;
@@ -121,12 +121,12 @@
 .taskTitle {
   font-size: 14px;
   font-weight: 700;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
   overflow-wrap: anywhere;
 }
 .taskTitleDone {
   text-decoration: line-through;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .taskMeta {
   display: flex;
@@ -134,12 +134,12 @@
   gap: 2px 14px;
   margin: 4px 0 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .taskDesc {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -153,7 +153,7 @@
 
 /* Overdue open tasks: red text plus a word, so the colour is not the only signal. */
 .overdueText {
-  color: #b91c1c;
+  color: var(--sx-color-b91c1c, #b91c1c);
   font-weight: 700;
 }
 .overdueTag {
@@ -161,8 +161,8 @@
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--sx-bg-fee2e2, #fee2e2);
+  color: var(--sx-color-991b1b, #991b1b);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -182,7 +182,7 @@
 .dateLabel {
   font-size: 14px;
   font-weight: 500;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
   white-space: nowrap;
 }
 .dateField input {
@@ -201,7 +201,7 @@
   display: block;
   margin-top: 2px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
   overflow-wrap: anywhere;
 }
 .rowActions {
@@ -217,13 +217,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--sx-bg-ffffff, #ffffff);
+  border: 1px solid var(--sx-border-e5e7eb, #e5e7eb);
   border-radius: 12px;
   overflow: hidden;
 }
 .alertItem {
-  border-top: 1px solid #f1f2f4;
+  border-top: 1px solid var(--sx-border-f1f2f4, #f1f2f4);
 }
 .alertItem:first-child {
   border-top: none;
@@ -245,14 +245,14 @@ button.alertRow {
   cursor: pointer;
 }
 button.alertRow:hover:not(:disabled) {
-  background: #fafbff;
+  background: var(--sx-bg-faf9ff, #faf9ff);
 }
 button.alertRow:disabled {
   cursor: progress;
   opacity: 0.7;
 }
 .alertRowUnread {
-  background: #f5f8ff;
+  background: var(--sx-bg-faf8ff, #faf8ff);
 }
 .alertDot {
   flex: none;
@@ -263,7 +263,7 @@ button.alertRow:disabled {
   background: transparent;
 }
 .alertDotOn {
-  background: #2563eb;
+  background: #7c3aed;
 }
 .alertMain {
   display: flex;
@@ -283,28 +283,28 @@ button.alertRow:disabled {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #1d4ed8;
+  color: var(--sx-color-6d28d9, #6d28d9);
 }
 .alertTime {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .alertMessage {
   font-size: 14px;
   font-weight: 400;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
   overflow-wrap: anywhere;
 }
 .alertMessageUnread {
   font-size: 14px;
   font-weight: 700;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
   overflow-wrap: anywhere;
 }
 .alertGo {
   flex: none;
   align-self: center;
-  color: #9ca3af;
+  color: var(--sx-color-9ca3af, #9ca3af);
 }
 
 /* ---------- Emails card ---------- */
@@ -317,7 +317,7 @@ button.alertRow:disabled {
 }
 .emailItem {
   padding: 10px 0;
-  border-top: 1px solid #f1f2f4;
+  border-top: 1px solid var(--sx-border-f1f2f4, #f1f2f4);
 }
 .emailItem:first-child {
   border-top: none;
@@ -332,7 +332,7 @@ button.alertRow:disabled {
 .emailSubject {
   font-size: 14px;
   font-weight: 700;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
   overflow-wrap: anywhere;
 }
 .emailMeta {
@@ -341,7 +341,7 @@ button.alertRow:disabled {
   gap: 2px 14px;
   margin: 4px 0 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 
 /* ---------- Dialog parts ---------- */
@@ -352,12 +352,12 @@ button.alertRow:disabled {
 }
 .optional {
   font-weight: 400;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .hint {
   margin: 6px 0 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .fullSelect {
   width: 100%;
@@ -367,15 +367,15 @@ button.alertRow:disabled {
 }
 .warnBox {
   padding: 12px 14px;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
+  background: var(--sx-bg-fffbeb, #fffbeb);
+  border: 1px solid var(--sx-border-fcd34d, #fcd34d);
   border-left: 4px solid #d97706;
   border-radius: 10px;
 }
 .warnText {
   margin: 0;
   font-size: 14px;
-  color: #78350f;
+  color: var(--sx-color-78350f, #78350f);
 }
 
 /* ---------- Mobile ---------- */

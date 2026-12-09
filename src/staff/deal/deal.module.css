@@ -4,8 +4,8 @@
 
 /* ---------- Card ---------- */
 .card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--sx-bg-ffffff, #ffffff);
+  border: 1px solid var(--sx-border-e5e7eb, #e5e7eb);
   border-radius: 12px;
   padding: 16px 18px;
   min-width: 0;
@@ -22,7 +22,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
 }
 .headActions {
   display: flex;
@@ -38,22 +38,22 @@
   margin: 0;
   padding: 10px 0;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .hint {
   margin: 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .wonLine {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--sx-bg-ecfdf5, #ecfdf5);
+  border: 1px solid var(--sx-border-a7f3d0, #a7f3d0);
   border-radius: 10px;
-  color: #065f46;
+  color: var(--sx-color-065f46, #065f46);
   font-size: 14px;
   font-weight: 700;
 }
@@ -63,10 +63,10 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--sx-bg-fef2f2, #fef2f2);
+  border: 1px solid var(--sx-border-fecaca, #fecaca);
   border-radius: 8px;
-  color: #991b1b;
+  color: var(--sx-color-991b1b, #991b1b);
   font-size: 14px;
   font-weight: 600;
 }
@@ -84,7 +84,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 14px 0;
-  border-top: 1px solid #f1f2f4;
+  border-top: 1px solid var(--sx-border-f1f2f4, #f1f2f4);
 }
 .quoteItem:first-child {
   border-top: none;
@@ -99,14 +99,14 @@
 .quoteNumber {
   font-size: 15px;
   font-weight: 700;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
   overflow-wrap: anywhere;
 }
 .quoteAmount {
   margin-left: auto;
   font-size: 15px;
   font-weight: 700;
-  color: #111827;
+  color: var(--sx-color-111827, #111827);
   white-space: nowrap;
 }
 .quoteMeta {
@@ -120,43 +120,43 @@
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .quoteMeta dd {
   margin: 0;
-  color: #1f2937;
+  color: var(--sx-color-1f2937, #1f2937);
   overflow-wrap: anywhere;
 }
 .quoteNotes {
   margin: 0;
   font-size: 13px;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .paidLine {
   margin: 0;
   padding: 8px 10px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--sx-bg-ecfdf5, #ecfdf5);
+  border: 1px solid var(--sx-border-a7f3d0, #a7f3d0);
   border-radius: 8px;
-  color: #065f46;
+  color: var(--sx-color-065f46, #065f46);
   font-size: 13px;
   font-weight: 600;
 }
 .linkLine {
   margin: 0;
   padding: 8px 10px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--sx-bg-f5f3ff, #f5f3ff);
+  border: 1px solid var(--sx-border-bfdbfe, #bfdbfe);
   border-radius: 8px;
-  color: #1e3a8a;
+  color: var(--sx-color-4c1d95, #4c1d95);
   font-size: 13px;
 }
 .linkLineOld {
-  background: #fffbeb;
-  border-color: #fcd34d;
-  color: #78350f;
+  background: var(--sx-bg-fffbeb, #fffbeb);
+  border-color: var(--sx-border-fcd34d, #fcd34d);
+  color: var(--sx-color-78350f, #78350f);
 }
 .quoteActions {
   display: flex;
@@ -170,7 +170,7 @@
   padding: 4px 0;
   border: none;
   background: transparent;
-  color: #1d4ed8;
+  color: var(--sx-color-6d28d9, #6d28d9);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -184,10 +184,10 @@
   text-decoration: none;
 }
 .linkBtnDanger {
-  color: #b91c1c;
+  color: var(--sx-color-b91c1c, #b91c1c);
 }
 .linkBtn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #7c3aed;
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -196,7 +196,7 @@
 .dialogLead {
   margin: 0 0 14px;
   font-size: 14px;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
 }
 .formStack {
   display: flex;
@@ -213,12 +213,12 @@
 }
 .optional {
   font-weight: 400;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .fieldHint {
   margin: 0;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--sx-color-6b7280, #6b7280);
 }
 .alertText {
   margin: 0;
@@ -228,7 +228,7 @@
   align-items: flex-start;
   gap: 8px;
   font-size: 14px;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
   cursor: pointer;
 }
 .checkRow input {
@@ -242,8 +242,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
+  background: var(--sx-bg-fffbeb, #fffbeb);
+  border: 1px solid var(--sx-border-fcd34d, #fcd34d);
   border-left: 4px solid #d97706;
   border-radius: 10px;
 }
@@ -251,38 +251,38 @@
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #92400e;
+  color: var(--sx-color-92400e, #92400e);
 }
 .warnText {
   margin: 0;
   font-size: 14px;
-  color: #78350f;
+  color: var(--sx-color-78350f, #78350f);
   overflow-wrap: anywhere;
 }
 .warnList {
   margin: 0;
   padding-left: 20px;
   font-size: 14px;
-  color: #78350f;
+  color: var(--sx-color-78350f, #78350f);
 }
 .warnList li {
   margin: 2px 0;
 }
 .okBox {
   padding: 10px 12px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--sx-bg-ecfdf5, #ecfdf5);
+  border: 1px solid var(--sx-border-a7f3d0, #a7f3d0);
   border-radius: 8px;
-  color: #065f46;
+  color: var(--sx-color-065f46, #065f46);
   font-size: 14px;
   font-weight: 600;
 }
 .infoBox {
   padding: 10px 12px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background: var(--sx-bg-f9fafb, #f9fafb);
+  border: 1px solid var(--sx-border-e5e7eb, #e5e7eb);
   border-radius: 8px;
-  color: #374151;
+  color: var(--sx-color-374151, #374151);
   font-size: 14px;
 }
 .emailPart {
@@ -290,9 +290,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--sx-border-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--sx-bg-f9fafb, #f9fafb);
 }
 
 /* ---------- Payment link box ---------- */
@@ -301,31 +301,31 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--sx-bg-f5f3ff, #f5f3ff);
+  border: 1px solid var(--sx-border-bfdbfe, #bfdbfe);
   border-radius: 10px;
 }
 .linkBoxLabel {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: #1e3a8a;
+  color: var(--sx-color-4c1d95, #4c1d95);
 }
 .linkInput {
   box-sizing: border-box;
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid #93c5fd;
+  border: 1px solid var(--sx-border-c4b5fd, #c4b5fd);
   border-radius: 8px;
-  background: #ffffff;
-  color: #1f2937;
+  background: var(--sx-bg-ffffff, #ffffff);
+  color: var(--sx-color-1f2937, #1f2937);
   font: inherit;
   font-size: 13px;
 }
 .linkInput:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
 }
 .linkButtons {
   display: flex;
@@ -335,7 +335,7 @@
 .linkExpiry {
   margin: 0;
   font-size: 13px;
-  color: #1e3a8a;
+  color: var(--sx-color-4c1d95, #4c1d95);
 }
 
 /* ---------- Mobile ---------- */

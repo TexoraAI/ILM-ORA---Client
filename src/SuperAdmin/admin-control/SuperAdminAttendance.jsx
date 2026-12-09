@@ -1,1791 +1,235 @@
 "use client";
 
-// import { useState, useEffect } from "react";
-// import attendanceService from "../../services/attendanceService";
-// import {
-//   ShieldAlert,
-//   Layers,
-//   Users,
-//   CalendarCheck,
-//   ChevronDown,
-//   ChevronRight,
-//   X,
-//   Filter,
-//   Download,
-//   BarChart3,
-// } from "lucide-react";
-
-// /* ─── theme tokens — identical to SuperAdminFeedback.jsx so both pages feel
-//    like one product ─── */
-// const T = {
-//   dark: {
-//     pageBg: "#0a0a0a",
-//     cardBg: "#111111",
-//     cardBgHov: "#161616",
-//     heroBg: "#0d0d14",
-//     border: "rgba(255,255,255,0.06)",
-//     borderHov: "rgba(255,255,255,0.14)",
-//     borderHero: "rgba(255,255,255,0.07)",
-//     text: "#ffffff",
-//     textSub: "rgba(255,255,255,0.3)",
-//     textMuted: "rgba(255,255,255,0.2)",
-//     textLabel: "rgba(255,255,255,0.22)",
-//     pillBg: "rgba(255,255,255,0.04)",
-//     pillBorder: "rgba(255,255,255,0.07)",
-//     pillText: "rgba(255,255,255,0.25)",
-//     iconBg: "rgba(255,255,255,0.05)",
-//     iconBorder: "rgba(255,255,255,0.08)",
-//     emptyBorder: "rgba(255,255,255,0.07)",
-//     emptyBg: "rgba(255,255,255,0.02)",
-//     emptyIcon: "rgba(255,255,255,0.12)",
-//     barBg: "rgba(255,255,255,0.05)",
-//     shadow: "0 4px 20px rgba(0,0,0,0.4)",
-//     shadowHov: "0 20px 60px rgba(0,0,0,0.6)",
-//     liveColor: "#34d399",
-//     liveText: "#34d399",
-//     recentItemBg: "rgba(255,255,255,0.03)",
-//     recentItemBorder: "rgba(255,255,255,0.05)",
-//     recentItemBgHov: "rgba(255,255,255,0.06)",
-//     heroTitle: "#ffffff",
-//     heroSub: "rgba(255,255,255,0.38)",
-//     heroGrid: "rgba(255,255,255,0.03)",
-//     heroBadgeDot: "#fbbf24",
-//     heroBadgeText: "#fcd34d",
-//     heroBtnBg: "rgba(255,255,255,0.04)",
-//     heroBtnBorder: "rgba(255,255,255,0.09)",
-//     heroBtnColor: "rgba(255,255,255,0.50)",
-//     heroStatBg: "rgba(255,255,255,0.04)",
-//     heroStatBorder: "rgba(255,255,255,0.08)",
-//     heroStatText: "rgba(255,255,255,0.42)",
-//     heroStatDiv: "rgba(255,255,255,0.10)",
-//     inputBg: "rgba(255,255,255,0.05)",
-//     inputBorder: "rgba(255,255,255,0.10)",
-//     inputText: "#ffffff",
-//     inputPlaceholder: "rgba(255,255,255,0.2)",
-//     modalBg: "#111111",
-//     modalBorder: "rgba(255,255,255,0.08)",
-//     toggleOff: "rgba(255,255,255,0.12)",
-//     actBg: "rgba(255,255,255,0.04)",
-//     actBorder: "rgba(255,255,255,0.07)",
-//   },
-//   light: {
-//     pageBg: "#f1f5f9",
-//     cardBg: "#ffffff",
-//     cardBgHov: "#f8fafc",
-//     heroBg: "#ffffff",
-//     border: "#e2e8f0",
-//     borderHov: "#cbd5e1",
-//     borderHero: "#e2e8f0",
-//     text: "#0f172a",
-//     textSub: "#64748b",
-//     textMuted: "#94a3b8",
-//     textLabel: "#94a3b8",
-//     pillBg: "#f1f5f9",
-//     pillBorder: "#e2e8f0",
-//     pillText: "#94a3b8",
-//     iconBg: "#f8fafc",
-//     iconBorder: "#e2e8f0",
-//     emptyBorder: "#e2e8f0",
-//     emptyBg: "#f8fafc",
-//     emptyIcon: "#cbd5e1",
-//     barBg: "#f1f5f9",
-//     shadow: "0 1px 8px rgba(0,0,0,0.07)",
-//     shadowHov: "0 8px 32px rgba(0,0,0,0.10)",
-//     liveColor: "#16a34a",
-//     liveText: "#16a34a",
-//     recentItemBg: "#f8fafc",
-//     recentItemBorder: "#e2e8f0",
-//     recentItemBgHov: "#f1f5f9",
-//     heroTitle: "#0f172a",
-//     heroSub: "#64748b",
-//     heroGrid: "rgba(0,0,0,0.04)",
-//     heroBadgeDot: "#d97706",
-//     heroBadgeText: "#b45309",
-//     heroBtnBg: "#f8fafc",
-//     heroBtnBorder: "#e2e8f0",
-//     heroBtnColor: "#475569",
-//     heroStatBg: "#f8fafc",
-//     heroStatBorder: "#e2e8f0",
-//     heroStatText: "#64748b",
-//     heroStatDiv: "#e2e8f0",
-//     inputBg: "#f8fafc",
-//     inputBorder: "#e2e8f0",
-//     inputText: "#0f172a",
-//     inputPlaceholder: "#94a3b8",
-//     modalBg: "#ffffff",
-//     modalBorder: "#e2e8f0",
-//     toggleOff: "#cbd5e1",
-//     actBg: "#f8fafc",
-//     actBorder: "#e2e8f0",
-//   },
-// };
-
-// /* ─── NEW — small style helpers for the filter/report section ─── */
-// const labelStyle = (t) => ({
-//   display: "block",
-//   fontSize: 9,
-//   fontWeight: 700,
-//   letterSpacing: "0.08em",
-//   textTransform: "uppercase",
-//   color: t.textLabel,
-//   marginBottom: 5,
-//   fontFamily: "'Poppins',sans-serif",
-// });
-
-// const inputStyle = (t) => ({
-//   width: "100%",
-//   padding: "8px 10px",
-//   borderRadius: 8,
-//   border: `1px solid ${t.inputBorder}`,
-//   background: t.inputBg,
-//   color: t.inputText,
-//   fontSize: 12,
-//   fontFamily: "'Poppins',sans-serif",
-//   outline: "none",
-//   boxSizing: "border-box",
-// });
-
-// const primaryBtnStyle = {
-//   display: "flex",
-//   alignItems: "center",
-//   gap: 6,
-//   padding: "9px 16px",
-//   borderRadius: 10,
-//   border: "none",
-//   background: "linear-gradient(135deg,#f59e0b,#ef4444)",
-//   color: "#fff",
-//   fontSize: 12,
-//   fontWeight: 700,
-//   cursor: "pointer",
-//   fontFamily: "'Poppins',sans-serif",
-// };
-
-// const secondaryBtnStyle = (t) => ({
-//   display: "flex",
-//   alignItems: "center",
-//   gap: 6,
-//   padding: "9px 16px",
-//   borderRadius: 10,
-//   border: `1px solid ${t.border}`,
-//   background: t.actBg,
-//   color: t.text,
-//   fontSize: 12,
-//   fontWeight: 700,
-//   cursor: "pointer",
-//   fontFamily: "'Poppins',sans-serif",
-// });
-
-// function Pill({ t, children, color }) {
-//   const style = color
-//     ? { background: `${color}15`, border: `1px solid ${color}30`, color }
-//     : {
-//         background: t.pillBg,
-//         border: `1px solid ${t.pillBorder}`,
-//         color: t.pillText,
-//       };
-//   return (
-//     <span
-//       style={{
-//         fontSize: 9,
-//         fontWeight: 700,
-//         letterSpacing: "0.1em",
-//         textTransform: "uppercase",
-//         padding: "4px 10px",
-//         borderRadius: 999,
-//         fontFamily: "'Poppins',sans-serif",
-//         ...style,
-//       }}
-//     >
-//       {children}
-//     </span>
-//   );
-// }
-
-// function StatCard({ label, value, color, icon: Icon, sub, t }) {
-//   return (
-//     <div
-//       style={{
-//         background: t.cardBg,
-//         border: `1px solid ${t.border}`,
-//         borderRadius: 20,
-//         padding: "18px 20px",
-//         boxShadow: t.shadow,
-//         position: "relative",
-//         overflow: "hidden",
-//       }}
-//     >
-//       <div
-//         style={{
-//           position: "absolute",
-//           top: -20,
-//           right: -20,
-//           width: 70,
-//           height: 70,
-//           borderRadius: "50%",
-//           background: color,
-//           filter: "blur(34px)",
-//           opacity: 0.08,
-//         }}
-//       />
-//       <div
-//         style={{
-//           width: 34,
-//           height: 34,
-//           borderRadius: 10,
-//           display: "flex",
-//           alignItems: "center",
-//           justifyContent: "center",
-//           background: `${color}18`,
-//           border: `1px solid ${color}30`,
-//           marginBottom: 12,
-//         }}
-//       >
-//         <Icon size={15} color={color} strokeWidth={2} />
-//       </div>
-//       <p
-//         style={{
-//           fontSize: 30,
-//           fontWeight: 800,
-//           lineHeight: 1,
-//           fontFamily: "'Poppins',sans-serif",
-//           color: t.text,
-//           margin: 0,
-//         }}
-//       >
-//         {value}
-//       </p>
-//       <p
-//         style={{
-//           fontSize: 10,
-//           marginTop: 6,
-//           fontWeight: 600,
-//           letterSpacing: "0.08em",
-//           textTransform: "uppercase",
-//           color: t.textMuted,
-//           fontFamily: "'Poppins',sans-serif",
-//         }}
-//       >
-//         {label}
-//       </p>
-//       {sub && (
-//         <p
-//           style={{
-//             fontSize: 10,
-//             color: t.heroSub,
-//             margin: "6px 0 0",
-//             fontFamily: "'Poppins',sans-serif",
-//           }}
-//         >
-//           {sub}
-//         </p>
-//       )}
-//     </div>
-//   );
-// }
-
-// function Modal({ t, title, onClose, children, maxWidth = 560 }) {
-//   return (
-//     <div
-//       onClick={onClose}
-//       style={{
-//         position: "fixed",
-//         inset: 0,
-//         zIndex: 100,
-//         display: "flex",
-//         alignItems: "center",
-//         justifyContent: "center",
-//         background: "rgba(0,0,0,0.7)",
-//         backdropFilter: "blur(12px)",
-//       }}
-//     >
-//       <div
-//         onClick={(e) => e.stopPropagation()}
-//         style={{
-//           background: t.modalBg,
-//           border: `1px solid ${t.modalBorder}`,
-//           borderRadius: 20,
-//           padding: 24,
-//           maxWidth,
-//           width: "92%",
-//           maxHeight: "90vh",
-//           overflowY: "auto",
-//           boxShadow: t.shadowHov,
-//         }}
-//       >
-//         <div
-//           style={{
-//             display: "flex",
-//             alignItems: "center",
-//             justifyContent: "space-between",
-//             marginBottom: 20,
-//           }}
-//         >
-//           <h3
-//             style={{
-//               fontSize: 14,
-//               fontWeight: 700,
-//               color: t.text,
-//               margin: 0,
-//               fontFamily: "'Poppins',sans-serif",
-//             }}
-//           >
-//             {title}
-//           </h3>
-//           <button
-//             onClick={onClose}
-//             style={{
-//               width: 30,
-//               height: 30,
-//               borderRadius: 8,
-//               border: `1px solid ${t.border}`,
-//               background: t.actBg,
-//               color: t.textMuted,
-//               cursor: "pointer",
-//               display: "flex",
-//               alignItems: "center",
-//               justifyContent: "center",
-//             }}
-//           >
-//             <X size={14} />
-//           </button>
-//         </div>
-//         {children}
-//       </div>
-//     </div>
-//   );
-// }
-
-// function StatusDot({ status }) {
-//   const c =
-//     status === "PRESENT"
-//       ? "#34d399"
-//       : status === "ABSENT"
-//         ? "#f87171"
-//         : "#f59e0b";
-//   return (
-//     <span
-//       style={{
-//         display: "inline-block",
-//         width: 8,
-//         height: 8,
-//         borderRadius: "50%",
-//         background: c,
-//         marginRight: 6,
-//       }}
-//     />
-//   );
-// }
-
-// /* ══════════════════════════════════════════════════════
-//    MAIN COMPONENT — attendance for batches with NO organization
-// ══════════════════════════════════════════════════════ */
-// export default function SuperAdminAttendance() {
-//   const [isDark, setIsDark] = useState(
-//     () =>
-//       typeof document !== "undefined" &&
-//       (document.documentElement.classList.contains("dark") ||
-//         document.documentElement.getAttribute("data-theme") === "dark"),
-//   );
-//   useEffect(() => {
-//     const obs = new MutationObserver(() =>
-//       setIsDark(
-//         document.documentElement.classList.contains("dark") ||
-//           document.documentElement.getAttribute("data-theme") === "dark",
-//       ),
-//     );
-//     obs.observe(document.documentElement, {
-//       attributes: true,
-//       attributeFilter: ["class", "data-theme"],
-//     });
-//     return () => obs.disconnect();
-//   }, []);
-//   const t = isDark ? T.dark : T.light;
-
-//   const [overview, setOverview] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState(null);
-//   const [expandedBatchId, setExpandedBatchId] = useState(null);
-//   const [detail, setDetail] = useState(null);
-//   const [detailLoading, setDetailLoading] = useState(false);
-//   const [selectedForModal, setSelectedForModal] = useState(null);
-
-//   // ─── NEW — Reports & Analytics state (superadmin/history + superadmin/download) ───
-//   const [filterType, setFilterType] = useState("LAST_7_DAYS");
-//   const [startDate, setStartDate] = useState("");
-//   const [endDate, setEndDate] = useState("");
-//   const [filterBatchId, setFilterBatchId] = useState("");
-//   const [filterTrainerEmail, setFilterTrainerEmail] = useState("");
-//   const [filterStudentEmail, setFilterStudentEmail] = useState("");
-//   const [reportType, setReportType] = useState("STUDENT"); // STUDENT | SESSION — download only
-//   const [historyData, setHistoryData] = useState(null);
-//   const [historyLoading, setHistoryLoading] = useState(false);
-//   const [historyError, setHistoryError] = useState(null);
-//   const [downloading, setDownloading] = useState(false);
-
-//   useEffect(() => {
-//     setLoading(true);
-//     attendanceService
-//       .getSuperAdminAttendanceOverview()
-//       .then((r) => setOverview(r.data || []))
-//       .catch(() => setError("Failed to load attendance overview."))
-//       .finally(() => setLoading(false));
-//   }, []);
-
-//   // const toggleBatch = async (batchId) => {
-//   //   if (expandedBatchId === batchId) {
-//   //     setExpandedBatchId(null);
-//   //     setDetail(null);
-//   //     return;
-//   //   }
-//   //   setExpandedBatchId(batchId);
-//   //   setDetail(null);
-//   //   setDetailLoading(true);
-//   //   try {
-//   //     const r = await attendanceService.getSuperAdminBatchAttendance(batchId);
-//   //     setDetail(r.data);
-//   //   } catch {
-//   //     setDetail({ trainerAttendance: [], studentAttendance: {} });
-//   //   } finally {
-//   //     setDetailLoading(false);
-//   //   }
-//   // };
-//   const toggleBatch = async (batchId) => {
-//     if (expandedBatchId === batchId) {
-//       setExpandedBatchId(null);
-//       setDetail(null);
-//       return;
-//     }
-//     setExpandedBatchId(batchId);
-//     setDetail(null);
-//     setDetailLoading(true);
-//     try {
-//       const r = await attendanceService.getSuperAdminBatchAttendance(batchId, {
-//         filterType,
-//         startDate: filterType === "CUSTOM" ? startDate : undefined,
-//         endDate: filterType === "CUSTOM" ? endDate : undefined,
-//       });
-//       setDetail(r.data);
-//     } catch {
-//       setDetail({ trainerAttendance: [], studentAttendance: {} });
-//     } finally {
-//       setDetailLoading(false);
-//     }
-//   };
-
-//   // NEW — if a batch is already expanded, refetch its detail whenever the filter changes
-//   useEffect(() => {
-//     if (expandedBatchId == null) return;
-
-//     setDetailLoading(true);
-//     attendanceService
-//       .getSuperAdminBatchAttendance(expandedBatchId, {
-//         filterType,
-//         startDate: filterType === "CUSTOM" ? startDate : undefined,
-//         endDate: filterType === "CUSTOM" ? endDate : undefined,
-//       })
-//       .then((r) => setDetail(r.data))
-//       .catch(() => setDetail({ trainerAttendance: [], studentAttendance: {} }))
-//       .finally(() => setDetailLoading(false));
-//     // eslint-disable-next-line react-hooks/exhaustive-deps
-//   }, [filterType, startDate, endDate]);
-
-//   // ─── NEW — fetch filtered history + analytics from /superadmin/history ───
-//   const fetchHistory = async () => {
-//     setHistoryLoading(true);
-//     setHistoryError(null);
-//     try {
-//       const r = await attendanceService.getSuperAdminHistory({
-//         filterType,
-//         startDate: filterType === "CUSTOM" ? startDate : undefined,
-//         endDate: filterType === "CUSTOM" ? endDate : undefined,
-//         batchId: filterBatchId || undefined,
-//         trainerEmail: filterTrainerEmail || undefined,
-//         studentEmail: filterStudentEmail || undefined,
-//       });
-//       setHistoryData(r.data);
-//     } catch {
-//       setHistoryError("Failed to load attendance history.");
-//       setHistoryData(null);
-//     } finally {
-//       setHistoryLoading(false);
-//     }
-//   };
-
-//   // ─── NEW — trigger Excel download from /superadmin/download ───
-//   const handleDownload = async () => {
-//     setDownloading(true);
-//     setHistoryError(null);
-//     try {
-//       const r = await attendanceService.downloadSuperAdminReport({
-//         filterType,
-//         startDate: filterType === "CUSTOM" ? startDate : undefined,
-//         endDate: filterType === "CUSTOM" ? endDate : undefined,
-//         batchId: filterBatchId || undefined,
-//         trainerEmail: filterTrainerEmail || undefined,
-//         studentEmail: filterStudentEmail || undefined,
-//         type: reportType,
-//       });
-//       const url = window.URL.createObjectURL(new Blob([r.data]));
-//       const link = document.createElement("a");
-//       link.href = url;
-//       link.setAttribute("download", "superadmin-attendance-report.xlsx");
-//       document.body.appendChild(link);
-//       link.click();
-//       link.remove();
-//       window.URL.revokeObjectURL(url);
-//     } catch {
-//       setHistoryError("Failed to download report.");
-//     } finally {
-//       setDownloading(false);
-//     }
-//   };
-
-//   const totalSessions = overview.reduce(
-//     (s, b) => s + (b.sessionsMarked || 0),
-//     0,
-//   );
-//   const totalStudents = overview.reduce((s, b) => s + (b.studentCount || 0), 0);
-
-//   return (
-//     <>
-//       <style>{`
-//         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap');
-//         ::-webkit-scrollbar{width:4px;height:4px}
-//         ::-webkit-scrollbar-track{background:transparent}
-//         ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:4px}
-//       `}</style>
-
-//       <div
-//         style={{
-//           minHeight: "100vh",
-//           background: t.pageBg,
-//           color: t.text,
-//           fontFamily: "'Poppins',sans-serif",
-//         }}
-//       >
-//         <div
-//           style={{
-//             padding: 24,
-//             maxWidth: 1300,
-//             margin: "0 auto",
-//             paddingBottom: 52,
-//           }}
-//         >
-//           {/* HERO */}
-//           <div
-//             style={{
-//               borderRadius: 16,
-//               padding: "18px 24px",
-//               background: t.heroBg,
-//               border: `1px solid ${t.borderHero}`,
-//               marginBottom: 14,
-//               boxShadow: t.shadow,
-//             }}
-//           >
-//             <div
-//               style={{
-//                 display: "flex",
-//                 alignItems: "center",
-//                 gap: 6,
-//                 marginBottom: 4,
-//               }}
-//             >
-//               <div
-//                 style={{
-//                   width: 6,
-//                   height: 6,
-//                   borderRadius: "50%",
-//                   background: t.heroBadgeDot,
-//                 }}
-//               />
-//               <span
-//                 style={{
-//                   fontSize: 10,
-//                   fontWeight: 700,
-//                   letterSpacing: "0.2em",
-//                   textTransform: "uppercase",
-//                   color: t.heroBadgeText,
-//                 }}
-//               >
-//                 Super Admin · Unassigned Batches
-//               </span>
-//             </div>
-//             <h1
-//               style={{
-//                 fontWeight: 900,
-//                 fontSize: "clamp(1.3rem,2.5vw,1.9rem)",
-//                 color: t.heroTitle,
-//                 margin: "0 0 3px",
-//                 lineHeight: 1.1,
-//                 letterSpacing: "-0.02em",
-//               }}
-//             >
-//               Attendance{" "}
-//               <span
-//                 style={{
-//                   background: "linear-gradient(135deg,#f59e0b,#ef4444)",
-//                   WebkitBackgroundClip: "text",
-//                   WebkitTextFillColor: "transparent",
-//                   backgroundClip: "text",
-//                 }}
-//               >
-//                 Review
-//               </span>
-//             </h1>
-//             <p
-//               style={{
-//                 fontSize: 11,
-//                 color: t.heroSub,
-//                 margin: 0,
-//                 fontWeight: 500,
-//               }}
-//             >
-//               Batches with no organization are handled here. Org-owned batches
-//               stay with their Org Admin.
-//             </p>
-//           </div>
-
-//           {/* STAT CARDS */}
-//           <div
-//             style={{
-//               display: "grid",
-//               gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))",
-//               gap: 14,
-//               marginBottom: 20,
-//             }}
-//           >
-//             <StatCard
-//               label="Unassigned Batches"
-//               value={overview.length}
-//               color="#f59e0b"
-//               icon={ShieldAlert}
-//               sub="No organization attached"
-//               t={t}
-//             />
-//             <StatCard
-//               label="Sessions Marked"
-//               value={totalSessions}
-//               color="#22d3ee"
-//               icon={CalendarCheck}
-//               sub="Trainer self-marked sessions"
-//               t={t}
-//             />
-//             <StatCard
-//               label="Students Tracked"
-//               value={totalStudents}
-//               color="#a78bfa"
-//               icon={Users}
-//               sub="Across unassigned batches"
-//               t={t}
-//             />
-//           </div>
-
-//           {/* ═══════════════ NEW — REPORTS & ANALYTICS ═══════════════ */}
-//           <div
-//             style={{
-//               background: t.cardBg,
-//               border: `1px solid ${t.border}`,
-//               borderRadius: 20,
-//               boxShadow: t.shadow,
-//               overflow: "hidden",
-//               marginBottom: 20,
-//             }}
-//           >
-//             <div
-//               style={{
-//                 display: "flex",
-//                 alignItems: "center",
-//                 gap: 10,
-//                 padding: "18px 20px",
-//                 borderBottom: `1px solid ${t.border}`,
-//               }}
-//             >
-//               <div
-//                 style={{
-//                   width: 34,
-//                   height: 34,
-//                   borderRadius: 10,
-//                   display: "flex",
-//                   alignItems: "center",
-//                   justifyContent: "center",
-//                   background: "rgba(34,211,238,0.12)",
-//                   border: "1px solid rgba(34,211,238,0.3)",
-//                 }}
-//               >
-//                 <BarChart3 size={15} color="#22d3ee" />
-//               </div>
-//               <span style={{ fontWeight: 700, fontSize: 13, color: t.text }}>
-//                 Reports & Analytics
-//               </span>
-//               <span
-//                 style={{
-//                   marginLeft: "auto",
-//                   fontSize: 10,
-//                   color: t.textMuted,
-//                 }}
-//               >
-//                 Orgless batches only
-//               </span>
-//             </div>
-
-//             <div style={{ padding: 20 }}>
-//               <div
-//                 style={{
-//                   display: "grid",
-//                   gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))",
-//                   gap: 10,
-//                   marginBottom: 14,
-//                 }}
-//               >
-//                 <div>
-//                   <label style={labelStyle(t)}>Filter</label>
-//                   <select
-//                     value={filterType}
-//                     onChange={(e) => setFilterType(e.target.value)}
-//                     style={inputStyle(t)}
-//                   >
-//                     <option value="TODAY">Today</option>
-//                     <option value="YESTERDAY">Yesterday</option>
-//                     <option value="LAST_7_DAYS">Last 7 Days</option>
-//                     <option value="LAST_14_DAYS">Last 14 Days</option>
-//                     <option value="LAST_30_DAYS">Last 30 Days</option>
-//                     <option value="THIS_WEEK">This Week</option>
-//                     <option value="THIS_MONTH">This Month</option>
-//                     <option value="CUSTOM">Custom Range</option>
-//                   </select>
-//                 </div>
-
-//                 {filterType === "CUSTOM" && (
-//                   <>
-//                     <div>
-//                       <label style={labelStyle(t)}>Start Date</label>
-//                       <input
-//                         type="date"
-//                         value={startDate}
-//                         onChange={(e) => setStartDate(e.target.value)}
-//                         style={inputStyle(t)}
-//                       />
-//                     </div>
-//                     <div>
-//                       <label style={labelStyle(t)}>End Date</label>
-//                       <input
-//                         type="date"
-//                         value={endDate}
-//                         onChange={(e) => setEndDate(e.target.value)}
-//                         style={inputStyle(t)}
-//                       />
-//                     </div>
-//                   </>
-//                 )}
-
-//                 <div>
-//                   <label style={labelStyle(t)}>Batch ID</label>
-//                   <input
-//                     type="number"
-//                     placeholder="Any"
-//                     value={filterBatchId}
-//                     onChange={(e) => setFilterBatchId(e.target.value)}
-//                     style={inputStyle(t)}
-//                   />
-//                 </div>
-
-//                 <div>
-//                   <label style={labelStyle(t)}>Trainer Email</label>
-//                   <input
-//                     type="text"
-//                     placeholder="Any"
-//                     value={filterTrainerEmail}
-//                     onChange={(e) => setFilterTrainerEmail(e.target.value)}
-//                     style={inputStyle(t)}
-//                   />
-//                 </div>
-
-//                 <div>
-//                   <label style={labelStyle(t)}>Student Email</label>
-//                   <input
-//                     type="text"
-//                     placeholder="Any"
-//                     value={filterStudentEmail}
-//                     onChange={(e) => setFilterStudentEmail(e.target.value)}
-//                     style={inputStyle(t)}
-//                   />
-//                 </div>
-
-//                 <div>
-//                   <label style={labelStyle(t)}>Report Type (download)</label>
-//                   <select
-//                     value={reportType}
-//                     onChange={(e) => setReportType(e.target.value)}
-//                     style={inputStyle(t)}
-//                   >
-//                     <option value="STUDENT">Student Attendance</option>
-//                     <option value="SESSION">Trainer Session Attendance</option>
-//                   </select>
-//                 </div>
-//               </div>
-
-//               <div
-//                 style={{
-//                   display: "flex",
-//                   gap: 10,
-//                   marginBottom: 18,
-//                   flexWrap: "wrap",
-//                 }}
-//               >
-//                 <button onClick={fetchHistory} style={primaryBtnStyle}>
-//                   <Filter size={13} /> Apply Filters
-//                 </button>
-//                 <button
-//                   onClick={handleDownload}
-//                   disabled={downloading}
-//                   style={{
-//                     ...secondaryBtnStyle(t),
-//                     opacity: downloading ? 0.6 : 1,
-//                     cursor: downloading ? "not-allowed" : "pointer",
-//                   }}
-//                 >
-//                   <Download size={13} />{" "}
-//                   {downloading ? "Preparing…" : "Download Excel"}
-//                 </button>
-//               </div>
-
-//               {historyError && (
-//                 <p style={{ fontSize: 12, color: "#f87171", marginBottom: 12 }}>
-//                   {historyError}
-//                 </p>
-//               )}
-
-//               {historyData?.analytics && (
-//                 <div
-//                   style={{
-//                     display: "grid",
-//                     gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))",
-//                     gap: 12,
-//                     marginBottom: 18,
-//                   }}
-//                 >
-//                   <StatCard
-//                     label="Total Sessions"
-//                     value={historyData.analytics.total ?? 0}
-//                     color="#22d3ee"
-//                     icon={CalendarCheck}
-//                     t={t}
-//                   />
-//                   <StatCard
-//                     label="Present"
-//                     value={historyData.analytics.present ?? 0}
-//                     color="#34d399"
-//                     icon={CalendarCheck}
-//                     t={t}
-//                   />
-//                   <StatCard
-//                     label="Absent"
-//                     value={historyData.analytics.absent ?? 0}
-//                     color="#f87171"
-//                     icon={CalendarCheck}
-//                     t={t}
-//                   />
-//                   <StatCard
-//                     label="Late"
-//                     value={historyData.analytics.late ?? 0}
-//                     color="#f59e0b"
-//                     icon={CalendarCheck}
-//                     t={t}
-//                   />
-//                   <StatCard
-//                     label="Attendance %"
-//                     value={`${(historyData.analytics.pct ?? 0).toFixed(1)}%`}
-//                     color="#a78bfa"
-//                     icon={CalendarCheck}
-//                     t={t}
-//                   />
-//                 </div>
-//               )}
-
-//               {historyLoading ? (
-//                 <div
-//                   style={{
-//                     padding: "20px 0",
-//                     textAlign: "center",
-//                     color: t.textMuted,
-//                     fontSize: 12,
-//                   }}
-//                 >
-//                   Loading history…
-//                 </div>
-//               ) : historyData?.records?.length ? (
-//                 <div
-//                   style={{ display: "flex", flexDirection: "column", gap: 6 }}
-//                 >
-//                   {historyData.records.map((r, i) => (
-//                     <div
-//                       key={i}
-//                       style={{
-//                         display: "flex",
-//                         alignItems: "center",
-//                         gap: 10,
-//                         fontSize: 12,
-//                         padding: "8px 12px",
-//                         borderRadius: 10,
-//                         background: t.recentItemBg,
-//                         border: `1px solid ${t.recentItemBorder}`,
-//                         flexWrap: "wrap",
-//                       }}
-//                     >
-//                       <StatusDot status={r.status} />
-//                       <span style={{ color: t.text, fontWeight: 600 }}>
-//                         {r.attendanceDate}
-//                       </span>
-//                       <span style={{ color: t.textSub }}>
-//                         Batch #{r.batchId}
-//                       </span>
-//                       <span style={{ color: t.textSub }}>{r.studentEmail}</span>
-//                       <span style={{ color: t.textMuted }}>
-//                         trainer: {r.trainerEmail}
-//                       </span>
-//                       <span style={{ marginLeft: "auto", color: t.textSub }}>
-//                         {r.status}
-//                       </span>
-//                     </div>
-//                   ))}
-//                 </div>
-//               ) : (
-//                 <p style={{ fontSize: 12, color: t.textMuted, margin: 0 }}>
-//                   No records yet. Apply filters to load attendance history.
-//                 </p>
-//               )}
-//             </div>
-//           </div>
-
-//           {/* BATCH LIST */}
-//           <div
-//             style={{
-//               background: t.cardBg,
-//               border: `1px solid ${t.border}`,
-//               borderRadius: 20,
-//               boxShadow: t.shadow,
-//               overflow: "hidden",
-//             }}
-//           >
-//             <div
-//               style={{
-//                 display: "flex",
-//                 alignItems: "center",
-//                 gap: 10,
-//                 padding: "18px 20px",
-//                 borderBottom: `1px solid ${t.border}`,
-//               }}
-//             >
-//               <div
-//                 style={{
-//                   width: 34,
-//                   height: 34,
-//                   borderRadius: 10,
-//                   display: "flex",
-//                   alignItems: "center",
-//                   justifyContent: "center",
-//                   background: "rgba(245,158,11,0.12)",
-//                   border: "1px solid rgba(245,158,11,0.3)",
-//                 }}
-//               >
-//                 <Layers size={15} color="#f59e0b" />
-//               </div>
-//               <span style={{ fontWeight: 700, fontSize: 13, color: t.text }}>
-//                 Unassigned Batches
-//               </span>
-//               <Pill t={t}>{overview.length} total</Pill>
-//             </div>
-
-//             {loading ? (
-//               <div
-//                 style={{
-//                   padding: "40px 0",
-//                   textAlign: "center",
-//                   color: t.textMuted,
-//                   fontSize: 12,
-//                 }}
-//               >
-//                 Loading…
-//               </div>
-//             ) : error ? (
-//               <div
-//                 style={{
-//                   padding: "40px 0",
-//                   textAlign: "center",
-//                   color: "#f87171",
-//                   fontSize: 12,
-//                 }}
-//               >
-//                 {error}
-//               </div>
-//             ) : overview.length === 0 ? (
-//               <div
-//                 style={{
-//                   display: "flex",
-//                   flexDirection: "column",
-//                   alignItems: "center",
-//                   padding: "40px 0",
-//                   gap: 12,
-//                 }}
-//               >
-//                 <div
-//                   style={{
-//                     width: 48,
-//                     height: 48,
-//                     borderRadius: 14,
-//                     display: "flex",
-//                     alignItems: "center",
-//                     justifyContent: "center",
-//                     border: `1.5px dashed ${t.emptyBorder}`,
-//                     background: t.emptyBg,
-//                   }}
-//                 >
-//                   <ShieldAlert size={20} color={t.emptyIcon} />
-//                 </div>
-//                 <p
-//                   style={{
-//                     fontSize: 12,
-//                     color: t.textMuted,
-//                     margin: 0,
-//                     fontWeight: 500,
-//                   }}
-//                 >
-//                   No unassigned batches found
-//                 </p>
-//               </div>
-//             ) : (
-//               overview.map((b) => {
-//                 const isOpen = expandedBatchId === b.batchId;
-//                 return (
-//                   <div
-//                     key={b.batchId}
-//                     style={{ borderBottom: `1px solid ${t.border}` }}
-//                   >
-//                     <div
-//                       onClick={() => toggleBatch(b.batchId)}
-//                       style={{
-//                         display: "flex",
-//                         alignItems: "center",
-//                         gap: 12,
-//                         padding: "14px 20px",
-//                         cursor: "pointer",
-//                       }}
-//                     >
-//                       {isOpen ? (
-//                         <ChevronDown size={15} color={t.textMuted} />
-//                       ) : (
-//                         <ChevronRight size={15} color={t.textMuted} />
-//                       )}
-//                       <div
-//                         style={{
-//                           width: 34,
-//                           height: 34,
-//                           borderRadius: 9,
-//                           background: "rgba(245,158,11,0.12)",
-//                           color: "#f59e0b",
-//                           display: "flex",
-//                           alignItems: "center",
-//                           justifyContent: "center",
-//                           flexShrink: 0,
-//                         }}
-//                       >
-//                         <Layers size={15} />
-//                       </div>
-//                       <div style={{ flex: 1, minWidth: 0 }}>
-//                         <p
-//                           style={{
-//                             fontSize: 13,
-//                             fontWeight: 700,
-//                             color: t.text,
-//                             margin: 0,
-//                           }}
-//                         >
-//                           Batch #{b.batchId}
-//                         </p>
-//                         <p
-//                           style={{
-//                             fontSize: 11,
-//                             color: t.textSub,
-//                             margin: "2px 0 0",
-//                           }}
-//                         >
-//                           {b.trainerEmail || "Unassigned"}
-//                         </p>
-//                       </div>
-//                       <Pill t={t}>{b.studentCount} students</Pill>
-//                       <Pill t={t} color="#22d3ee">
-//                         {b.sessionsMarked} sessions
-//                       </Pill>
-//                     </div>
-
-//                     {isOpen && (
-//                       <div
-//                         style={{
-//                           padding: "0 20px 20px",
-//                           display: "flex",
-//                           flexDirection: "column",
-//                           gap: 14,
-//                         }}
-//                       >
-//                         {detailLoading ? (
-//                           <div
-//                             style={{
-//                               padding: "16px 0",
-//                               textAlign: "center",
-//                               color: t.textMuted,
-//                               fontSize: 12,
-//                             }}
-//                           >
-//                             Loading detail…
-//                           </div>
-//                         ) : (
-//                           <>
-//                             <div
-//                               style={{
-//                                 background: t.recentItemBg,
-//                                 border: `1px solid ${t.recentItemBorder}`,
-//                                 borderRadius: 12,
-//                                 padding: 14,
-//                               }}
-//                             >
-//                               <p
-//                                 style={{
-//                                   fontSize: 9,
-//                                   fontWeight: 700,
-//                                   textTransform: "uppercase",
-//                                   letterSpacing: "0.1em",
-//                                   color: t.textLabel,
-//                                   margin: "0 0 10px",
-//                                 }}
-//                               >
-//                                 Trainer Session Attendance
-//                               </p>
-//                               {(detail?.trainerAttendance || []).length ===
-//                               0 ? (
-//                                 <p
-//                                   style={{
-//                                     fontSize: 12,
-//                                     color: t.textMuted,
-//                                     margin: 0,
-//                                   }}
-//                                 >
-//                                   No sessions marked yet.
-//                                 </p>
-//                               ) : (
-//                                 <div
-//                                   style={{
-//                                     display: "flex",
-//                                     flexDirection: "column",
-//                                     gap: 6,
-//                                   }}
-//                                 >
-//                                   {detail.trainerAttendance.map((row) => (
-//                                     <div
-//                                       key={row.id}
-//                                       style={{
-//                                         display: "flex",
-//                                         alignItems: "center",
-//                                         fontSize: 12,
-//                                       }}
-//                                     >
-//                                       <StatusDot status={row.status} />
-//                                       <span
-//                                         style={{
-//                                           color: t.text,
-//                                           fontWeight: 600,
-//                                           marginRight: 8,
-//                                         }}
-//                                       >
-//                                         {row.sessionDate}
-//                                       </span>
-//                                       <span style={{ color: t.textSub }}>
-//                                         {row.status}
-//                                       </span>
-//                                     </div>
-//                                   ))}
-//                                 </div>
-//                               )}
-//                             </div>
-
-//                             <div
-//                               style={{
-//                                 background: t.recentItemBg,
-//                                 border: `1px solid ${t.recentItemBorder}`,
-//                                 borderRadius: 12,
-//                                 padding: 14,
-//                               }}
-//                             >
-//                               <p
-//                                 style={{
-//                                   fontSize: 9,
-//                                   fontWeight: 700,
-//                                   textTransform: "uppercase",
-//                                   letterSpacing: "0.1em",
-//                                   color: t.textLabel,
-//                                   margin: "0 0 10px",
-//                                 }}
-//                               >
-//                                 Student Attendance
-//                               </p>
-//                               {Object.keys(detail?.studentAttendance || {})
-//                                 .length === 0 ? (
-//                                 <p
-//                                   style={{
-//                                     fontSize: 12,
-//                                     color: t.textMuted,
-//                                     margin: 0,
-//                                   }}
-//                                 >
-//                                   No student attendance recorded yet.
-//                                 </p>
-//                               ) : (
-//                                 <div
-//                                   style={{
-//                                     display: "flex",
-//                                     flexDirection: "column",
-//                                     gap: 12,
-//                                   }}
-//                                 >
-//                                   {Object.entries(detail.studentAttendance).map(
-//                                     ([email, rows]) => (
-//                                       <div key={email}>
-//                                         <p
-//                                           style={{
-//                                             fontSize: 12,
-//                                             fontWeight: 600,
-//                                             color: t.text,
-//                                             margin: "0 0 4px",
-//                                           }}
-//                                         >
-//                                           {email}
-//                                         </p>
-//                                         <div
-//                                           style={{
-//                                             display: "flex",
-//                                             flexWrap: "wrap",
-//                                             gap: 6,
-//                                           }}
-//                                         >
-//                                           {rows.map((r, i) => (
-//                                             <span
-//                                               key={i}
-//                                               style={{
-//                                                 fontSize: 11,
-//                                                 padding: "3px 9px",
-//                                                 borderRadius: 8,
-//                                                 background: t.pillBg,
-//                                                 border: `1px solid ${t.pillBorder}`,
-//                                                 color: t.textSub,
-//                                               }}
-//                                             >
-//                                               <StatusDot status={r.status} />
-//                                               {r.attendanceDate}
-//                                             </span>
-//                                           ))}
-//                                         </div>
-//                                       </div>
-//                                     ),
-//                                   )}
-//                                 </div>
-//                               )}
-//                             </div>
-//                           </>
-//                         )}
-//                       </div>
-//                     )}
-//                   </div>
-//                 );
-//               })
-//             )}
-//           </div>
-//         </div>
-//       </div>
-
-//       {selectedForModal && (
-//         <Modal t={t} title="Detail" onClose={() => setSelectedForModal(null)}>
-//           <p style={{ fontSize: 12, color: t.textSub }}>
-//             Reserved for future drill-down.
-//           </p>
-//         </Modal>
-//       )}
-//     </>
-//   );
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import attendanceService from "../../services/attendanceService";
 import {
-  ShieldAlert,
-  Layers,
-  Users,
+  AlertTriangle,
+  BarChart3,
   CalendarCheck,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  X,
-  Filter,
+  Clock,
   Download,
-  BarChart3,
+  Filter,
+  Layers,
+  Loader2,
+  Percent,
+  RotateCw,
+  ShieldAlert,
+  Users,
+  XCircle,
 } from "lucide-react";
 
-/* ─── theme tokens — identical to SuperAdminFeedback.jsx so both pages feel
-   like one product ─── */
-const T = {
-  dark: {
-    pageBg: "#0a0a0a",
-    cardBg: "#111111",
-    cardBgHov: "#161616",
-    heroBg: "#0d0d14",
-    border: "rgba(255,255,255,0.06)",
-    borderHov: "rgba(255,255,255,0.14)",
-    borderHero: "rgba(255,255,255,0.07)",
-    text: "#ffffff",
-    textSub: "rgba(255,255,255,0.3)",
-    textMuted: "rgba(255,255,255,0.2)",
-    textLabel: "rgba(255,255,255,0.22)",
-    pillBg: "rgba(255,255,255,0.04)",
-    pillBorder: "rgba(255,255,255,0.07)",
-    pillText: "rgba(255,255,255,0.25)",
-    iconBg: "rgba(255,255,255,0.05)",
-    iconBorder: "rgba(255,255,255,0.08)",
-    emptyBorder: "rgba(255,255,255,0.07)",
-    emptyBg: "rgba(255,255,255,0.02)",
-    emptyIcon: "rgba(255,255,255,0.12)",
-    barBg: "rgba(255,255,255,0.05)",
-    shadow: "0 4px 20px rgba(0,0,0,0.4)",
-    shadowHov: "0 20px 60px rgba(0,0,0,0.6)",
-    liveColor: "#34d399",
-    liveText: "#34d399",
-    recentItemBg: "rgba(255,255,255,0.03)",
-    recentItemBorder: "rgba(255,255,255,0.05)",
-    recentItemBgHov: "rgba(255,255,255,0.06)",
-    heroTitle: "#ffffff",
-    heroSub: "rgba(255,255,255,0.38)",
-    heroGrid: "rgba(255,255,255,0.03)",
-    heroBadgeDot: "#fbbf24",
-    heroBadgeText: "#fcd34d",
-    heroBtnBg: "rgba(255,255,255,0.04)",
-    heroBtnBorder: "rgba(255,255,255,0.09)",
-    heroBtnColor: "rgba(255,255,255,0.50)",
-    heroStatBg: "rgba(255,255,255,0.04)",
-    heroStatBorder: "rgba(255,255,255,0.08)",
-    heroStatText: "rgba(255,255,255,0.42)",
-    heroStatDiv: "rgba(255,255,255,0.10)",
-    inputBg: "rgba(255,255,255,0.05)",
-    inputBorder: "rgba(255,255,255,0.10)",
-    inputText: "#ffffff",
-    inputPlaceholder: "rgba(255,255,255,0.2)",
-    modalBg: "#111111",
-    modalBorder: "rgba(255,255,255,0.08)",
-    toggleOff: "rgba(255,255,255,0.12)",
-    actBg: "rgba(255,255,255,0.04)",
-    actBorder: "rgba(255,255,255,0.07)",
-  },
-  light: {
-    pageBg: "#f1f5f9",
-    cardBg: "#ffffff",
-    cardBgHov: "#f8fafc",
-    heroBg: "#ffffff",
-    border: "#e2e8f0",
-    borderHov: "#cbd5e1",
-    borderHero: "#e2e8f0",
-    text: "#0f172a",
-    textSub: "#64748b",
-    textMuted: "#94a3b8",
-    textLabel: "#94a3b8",
-    pillBg: "#f1f5f9",
-    pillBorder: "#e2e8f0",
-    pillText: "#94a3b8",
-    iconBg: "#f8fafc",
-    iconBorder: "#e2e8f0",
-    emptyBorder: "#e2e8f0",
-    emptyBg: "#f8fafc",
-    emptyIcon: "#cbd5e1",
-    barBg: "#f1f5f9",
-    shadow: "0 1px 8px rgba(0,0,0,0.07)",
-    shadowHov: "0 8px 32px rgba(0,0,0,0.10)",
-    liveColor: "#16a34a",
-    liveText: "#16a34a",
-    recentItemBg: "#f8fafc",
-    recentItemBorder: "#e2e8f0",
-    recentItemBgHov: "#f1f5f9",
-    heroTitle: "#0f172a",
-    heroSub: "#64748b",
-    heroGrid: "rgba(0,0,0,0.04)",
-    heroBadgeDot: "#d97706",
-    heroBadgeText: "#b45309",
-    heroBtnBg: "#f8fafc",
-    heroBtnBorder: "#e2e8f0",
-    heroBtnColor: "#475569",
-    heroStatBg: "#f8fafc",
-    heroStatBorder: "#e2e8f0",
-    heroStatText: "#64748b",
-    heroStatDiv: "#e2e8f0",
-    inputBg: "#f8fafc",
-    inputBorder: "#e2e8f0",
-    inputText: "#0f172a",
-    inputPlaceholder: "#94a3b8",
-    modalBg: "#ffffff",
-    modalBorder: "#e2e8f0",
-    toggleOff: "#cbd5e1",
-    actBg: "#f8fafc",
-    actBorder: "#e2e8f0",
-  },
+/* =====================================================================
+   NOTE
+   - Visual style mirrors the Super Admin "Assessment System" page
+     (lavender banner, neutral stat cards, white rounded cards, slate
+     table headers, pill badges).
+   - Tailwind utility classes only (static strings, nothing built
+     dynamically, so nothing gets purged in production).
+   - Business logic is unchanged: same service calls and parameters,
+     same filter options, same expand-a-batch behaviour, same Excel
+     download flow.
+   - Hardening: filter validation, error + retry states, stale-request
+     guards, safe number / key handling, accessible expandable rows.
+===================================================================== */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMPTY_DETAIL = { trainerAttendance: [], studentAttendance: {} };
+
+const FILTER_OPTIONS = [
+  ["TODAY", "Today"],
+  ["YESTERDAY", "Yesterday"],
+  ["LAST_7_DAYS", "Last 7 Days"],
+  ["LAST_14_DAYS", "Last 14 Days"],
+  ["LAST_30_DAYS", "Last 30 Days"],
+  ["THIS_WEEK", "This Week"],
+  ["THIS_MONTH", "This Month"],
+  ["CUSTOM", "Custom Range"],
+];
+
+const NEUTRAL_TILE = {
+  tile: "bg-slate-100 dark:bg-slate-800",
+  icon: "text-slate-900 dark:text-white",
+  hint: "text-slate-500 dark:text-slate-400",
 };
 
-/* ─── small style helpers for the filter/report section ─── */
-const labelStyle = (t) => ({
-  display: "block",
-  fontSize: 9,
-  fontWeight: 700,
-  letterSpacing: "0.08em",
-  textTransform: "uppercase",
-  color: t.textLabel,
-  marginBottom: 5,
-  fontFamily: "'Poppins',sans-serif",
-});
+const CARD =
+  "rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900";
+const FIELD =
+  "sa-input w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-transparent focus:ring-2 focus:ring-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200";
+const LABEL =
+  "mb-1.5 block text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400";
+const TH = "px-4 py-3 font-normal";
+const THEAD =
+  "bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400";
 
-const inputStyle = (t) => ({
-  width: "100%",
-  padding: "8px 10px",
-  borderRadius: 8,
-  border: `1px solid ${t.inputBorder}`,
-  background: t.inputBg,
-  color: t.inputText,
-  fontSize: 12,
-  fontFamily: "'Poppins',sans-serif",
-  outline: "none",
-  boxSizing: "border-box",
-});
+/* ------------------------------ helpers ------------------------------ */
 
-const primaryBtnStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 6,
-  padding: "9px 16px",
-  borderRadius: 10,
-  border: "none",
-  background: "linear-gradient(135deg,#f59e0b,#ef4444)",
-  color: "#fff",
-  fontSize: 12,
-  fontWeight: 700,
-  cursor: "pointer",
-  fontFamily: "'Poppins',sans-serif",
-};
+const txt = (v) => (v === null || v === undefined ? "" : String(v));
+const orDash = (v) => (txt(v).trim() === "" ? "—" : txt(v));
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
-const secondaryBtnStyle = (t) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 6,
-  padding: "9px 16px",
-  borderRadius: 10,
-  border: `1px solid ${t.border}`,
-  background: t.actBg,
-  color: t.text,
-  fontSize: 12,
-  fontWeight: 700,
-  cursor: "pointer",
-  fontFamily: "'Poppins',sans-serif",
-});
+function plural(n, one, many) {
+  return n === 1 ? one : many;
+}
 
-function Pill({ t, children, color }) {
-  const style = color
-    ? { background: `${color}15`, border: `1px solid ${color}30`, color }
-    : {
-        background: t.pillBg,
-        border: `1px solid ${t.pillBorder}`,
-        color: t.pillText,
-      };
+function validateFilters(f) {
+  const e = {};
+  if (f.filterType === "CUSTOM") {
+    if (!f.startDate) e.startDate = "Start date is required.";
+    if (!f.endDate) e.endDate = "End date is required.";
+    if (f.startDate && f.endDate && f.startDate > f.endDate)
+      e.endDate = "End date can't be before start date.";
+  }
+  const b = f.batchId.trim();
+  if (b && !/^[1-9]\d*$/.test(b))
+    e.batchId = "Enter a valid batch ID (whole number).";
+  const te = f.trainerEmail.trim();
+  if (te && !EMAIL_RE.test(te)) e.trainerEmail = "Enter a valid email address.";
+  const se = f.studentEmail.trim();
+  if (se && !EMAIL_RE.test(se)) e.studentEmail = "Enter a valid email address.";
+  return e;
+}
+
+/* --------------------------- small pieces --------------------------- */
+
+function PageHeader({ title, subtitle }) {
+  return (
+    <div className="mb-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 px-5 py-4 dark:border-slate-700 dark:from-slate-800 dark:to-slate-800 sm:mb-5 sm:px-6 sm:py-5">
+      <h1 className="break-words text-xl font-normal text-slate-800 dark:text-white sm:text-2xl">
+        {title}
+      </h1>
+      <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+
+function StatCard({ icon: Icon, label, value, hint }) {
+  const t = NEUTRAL_TILE;
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900">
+      <div
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${t.tile}`}
+      >
+        <Icon
+          className={`h-[18px] w-[18px] ${t.icon}`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xl font-normal leading-tight text-slate-800 dark:text-white">
+          {value}
+        </p>
+        <p className="truncate text-[13px] leading-tight text-slate-500 dark:text-slate-400">
+          {label}
+        </p>
+        {hint ? (
+          <p className={`mt-0.5 truncate text-xs ${t.hint}`}>{hint}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function SectionHead({ icon: Icon, title, right }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-3.5 dark:border-slate-700 sm:px-5">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
+        <Icon
+          className="h-4 w-4 text-slate-900 dark:text-white"
+          aria-hidden="true"
+        />
+      </div>
+      <h2 className="text-sm font-normal text-slate-800 dark:text-white">
+        {title}
+      </h2>
+      {right ? <div className="ml-auto">{right}</div> : null}
+    </div>
+  );
+}
+
+function StatusBadge({ status }) {
+  const s = txt(status).toUpperCase();
+  const cls =
+    s === "PRESENT"
+      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+      : s === "ABSENT"
+        ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+        : "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300";
+  const dot =
+    s === "PRESENT"
+      ? "bg-emerald-500"
+      : s === "ABSENT"
+        ? "bg-rose-500"
+        : "bg-amber-500";
   return (
     <span
-      style={{
-        fontSize: 9,
-        fontWeight: 700,
-        letterSpacing: "0.1em",
-        textTransform: "uppercase",
-        padding: "4px 10px",
-        borderRadius: 999,
-        fontFamily: "'Poppins',sans-serif",
-        whiteSpace: "nowrap",
-        ...style,
-      }}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-normal ${cls}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      {orDash(status)}
+    </span>
+  );
+}
+
+function Pill({ children, tone = "slate" }) {
+  const cls =
+    tone === "sky"
+      ? "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
+      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+  return (
+    <span
+      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-normal ${cls}`}
     >
       {children}
     </span>
   );
 }
 
-/* ─── colorful gradient stat card — same visual language as the
-   SuperAdminAssessmentSystem stat cards (solid gradient, white icon
-   chip, bold white number). One flat gradient per card = no more
-   two-tone / blurred-corner look. ─── */
-const GRADIENTS = {
-  "#f59e0b": "linear-gradient(135deg,#f59e0b,#ea580c)", // amber → orange
-  "#22d3ee": "linear-gradient(135deg,#22d3ee,#0284c7)", // cyan → blue
-  "#a78bfa": "linear-gradient(135deg,#a78bfa,#7c3aed)", // violet → purple
-  "#34d399": "linear-gradient(135deg,#34d399,#059669)", // emerald → green
-  "#f87171": "linear-gradient(135deg,#f87171,#dc2626)", // red
-};
+function FieldError({ message }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+      {message}
+    </p>
+  );
+}
 
-function StatCard({ label, value, color, icon: Icon, sub, t }) {
-  const gradient = GRADIENTS[color] || `linear-gradient(135deg,${color},${color})`;
+function InlineLoading({ label }) {
   return (
     <div
-      className="sa-stat-card"
-      style={{
-        background: gradient,
-        borderRadius: 14,
-        padding: "12px 14px",
-        boxShadow: t.shadow,
-        color: "#fff",
-        minWidth: 0,
-      }}
+      role="status"
+      className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500 dark:text-slate-400"
     >
-      <div
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: 8,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "rgba(255,255,255,0.2)",
-          marginBottom: 8,
-        }}
-      >
-        <Icon size={13} color="#fff" strokeWidth={2.25} />
-      </div>
-      <p
-        style={{
-          fontSize: 20,
-          fontWeight: 800,
-          lineHeight: 1,
-          fontFamily: "'Poppins',sans-serif",
-          color: "#fff",
-          margin: 0,
-        }}
-      >
-        {value}
-      </p>
-      <p
-        style={{
-          fontSize: 9,
-          marginTop: 4,
-          fontWeight: 600,
-          letterSpacing: "0.07em",
-          textTransform: "uppercase",
-          color: "rgba(255,255,255,0.85)",
-          fontFamily: "'Poppins',sans-serif",
-        }}
-      >
-        {label}
-      </p>
-      {sub && (
-        <p
-          style={{
-            fontSize: 9,
-            color: "rgba(255,255,255,0.7)",
-            margin: "4px 0 0",
-            fontFamily: "'Poppins',sans-serif",
-          }}
-        >
-          {sub}
-        </p>
-      )}
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {label}
     </div>
   );
 }
 
-function Modal({ t, title, onClose, children, maxWidth = 560 }) {
+function EmptyLine({ children }) {
   return (
-    <div
-      onClick={onClose}
-      className="sa-modal-overlay"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 100,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "rgba(0,0,0,0.7)",
-        backdropFilter: "blur(12px)",
-        padding: 16,
-        boxSizing: "border-box",
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="sa-modal"
-        style={{
-          background: t.modalBg,
-          border: `1px solid ${t.modalBorder}`,
-          borderRadius: 20,
-          padding: 24,
-          maxWidth,
-          width: "92%",
-          maxHeight: "90vh",
-          overflowY: "auto",
-          boxShadow: t.shadowHov,
-          boxSizing: "border-box",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 20,
-          }}
-        >
-          <h3
-            style={{
-              fontSize: 14,
-              fontWeight: 700,
-              color: t.text,
-              margin: 0,
-              fontFamily: "'Poppins',sans-serif",
-            }}
-          >
-            {title}
-          </h3>
-          <button
-            onClick={onClose}
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              border: `1px solid ${t.border}`,
-              background: t.actBg,
-              color: t.textMuted,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <X size={14} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <p className="text-sm text-slate-400 dark:text-slate-500">{children}</p>
   );
 }
 
-function StatusDot({ status }) {
-  const c =
-    status === "PRESENT"
-      ? "#34d399"
-      : status === "ABSENT"
-        ? "#f87171"
-        : "#f59e0b";
-  return (
-    <span
-      style={{
-        display: "inline-block",
-        width: 8,
-        height: 8,
-        borderRadius: "50%",
-        background: c,
-        marginRight: 6,
-        flexShrink: 0,
-      }}
-    />
-  );
-}
+/* ------------------------------- page -------------------------------- */
 
-/* ══════════════════════════════════════════════════════
-   MAIN COMPONENT — attendance for batches with NO organization
-══════════════════════════════════════════════════════ */
 export default function SuperAdminAttendance() {
-  const [isDark, setIsDark] = useState(
-    () =>
-      typeof document !== "undefined" &&
-      (document.documentElement.classList.contains("dark") ||
-        document.documentElement.getAttribute("data-theme") === "dark"),
-  );
-  useEffect(() => {
-    const obs = new MutationObserver(() =>
-      setIsDark(
-        document.documentElement.classList.contains("dark") ||
-          document.documentElement.getAttribute("data-theme") === "dark",
-      ),
-    );
-    obs.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
-    return () => obs.disconnect();
-  }, []);
-  const t = isDark ? T.dark : T.light;
-
   const [overview, setOverview] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
   const [expandedBatchId, setExpandedBatchId] = useState(null);
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [selectedForModal, setSelectedForModal] = useState(null);
+  const [detailError, setDetailError] = useState(false);
+  const detailReq = useRef(0); // guards against stale responses
 
   // ─── Reports & Analytics state (superadmin/history + superadmin/download) ───
   const [filterType, setFilterType] = useState("LAST_7_DAYS");
@@ -1795,62 +239,111 @@ export default function SuperAdminAttendance() {
   const [filterTrainerEmail, setFilterTrainerEmail] = useState("");
   const [filterStudentEmail, setFilterStudentEmail] = useState("");
   const [reportType, setReportType] = useState("STUDENT"); // STUDENT | SESSION — download only
+  const [filterErrors, setFilterErrors] = useState({});
   const [historyData, setHistoryData] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(null);
   const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
-    setLoading(true);
-    attendanceService
-      .getSuperAdminAttendanceOverview()
-      .then((r) => setOverview(r.data || []))
-      .catch(() => setError("Failed to load attendance overview."))
-      .finally(() => setLoading(false));
-  }, []);
+  const customInvalid =
+    filterType === "CUSTOM" && (!startDate || !endDate || startDate > endDate);
 
-  const toggleBatch = async (batchId) => {
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError(null);
+    Promise.resolve()
+      .then(() => attendanceService.getSuperAdminAttendanceOverview())
+      .then((r) => {
+        if (alive) setOverview(Array.isArray(r?.data) ? r.data : []);
+      })
+      .catch(() => {
+        if (alive) setError("Failed to load attendance overview.");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [reloadKey]);
+
+  const loadDetail = useCallback(
+    (batchId) => {
+      const reqId = ++detailReq.current;
+      if (customInvalid) {
+        setDetail(null);
+        setDetailError(false);
+        setDetailLoading(false);
+        return;
+      }
+      setDetailLoading(true);
+      setDetailError(false);
+      Promise.resolve()
+        .then(() =>
+          attendanceService.getSuperAdminBatchAttendance(batchId, {
+            filterType,
+            startDate: filterType === "CUSTOM" ? startDate : undefined,
+            endDate: filterType === "CUSTOM" ? endDate : undefined,
+          }),
+        )
+        .then((r) => {
+          if (reqId === detailReq.current) setDetail(r?.data ?? EMPTY_DETAIL);
+        })
+        .catch(() => {
+          if (reqId !== detailReq.current) return;
+          setDetail(EMPTY_DETAIL);
+          setDetailError(true);
+        })
+        .finally(() => {
+          if (reqId === detailReq.current) setDetailLoading(false);
+        });
+    },
+    [filterType, startDate, endDate, customInvalid],
+  );
+
+  const toggleBatch = (batchId) => {
     if (expandedBatchId === batchId) {
+      detailReq.current++; // drop any in-flight response
       setExpandedBatchId(null);
       setDetail(null);
       return;
     }
     setExpandedBatchId(batchId);
     setDetail(null);
-    setDetailLoading(true);
-    try {
-      const r = await attendanceService.getSuperAdminBatchAttendance(batchId, {
-        filterType,
-        startDate: filterType === "CUSTOM" ? startDate : undefined,
-        endDate: filterType === "CUSTOM" ? endDate : undefined,
-      });
-      setDetail(r.data);
-    } catch {
-      setDetail({ trainerAttendance: [], studentAttendance: {} });
-    } finally {
-      setDetailLoading(false);
-    }
+    loadDetail(batchId);
   };
 
   // if a batch is already expanded, refetch its detail whenever the filter changes
   useEffect(() => {
     if (expandedBatchId == null) return;
-
-    setDetailLoading(true);
-    attendanceService
-      .getSuperAdminBatchAttendance(expandedBatchId, {
-        filterType,
-        startDate: filterType === "CUSTOM" ? startDate : undefined,
-        endDate: filterType === "CUSTOM" ? endDate : undefined,
-      })
-      .then((r) => setDetail(r.data))
-      .catch(() => setDetail({ trainerAttendance: [], studentAttendance: {} }))
-      .finally(() => setDetailLoading(false));
+    loadDetail(expandedBatchId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterType, startDate, endDate]);
 
+  const currentFilters = () => ({
+    filterType,
+    startDate,
+    endDate,
+    batchId: filterBatchId,
+    trainerEmail: filterTrainerEmail,
+    studentEmail: filterStudentEmail,
+  });
+
+  const clearErr = (key) =>
+    setFilterErrors((p) => {
+      if (!p[key]) return p;
+      const n = { ...p };
+      delete n[key];
+      return n;
+    });
+
   // ─── fetch filtered history + analytics from /superadmin/history ───
   const fetchHistory = async () => {
+    if (historyLoading) return;
+    const errs = validateFilters(currentFilters());
+    setFilterErrors(errs);
+    if (Object.keys(errs).length > 0) return;
     setHistoryLoading(true);
     setHistoryError(null);
     try {
@@ -1858,11 +351,11 @@ export default function SuperAdminAttendance() {
         filterType,
         startDate: filterType === "CUSTOM" ? startDate : undefined,
         endDate: filterType === "CUSTOM" ? endDate : undefined,
-        batchId: filterBatchId || undefined,
-        trainerEmail: filterTrainerEmail || undefined,
-        studentEmail: filterStudentEmail || undefined,
+        batchId: filterBatchId.trim() || undefined,
+        trainerEmail: filterTrainerEmail.trim() || undefined,
+        studentEmail: filterStudentEmail.trim() || undefined,
       });
-      setHistoryData(r.data);
+      setHistoryData(r?.data ?? null);
     } catch {
       setHistoryError("Failed to load attendance history.");
       setHistoryData(null);
@@ -1873,6 +366,10 @@ export default function SuperAdminAttendance() {
 
   // ─── trigger Excel download from /superadmin/download ───
   const handleDownload = async () => {
+    if (downloading) return;
+    const errs = validateFilters(currentFilters());
+    setFilterErrors(errs);
+    if (Object.keys(errs).length > 0) return;
     setDownloading(true);
     setHistoryError(null);
     try {
@@ -1880,9 +377,9 @@ export default function SuperAdminAttendance() {
         filterType,
         startDate: filterType === "CUSTOM" ? startDate : undefined,
         endDate: filterType === "CUSTOM" ? endDate : undefined,
-        batchId: filterBatchId || undefined,
-        trainerEmail: filterTrainerEmail || undefined,
-        studentEmail: filterStudentEmail || undefined,
+        batchId: filterBatchId.trim() || undefined,
+        trainerEmail: filterTrainerEmail.trim() || undefined,
+        studentEmail: filterStudentEmail.trim() || undefined,
         type: reportType,
       });
       const url = window.URL.createObjectURL(new Blob([r.data]));
@@ -1901,808 +398,560 @@ export default function SuperAdminAttendance() {
   };
 
   const totalSessions = overview.reduce(
-    (s, b) => s + (b.sessionsMarked || 0),
+    (s, b) => s + (Number(b?.sessionsMarked) || 0),
     0,
   );
-  const totalStudents = overview.reduce((s, b) => s + (b.studentCount || 0), 0);
+  const totalStudents = overview.reduce(
+    (s, b) => s + (Number(b?.studentCount) || 0),
+    0,
+  );
+
+  const analytics = historyData?.analytics;
+  const records = Array.isArray(historyData?.records) ? historyData.records : [];
 
   return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap');
-        *{box-sizing:border-box;}
-        ::-webkit-scrollbar{width:4px;height:4px}
-        ::-webkit-scrollbar-track{background:transparent}
-        ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:4px}
+    <div className="sa-root mx-auto w-full max-w-[1760px]">
+      <PageHeader
+        title="Attendance Review"
+        subtitle="Batches with no organization are handled here. Org-owned batches stay with their Org Admin."
+      />
 
-        /* ═══════════ RESPONSIVE — tablet / iPad (≤1024px) ═══════════ */
-        @media (max-width: 1024px) {
-          .sa-wrap{ padding:16px !important; }
-          .sa-stats-grid{ grid-template-columns:repeat(3,1fr) !important; }
-        }
-
-        /* ═══════════ RESPONSIVE — small tablet / iPad mini (≤820px) ═══════════ */
-        @media (max-width: 820px) {
-          .sa-title{ font-size:20px !important; }
-          .sa-filters-grid{ grid-template-columns:repeat(2,1fr) !important; }
-          .sa-analytics-grid{ grid-template-columns:repeat(3,1fr) !important; }
-        }
-
-        /* ═══════════ RESPONSIVE — large phones / small tablets (≤640px) ═══════════ */
-        @media (max-width: 640px) {
-          .sa-wrap{ padding:12px !important; }
-          .sa-title{ font-size:19px !important; }
-          .sa-subtitle{ font-size:12px !important; }
-          .sa-stats-grid{ grid-template-columns:repeat(2,1fr) !important; gap:8px !important; }
-          .sa-analytics-grid{ grid-template-columns:repeat(2,1fr) !important; }
-          .sa-filters-grid{ grid-template-columns:1fr 1fr !important; }
-          .sa-section-header{ padding:14px 14px !important; flex-wrap:wrap !important; }
-          .sa-reports-body{ padding:14px !important; }
-          .sa-actions-row{ flex-direction:column !important; align-items:stretch !important; }
-          .sa-actions-row button{ width:100% !important; }
-          .sa-batch-header{ padding:12px 14px !important; flex-wrap:wrap !important; row-gap:8px !important; }
-          .sa-batch-header .sa-batch-info{ flex-basis:100% !important; order:1 !important; }
-          .sa-batch-pills{ order:2 !important; margin-left:44px !important; }
-          .sa-batch-detail{ padding:0 14px 16px !important; }
-          .sa-history-row{ font-size:11px !important; padding:8px 10px !important; }
-        }
-
-        /* ═══════════ RESPONSIVE — phones (≤480px), incl. Pixel / iPhone ═══════════ */
-        @media (max-width: 480px) {
-          .sa-title{ font-size:17px !important; }
-          .sa-stats-grid{ grid-template-columns:1fr 1fr !important; gap:8px !important; }
-          .sa-filters-grid{ grid-template-columns:1fr !important; }
-          .sa-analytics-grid{ grid-template-columns:1fr 1fr !important; }
-          .sa-stat-card{ padding:10px 12px !important; }
-          .sa-batch-pills{ margin-left:0 !important; }
-          .sa-modal{ padding:16px !important; }
-        }
-
-        /* ═══════════ RESPONSIVE — very small phones (≤360px) ═══════════ */
-        @media (max-width: 360px) {
-          .sa-stats-grid{ grid-template-columns:1fr !important; }
-          .sa-analytics-grid{ grid-template-columns:1fr !important; }
-        }
-      `}</style>
-
-      <div
-        style={{
-          minHeight: "100vh",
-          background: t.pageBg,
-          color: t.text,
-          fontFamily: "'Poppins',sans-serif",
-        }}
-      >
-        <div
-          className="sa-wrap"
-          style={{
-            padding: 18,
-            maxWidth: 1300,
-            margin: "0 auto",
-            paddingBottom: 40,
-            width: "100%",
-          }}
-        >
-          {/* HEADING — plain, compact style matching the rest of the admin panel */}
-          <div style={{ marginBottom: 20 }}>
-            <h1
-              className="sa-title"
-              style={{
-                fontWeight: 800,
-                fontSize: 24,
-                color: t.heroTitle,
-                margin: "0 0 4px",
-                lineHeight: 1.25,
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Attendance Review
-            </h1>
-            <p
-              className="sa-subtitle"
-              style={{
-                fontSize: 13,
-                color: t.heroSub,
-                margin: 0,
-                fontWeight: 500,
-                maxWidth: 520,
-              }}
-            >
-              Batches with no organization are handled here. Org-owned
-              batches stay with their Org Admin.
-            </p>
-          </div>
-
-          {/* STAT CARDS */}
-          <div
-            className="sa-stats-grid"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))",
-              gap: 10,
-              marginBottom: 16,
-            }}
-          >
-            <StatCard
-              label="Unassigned Batches"
-              value={overview.length}
-              color="#f59e0b"
-              icon={ShieldAlert}
-              sub="No organization attached"
-              t={t}
-            />
-            <StatCard
-              label="Sessions Marked"
-              value={totalSessions}
-              color="#22d3ee"
-              icon={CalendarCheck}
-              sub="Trainer self-marked sessions"
-              t={t}
-            />
-            <StatCard
-              label="Students Tracked"
-              value={totalStudents}
-              color="#a78bfa"
-              icon={Users}
-              sub="Across unassigned batches"
-              t={t}
-            />
-          </div>
-
-          {/* ═══════════════ REPORTS & ANALYTICS ═══════════════ */}
-          <div
-            style={{
-              background: t.cardBg,
-              border: `1px solid ${t.border}`,
-              borderRadius: 20,
-              boxShadow: t.shadow,
-              overflow: "hidden",
-              marginBottom: 20,
-            }}
-          >
-            <div
-              className="sa-section-header"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "18px 20px",
-                borderBottom: `1px solid ${t.border}`,
-              }}
-            >
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 10,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "rgba(34,211,238,0.12)",
-                  border: "1px solid rgba(34,211,238,0.3)",
-                  flexShrink: 0,
-                }}
-              >
-                <BarChart3 size={15} color="#22d3ee" />
-              </div>
-              <span style={{ fontWeight: 700, fontSize: 13, color: t.text }}>
-                Reports & Analytics
-              </span>
-              <span
-                style={{
-                  marginLeft: "auto",
-                  fontSize: 10,
-                  color: t.textMuted,
-                }}
-              >
-                Orgless batches only
-              </span>
-            </div>
-
-            <div className="sa-reports-body" style={{ padding: 20 }}>
-              <div
-                className="sa-filters-grid"
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))",
-                  gap: 10,
-                  marginBottom: 14,
-                }}
-              >
-                <div>
-                  <label style={labelStyle(t)}>Filter</label>
-                  <select
-                    value={filterType}
-                    onChange={(e) => setFilterType(e.target.value)}
-                    style={inputStyle(t)}
-                  >
-                    <option value="TODAY">Today</option>
-                    <option value="YESTERDAY">Yesterday</option>
-                    <option value="LAST_7_DAYS">Last 7 Days</option>
-                    <option value="LAST_14_DAYS">Last 14 Days</option>
-                    <option value="LAST_30_DAYS">Last 30 Days</option>
-                    <option value="THIS_WEEK">This Week</option>
-                    <option value="THIS_MONTH">This Month</option>
-                    <option value="CUSTOM">Custom Range</option>
-                  </select>
-                </div>
-
-                {filterType === "CUSTOM" && (
-                  <>
-                    <div>
-                      <label style={labelStyle(t)}>Start Date</label>
-                      <input
-                        type="date"
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        style={inputStyle(t)}
-                      />
-                    </div>
-                    <div>
-                      <label style={labelStyle(t)}>End Date</label>
-                      <input
-                        type="date"
-                        value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        style={inputStyle(t)}
-                      />
-                    </div>
-                  </>
-                )}
-
-                <div>
-                  <label style={labelStyle(t)}>Batch ID</label>
-                  <input
-                    type="number"
-                    placeholder="Any"
-                    value={filterBatchId}
-                    onChange={(e) => setFilterBatchId(e.target.value)}
-                    style={inputStyle(t)}
-                  />
-                </div>
-
-                <div>
-                  <label style={labelStyle(t)}>Trainer Email</label>
-                  <input
-                    type="text"
-                    placeholder="Any"
-                    value={filterTrainerEmail}
-                    onChange={(e) => setFilterTrainerEmail(e.target.value)}
-                    style={inputStyle(t)}
-                  />
-                </div>
-
-                <div>
-                  <label style={labelStyle(t)}>Student Email</label>
-                  <input
-                    type="text"
-                    placeholder="Any"
-                    value={filterStudentEmail}
-                    onChange={(e) => setFilterStudentEmail(e.target.value)}
-                    style={inputStyle(t)}
-                  />
-                </div>
-
-                <div>
-                  <label style={labelStyle(t)}>Report Type (download)</label>
-                  <select
-                    value={reportType}
-                    onChange={(e) => setReportType(e.target.value)}
-                    style={inputStyle(t)}
-                  >
-                    <option value="STUDENT">Student Attendance</option>
-                    <option value="SESSION">Trainer Session Attendance</option>
-                  </select>
-                </div>
-              </div>
-
-              <div
-                className="sa-actions-row"
-                style={{
-                  display: "flex",
-                  gap: 10,
-                  marginBottom: 18,
-                  flexWrap: "wrap",
-                }}
-              >
-                <button onClick={fetchHistory} style={primaryBtnStyle}>
-                  <Filter size={13} /> Apply Filters
-                </button>
-                <button
-                  onClick={handleDownload}
-                  disabled={downloading}
-                  style={{
-                    ...secondaryBtnStyle(t),
-                    opacity: downloading ? 0.6 : 1,
-                    cursor: downloading ? "not-allowed" : "pointer",
-                  }}
-                >
-                  <Download size={13} />{" "}
-                  {downloading ? "Preparing…" : "Download Excel"}
-                </button>
-              </div>
-
-              {historyError && (
-                <p style={{ fontSize: 12, color: "#f87171", marginBottom: 12 }}>
-                  {historyError}
-                </p>
-              )}
-
-              {historyData?.analytics && (
-                <div
-                  className="sa-analytics-grid"
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))",
-                    gap: 10,
-                    marginBottom: 18,
-                  }}
-                >
-                  <StatCard
-                    label="Total Sessions"
-                    value={historyData.analytics.total ?? 0}
-                    color="#22d3ee"
-                    icon={CalendarCheck}
-                    t={t}
-                  />
-                  <StatCard
-                    label="Present"
-                    value={historyData.analytics.present ?? 0}
-                    color="#34d399"
-                    icon={CalendarCheck}
-                    t={t}
-                  />
-                  <StatCard
-                    label="Absent"
-                    value={historyData.analytics.absent ?? 0}
-                    color="#f87171"
-                    icon={CalendarCheck}
-                    t={t}
-                  />
-                  <StatCard
-                    label="Late"
-                    value={historyData.analytics.late ?? 0}
-                    color="#f59e0b"
-                    icon={CalendarCheck}
-                    t={t}
-                  />
-                  <StatCard
-                    label="Attendance %"
-                    value={`${(historyData.analytics.pct ?? 0).toFixed(1)}%`}
-                    color="#a78bfa"
-                    icon={CalendarCheck}
-                    t={t}
-                  />
-                </div>
-              )}
-
-              {historyLoading ? (
-                <div
-                  style={{
-                    padding: "20px 0",
-                    textAlign: "center",
-                    color: t.textMuted,
-                    fontSize: 12,
-                  }}
-                >
-                  Loading history…
-                </div>
-              ) : historyData?.records?.length ? (
-                <div
-                  style={{ display: "flex", flexDirection: "column", gap: 6 }}
-                >
-                  {historyData.records.map((r, i) => (
-                    <div
-                      key={i}
-                      className="sa-history-row"
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        fontSize: 12,
-                        padding: "8px 12px",
-                        borderRadius: 10,
-                        background: t.recentItemBg,
-                        border: `1px solid ${t.recentItemBorder}`,
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <StatusDot status={r.status} />
-                      <span style={{ color: t.text, fontWeight: 600 }}>
-                        {r.attendanceDate}
-                      </span>
-                      <span style={{ color: t.textSub }}>
-                        Batch #{r.batchId}
-                      </span>
-                      <span style={{ color: t.textSub, wordBreak: "break-all" }}>
-                        {r.studentEmail}
-                      </span>
-                      <span style={{ color: t.textMuted, wordBreak: "break-all" }}>
-                        trainer: {r.trainerEmail}
-                      </span>
-                      <span style={{ marginLeft: "auto", color: t.textSub }}>
-                        {r.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p style={{ fontSize: 12, color: t.textMuted, margin: 0 }}>
-                  No records yet. Apply filters to load attendance history.
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* BATCH LIST */}
-          <div
-            style={{
-              background: t.cardBg,
-              border: `1px solid ${t.border}`,
-              borderRadius: 20,
-              boxShadow: t.shadow,
-              overflow: "hidden",
-            }}
-          >
-            <div
-              className="sa-section-header"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "18px 20px",
-                borderBottom: `1px solid ${t.border}`,
-              }}
-            >
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 10,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "rgba(245,158,11,0.12)",
-                  border: "1px solid rgba(245,158,11,0.3)",
-                  flexShrink: 0,
-                }}
-              >
-                <Layers size={15} color="#f59e0b" />
-              </div>
-              <span style={{ fontWeight: 700, fontSize: 13, color: t.text }}>
-                Unassigned Batches
-              </span>
-              <Pill t={t}>{overview.length} total</Pill>
-            </div>
-
-            {loading ? (
-              <div
-                style={{
-                  padding: "40px 0",
-                  textAlign: "center",
-                  color: t.textMuted,
-                  fontSize: 12,
-                }}
-              >
-                Loading…
-              </div>
-            ) : error ? (
-              <div
-                style={{
-                  padding: "40px 0",
-                  textAlign: "center",
-                  color: "#f87171",
-                  fontSize: 12,
-                }}
-              >
-                {error}
-              </div>
-            ) : overview.length === 0 ? (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  padding: "40px 0",
-                  gap: 12,
-                }}
-              >
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 14,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    border: `1.5px dashed ${t.emptyBorder}`,
-                    background: t.emptyBg,
-                  }}
-                >
-                  <ShieldAlert size={20} color={t.emptyIcon} />
-                </div>
-                <p
-                  style={{
-                    fontSize: 12,
-                    color: t.textMuted,
-                    margin: 0,
-                    fontWeight: 500,
-                  }}
-                >
-                  No unassigned batches found
-                </p>
-              </div>
-            ) : (
-              overview.map((b) => {
-                const isOpen = expandedBatchId === b.batchId;
-                return (
-                  <div
-                    key={b.batchId}
-                    style={{ borderBottom: `1px solid ${t.border}` }}
-                  >
-                    <div
-                      onClick={() => toggleBatch(b.batchId)}
-                      className="sa-batch-header"
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        padding: "14px 20px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {isOpen ? (
-                        <ChevronDown size={15} color={t.textMuted} style={{ flexShrink: 0 }} />
-                      ) : (
-                        <ChevronRight size={15} color={t.textMuted} style={{ flexShrink: 0 }} />
-                      )}
-                      <div
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 9,
-                          background: "rgba(245,158,11,0.12)",
-                          color: "#f59e0b",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <Layers size={15} />
-                      </div>
-                      <div className="sa-batch-info" style={{ flex: 1, minWidth: 0 }}>
-                        <p
-                          style={{
-                            fontSize: 13,
-                            fontWeight: 700,
-                            color: t.text,
-                            margin: 0,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          Batch #{b.batchId}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: 11,
-                            color: t.textSub,
-                            margin: "2px 0 0",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {b.trainerEmail || "Unassigned"}
-                        </p>
-                      </div>
-                      <div
-                        className="sa-batch-pills"
-                        style={{ display: "flex", gap: 8, flexShrink: 0 }}
-                      >
-                        <Pill t={t}>{b.studentCount} students</Pill>
-                        <Pill t={t} color="#22d3ee">
-                          {b.sessionsMarked} sessions
-                        </Pill>
-                      </div>
-                    </div>
-
-                    {isOpen && (
-                      <div
-                        className="sa-batch-detail"
-                        style={{
-                          padding: "0 20px 20px",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 14,
-                        }}
-                      >
-                        {detailLoading ? (
-                          <div
-                            style={{
-                              padding: "16px 0",
-                              textAlign: "center",
-                              color: t.textMuted,
-                              fontSize: 12,
-                            }}
-                          >
-                            Loading detail…
-                          </div>
-                        ) : (
-                          <>
-                            <div
-                              style={{
-                                background: t.recentItemBg,
-                                border: `1px solid ${t.recentItemBorder}`,
-                                borderRadius: 12,
-                                padding: 14,
-                              }}
-                            >
-                              <p
-                                style={{
-                                  fontSize: 9,
-                                  fontWeight: 700,
-                                  textTransform: "uppercase",
-                                  letterSpacing: "0.1em",
-                                  color: t.textLabel,
-                                  margin: "0 0 10px",
-                                }}
-                              >
-                                Trainer Session Attendance
-                              </p>
-                              {(detail?.trainerAttendance || []).length ===
-                              0 ? (
-                                <p
-                                  style={{
-                                    fontSize: 12,
-                                    color: t.textMuted,
-                                    margin: 0,
-                                  }}
-                                >
-                                  No sessions marked yet.
-                                </p>
-                              ) : (
-                                <div
-                                  style={{
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: 6,
-                                  }}
-                                >
-                                  {detail.trainerAttendance.map((row) => (
-                                    <div
-                                      key={row.id}
-                                      style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        fontSize: 12,
-                                        flexWrap: "wrap",
-                                      }}
-                                    >
-                                      <StatusDot status={row.status} />
-                                      <span
-                                        style={{
-                                          color: t.text,
-                                          fontWeight: 600,
-                                          marginRight: 8,
-                                        }}
-                                      >
-                                        {row.sessionDate}
-                                      </span>
-                                      <span style={{ color: t.textSub }}>
-                                        {row.status}
-                                      </span>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-
-                            <div
-                              style={{
-                                background: t.recentItemBg,
-                                border: `1px solid ${t.recentItemBorder}`,
-                                borderRadius: 12,
-                                padding: 14,
-                              }}
-                            >
-                              <p
-                                style={{
-                                  fontSize: 9,
-                                  fontWeight: 700,
-                                  textTransform: "uppercase",
-                                  letterSpacing: "0.1em",
-                                  color: t.textLabel,
-                                  margin: "0 0 10px",
-                                }}
-                              >
-                                Student Attendance
-                              </p>
-                              {Object.keys(detail?.studentAttendance || {})
-                                .length === 0 ? (
-                                <p
-                                  style={{
-                                    fontSize: 12,
-                                    color: t.textMuted,
-                                    margin: 0,
-                                  }}
-                                >
-                                  No student attendance recorded yet.
-                                </p>
-                              ) : (
-                                <div
-                                  style={{
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: 12,
-                                  }}
-                                >
-                                  {Object.entries(detail.studentAttendance).map(
-                                    ([email, rows]) => (
-                                      <div key={email}>
-                                        <p
-                                          style={{
-                                            fontSize: 12,
-                                            fontWeight: 600,
-                                            color: t.text,
-                                            margin: "0 0 4px",
-                                            wordBreak: "break-all",
-                                          }}
-                                        >
-                                          {email}
-                                        </p>
-                                        <div
-                                          style={{
-                                            display: "flex",
-                                            flexWrap: "wrap",
-                                            gap: 6,
-                                          }}
-                                        >
-                                          {rows.map((r, i) => (
-                                            <span
-                                              key={i}
-                                              style={{
-                                                fontSize: 11,
-                                                padding: "3px 9px",
-                                                borderRadius: 8,
-                                                background: t.pillBg,
-                                                border: `1px solid ${t.pillBorder}`,
-                                                color: t.textSub,
-                                                whiteSpace: "nowrap",
-                                              }}
-                                            >
-                                              <StatusDot status={r.status} />
-                                              {r.attendanceDate}
-                                            </span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    ),
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+      {/* stat cards */}
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:mb-5 sm:grid-cols-3">
+        <StatCard
+          icon={ShieldAlert}
+          label="Unassigned Batches"
+          value={overview.length}
+          hint="No organization attached"
+        />
+        <StatCard
+          icon={CalendarCheck}
+          label="Sessions Marked"
+          value={totalSessions}
+          hint="Trainer self-marked sessions"
+        />
+        <StatCard
+          icon={Users}
+          label="Students Tracked"
+          value={totalStudents}
+          hint="Across unassigned batches"
+        />
       </div>
 
-      {selectedForModal && (
-        <Modal t={t} title="Detail" onClose={() => setSelectedForModal(null)}>
-          <p style={{ fontSize: 12, color: t.textSub }}>
-            Reserved for future drill-down.
-          </p>
-        </Modal>
-      )}
-    </>
+      {/* ═════════ REPORTS & ANALYTICS ═════════ */}
+      <section className={`${CARD} mb-5 overflow-hidden`}>
+        <SectionHead
+          icon={BarChart3}
+          title="Reports & Analytics"
+          right={
+            <span className="text-xs text-slate-400 dark:text-slate-500">
+              Orgless batches only
+            </span>
+          }
+        />
+
+        <div className="p-4 sm:p-5">
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label htmlFor="sa-filter" className={LABEL}>
+                Filter
+              </label>
+              <select
+                id="sa-filter"
+                value={filterType}
+                onChange={(e) => {
+                  setFilterType(e.target.value);
+                  setFilterErrors({});
+                }}
+                className={FIELD}
+              >
+                {FILTER_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {filterType === "CUSTOM" && (
+              <>
+                <div>
+                  <label htmlFor="sa-start" className={LABEL}>
+                    Start Date
+                  </label>
+                  <input
+                    id="sa-start"
+                    type="date"
+                    value={startDate}
+                    max={endDate || undefined}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      clearErr("startDate");
+                      clearErr("endDate");
+                    }}
+                    aria-invalid={!!filterErrors.startDate}
+                    className={FIELD}
+                  />
+                  <FieldError message={filterErrors.startDate} />
+                </div>
+                <div>
+                  <label htmlFor="sa-end" className={LABEL}>
+                    End Date
+                  </label>
+                  <input
+                    id="sa-end"
+                    type="date"
+                    value={endDate}
+                    min={startDate || undefined}
+                    onChange={(e) => {
+                      setEndDate(e.target.value);
+                      clearErr("endDate");
+                    }}
+                    aria-invalid={!!filterErrors.endDate}
+                    className={FIELD}
+                  />
+                  <FieldError message={filterErrors.endDate} />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label htmlFor="sa-batch" className={LABEL}>
+                Batch ID
+              </label>
+              <input
+                id="sa-batch"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={12}
+                placeholder="Any"
+                value={filterBatchId}
+                onChange={(e) => {
+                  setFilterBatchId(e.target.value);
+                  clearErr("batchId");
+                }}
+                aria-invalid={!!filterErrors.batchId}
+                className={FIELD}
+              />
+              <FieldError message={filterErrors.batchId} />
+            </div>
+
+            <div>
+              <label htmlFor="sa-trainer" className={LABEL}>
+                Trainer Email
+              </label>
+              <input
+                id="sa-trainer"
+                type="text"
+                inputMode="email"
+                autoComplete="off"
+                maxLength={254}
+                placeholder="Any"
+                value={filterTrainerEmail}
+                onChange={(e) => {
+                  setFilterTrainerEmail(e.target.value);
+                  clearErr("trainerEmail");
+                }}
+                aria-invalid={!!filterErrors.trainerEmail}
+                className={FIELD}
+              />
+              <FieldError message={filterErrors.trainerEmail} />
+            </div>
+
+            <div>
+              <label htmlFor="sa-student" className={LABEL}>
+                Student Email
+              </label>
+              <input
+                id="sa-student"
+                type="text"
+                inputMode="email"
+                autoComplete="off"
+                maxLength={254}
+                placeholder="Any"
+                value={filterStudentEmail}
+                onChange={(e) => {
+                  setFilterStudentEmail(e.target.value);
+                  clearErr("studentEmail");
+                }}
+                aria-invalid={!!filterErrors.studentEmail}
+                className={FIELD}
+              />
+              <FieldError message={filterErrors.studentEmail} />
+            </div>
+
+            <div>
+              <label htmlFor="sa-report" className={LABEL}>
+                Report Type (download)
+              </label>
+              <select
+                id="sa-report"
+                value={reportType}
+                onChange={(e) => setReportType(e.target.value)}
+                className={FIELD}
+              >
+                <option value="STUDENT">Student Attendance</option>
+                <option value="SESSION">Trainer Session Attendance</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mb-5 flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={fetchHistory}
+              disabled={historyLoading}
+              className="sa-btn inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-normal text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+            >
+              {historyLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Filter className="h-4 w-4" aria-hidden="true" />
+              )}
+              Apply Filters
+            </button>
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={downloading}
+              className="sa-btn inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-normal text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {downloading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              {downloading ? "Preparing…" : "Download Excel"}
+            </button>
+          </div>
+
+          {historyError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
+            >
+              {historyError}
+            </p>
+          )}
+
+          {analytics && (
+            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              <StatCard
+                icon={CalendarCheck}
+                label="Total Sessions"
+                value={num(analytics.total)}
+              />
+              <StatCard
+                icon={CheckCircle2}
+                label="Present"
+                value={num(analytics.present)}
+              />
+              <StatCard
+                icon={XCircle}
+                label="Absent"
+                value={num(analytics.absent)}
+              />
+              <StatCard icon={Clock} label="Late" value={num(analytics.late)} />
+              <StatCard
+                icon={Percent}
+                label="Attendance %"
+                value={`${num(analytics.pct).toFixed(1)}%`}
+              />
+            </div>
+          )}
+
+          {historyLoading ? (
+            <InlineLoading label="Loading history…" />
+          ) : records.length > 0 ? (
+            <div className="sa-wrap overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <table className="sa-t w-full min-w-[720px] text-sm">
+                <thead className={THEAD}>
+                  <tr>
+                    <th className={TH}>Date</th>
+                    <th className={TH}>Batch</th>
+                    <th className={TH}>Student</th>
+                    <th className={TH}>Trainer</th>
+                    <th className={TH}>Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                  {records.map((r, i) => (
+                    <tr
+                      key={`${txt(r?.id) || "rec"}-${i}`}
+                      className="transition hover:bg-slate-50 dark:hover:bg-slate-700/60"
+                    >
+                      <td
+                        data-label="Date"
+                        className="sa-main whitespace-nowrap px-4 py-3 font-normal text-slate-800 dark:text-slate-100"
+                      >
+                        {orDash(r?.attendanceDate)}
+                      </td>
+                      <td
+                        data-label="Batch"
+                        className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300"
+                      >
+                        Batch #{orDash(r?.batchId)}
+                      </td>
+                      <td
+                        data-label="Student"
+                        className="max-w-[240px] break-all px-4 py-3 text-slate-600 dark:text-slate-300"
+                      >
+                        {orDash(r?.studentEmail)}
+                      </td>
+                      <td
+                        data-label="Trainer"
+                        className="max-w-[240px] break-all px-4 py-3 text-slate-500 dark:text-slate-400"
+                      >
+                        {orDash(r?.trainerEmail)}
+                      </td>
+                      <td data-label="Status" className="px-4 py-3">
+                        <StatusBadge status={r?.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyLine>
+              No records yet. Apply filters to load attendance history.
+            </EmptyLine>
+          )}
+        </div>
+      </section>
+
+      {/* ═════════ BATCH LIST ═════════ */}
+      <section className={`${CARD} overflow-hidden`}>
+        <SectionHead
+          icon={Layers}
+          title="Unassigned Batches"
+          right={<Pill>{overview.length} total</Pill>}
+        />
+
+        {loading ? (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 py-16 text-slate-500 dark:text-slate-400"
+          >
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Loading…
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center gap-3 py-16 text-center"
+          >
+            <AlertTriangle className="h-8 w-8 text-rose-500" aria-hidden="true" />
+            <p className="px-4 text-sm font-normal text-slate-600 dark:text-slate-300">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="sa-btn inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-normal text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <RotateCw className="h-4 w-4" aria-hidden="true" /> Try again
+            </button>
+          </div>
+        ) : overview.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+              <ShieldAlert
+                className="h-7 w-7 text-slate-400 dark:text-slate-500"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="px-4 text-sm font-normal text-slate-500 dark:text-slate-400">
+              No unassigned batches found
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+            {overview.map((b, bi) => {
+              const isOpen = expandedBatchId === b.batchId;
+              const panelId = `sa-panel-${txt(b.batchId) || bi}`;
+              const trainerRows = Array.isArray(detail?.trainerAttendance)
+                ? detail.trainerAttendance
+                : [];
+              const studentEntries = Object.entries(
+                detail?.studentAttendance || {},
+              );
+              return (
+                <li key={`${txt(b.batchId) || "batch"}-${bi}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleBatch(b.batchId)}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    className="flex w-full flex-wrap items-center gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 dark:hover:bg-slate-700/60 dark:focus-visible:bg-slate-700/60 sm:px-5"
+                  >
+                    <span className="text-slate-400 dark:text-slate-500">
+                      {isOpen ? (
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
+                      <Layers
+                        className="h-4 w-4 text-slate-900 dark:text-white"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1 basis-40">
+                      <span className="block truncate text-sm font-normal text-slate-800 dark:text-slate-100">
+                        Batch #{txt(b.batchId)}
+                      </span>
+                      <span
+                        className="block truncate text-xs text-slate-500 dark:text-slate-400"
+                        title={b.trainerEmail || "Unassigned"}
+                      >
+                        {b.trainerEmail || "Unassigned"}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-wrap gap-2">
+                      <Pill>
+                        {num(b.studentCount)}{" "}
+                        {plural(num(b.studentCount), "student", "students")}
+                      </Pill>
+                      <Pill tone="sky">
+                        {num(b.sessionsMarked)}{" "}
+                        {plural(num(b.sessionsMarked), "session", "sessions")}
+                      </Pill>
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div
+                      id={panelId}
+                      className="flex flex-col gap-3 px-4 pb-5 sm:px-5"
+                    >
+                      {customInvalid ? (
+                        <EmptyLine>
+                          Pick a valid start and end date to load this batch.
+                        </EmptyLine>
+                      ) : detailLoading ? (
+                        <InlineLoading label="Loading detail…" />
+                      ) : (
+                        <>
+                          {detailError && (
+                            <div
+                              role="alert"
+                              className="flex flex-wrap items-center gap-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
+                            >
+                              <span className="flex items-center gap-2">
+                                <AlertTriangle
+                                  className="h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                Couldn't load attendance for this batch.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => loadDetail(b.batchId)}
+                                className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-transparent"
+                              >
+                                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />{" "}
+                                Retry
+                              </button>
+                            </div>
+                          )}
+
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800">
+                            <p className="mb-2.5 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              Trainer Session Attendance
+                            </p>
+                            {trainerRows.length === 0 ? (
+                              <EmptyLine>No sessions marked yet.</EmptyLine>
+                            ) : (
+                              <ul className="flex flex-col gap-2">
+                                {trainerRows.map((row, i) => (
+                                  <li
+                                    key={`${txt(row?.id) || "s"}-${i}`}
+                                    className="flex flex-wrap items-center gap-2 text-sm"
+                                  >
+                                    <span className="font-normal text-slate-800 dark:text-slate-100">
+                                      {orDash(row?.sessionDate)}
+                                    </span>
+                                    <StatusBadge status={row?.status} />
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800">
+                            <p className="mb-2.5 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              Student Attendance
+                            </p>
+                            {studentEntries.length === 0 ? (
+                              <EmptyLine>
+                                No student attendance recorded yet.
+                              </EmptyLine>
+                            ) : (
+                              <div className="flex flex-col gap-3">
+                                {studentEntries.map(([email, rows]) => (
+                                  <div key={email}>
+                                    <p className="mb-1.5 break-all text-sm font-normal text-slate-800 dark:text-slate-100">
+                                      {email}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {(Array.isArray(rows) ? rows : []).map(
+                                        (r, i) => (
+                                          <span
+                                            key={i}
+                                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                                          >
+                                            <span
+                                              className={`h-1.5 w-1.5 rounded-full ${
+                                                r?.status === "PRESENT"
+                                                  ? "bg-emerald-500"
+                                                  : r?.status === "ABSENT"
+                                                    ? "bg-rose-500"
+                                                    : "bg-amber-500"
+                                              }`}
+                                            />
+                                            {orDash(r?.attendanceDate)}
+                                          </span>
+                                        ),
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <style>{`
+        .sa-root { container-type: inline-size; }
+        /* iOS Safari zooms into inputs below 16px, and touch targets need ~44px */
+        @media (pointer: coarse) {
+          .sa-input { font-size: 16px; min-height: 44px; }
+          .sa-btn { min-height: 44px; }
+        }
+        /* Narrow content area (phones, or tablets next to an open sidebar):
+           history rows become stacked cards instead of scrolling sideways. */
+        @container (max-width: 700px) {
+          div.sa-wrap { overflow: visible; }
+          table.sa-t { min-width: 0; display: block; }
+          .sa-t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+          .sa-t tbody, .sa-t tr, .sa-t td { display: block; width: 100%; max-width: none; }
+          .sa-t tbody tr { padding: 12px 16px; }
+          .sa-t td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; text-align: right; }
+          .sa-t td::before { content: attr(data-label); flex-shrink: 0; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #64748b; }
+          .sa-t td.sa-main { padding-bottom: 6px; }
+        }
+      `}</style>
+    </div>
   );
 }
