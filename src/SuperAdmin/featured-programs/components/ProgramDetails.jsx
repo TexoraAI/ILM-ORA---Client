@@ -1,6 +1,8 @@
 "use client";
 
+import { Briefcase, ClipboardList, GripVertical, Link2, Minus, Pencil, Plus, Target, Trash2, Trophy, X } from "lucide-react";
 import { useState } from "react";
+import { checkText, isDuplicate } from "../utils/validators";
 
 const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, placeholder, icon, maxLength = 200 }) => {
   const [newText, setNewText] = useState("");
@@ -9,11 +11,27 @@ const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, pla
   const [editText, setEditText] = useState("");
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
+  const [addError, setAddError] = useState("");
+  const [editError, setEditError] = useState("");
+
+  const check = (value, skipIdx = -1) =>
+    checkText(value, { label: "This item", min: 3, max: maxLength }) ||
+    (isDuplicate(items.map((i) => i.text), value, skipIdx) ? "This item is already added" : "");
+
+  const commitEdit = (id) => {
+    const idx = items.findIndex((i) => i.id === id);
+    const err = check(editText, idx);
+    if (err) return setEditError(err);
+    onEdit(id, editText.trim());
+    setEditingId(null); setEditError("");
+  };
 
   const handleAdd = () => {
-    if (!newText.trim()) return;
+    const err = check(newText);
+    if (err) return setAddError(err);
     onAdd(newText.trim());
     setNewText("");
+    setAddError("");
     setAdding(false);
   };
 
@@ -32,11 +50,11 @@ const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, pla
     <div className="border border-gray-200 rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
         <span className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-          <span>{icon}</span> {title}
+          {icon} {title}
           <span className="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full text-xs">{items.length}</span>
         </span>
         <button onClick={() => setAdding(v => !v)} className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-medium transition-colors">
-          <span>{adding ? "−" : "+"}</span> {adding ? "Cancel" : "Add"}
+          {adding ? <Minus size={12} /> : <Plus size={12} />} {adding ? "Cancel" : "Add"}
         </button>
       </div>
 
@@ -48,13 +66,14 @@ const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, pla
               type="text"
               value={newText}
               maxLength={maxLength}
-              onChange={e => setNewText(e.target.value)}
+              onChange={e => { setNewText(e.target.value); if (addError) setAddError(""); }}
               onKeyDown={e => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAdding(false); setNewText(""); } }}
               placeholder={placeholder}
               className="flex-1 px-3 py-2 border border-indigo-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
             />
             <button onClick={handleAdd} className="px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">Add</button>
           </div>
+          {addError && <p className="text-xs text-red-500 mt-1.5">{addError}</p>}
         </div>
       )}
 
@@ -74,21 +93,24 @@ const RepeaterSection = ({ title, items, onAdd, onEdit, onDelete, onReorder, pla
               onDragOver={e => e.preventDefault()}
               className={`flex items-center gap-3 px-4 py-2.5 group hover:bg-gray-50 cursor-grab ${over === idx && dragging !== idx ? "border-t-2 border-indigo-400" : ""}`}
             >
-              <span className="text-gray-300 group-hover:text-gray-400 text-sm select-none">⠿</span>
+              <GripVertical size={14} className="text-gray-300 group-hover:text-gray-400 flex-shrink-0" />
               <div className="w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">{idx + 1}</div>
               {editingId === item.id ? (
-                <div className="flex-1 flex gap-2">
-                  <input autoFocus type="text" value={editText} maxLength={maxLength} onChange={e => setEditText(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { onEdit(item.id, editText); setEditingId(null); } if (e.key === "Escape") setEditingId(null); }} className="flex-1 px-2 py-1 border border-indigo-300 rounded text-sm outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
-                  <button onClick={() => { onEdit(item.id, editText); setEditingId(null); }} className="px-2 py-1 bg-indigo-600 text-white rounded text-xs font-medium">Save</button>
-                  <button onClick={() => setEditingId(null)} className="px-2 py-1 border border-gray-200 rounded text-xs text-gray-600">✕</button>
+                <div className="flex-1 min-w-0">
+                  <div className="flex gap-2">
+                    <input autoFocus type="text" value={editText} maxLength={maxLength} onChange={e => { setEditText(e.target.value); if (editError) setEditError(""); }} onKeyDown={e => { if (e.key === "Enter") commitEdit(item.id); if (e.key === "Escape") { setEditingId(null); setEditError(""); } }} className={`flex-1 min-w-0 px-2 py-1 border rounded text-sm outline-none focus:ring-2 focus:ring-indigo-400 bg-white ${editError ? "border-red-400" : "border-indigo-300"}`} />
+                    <button onClick={() => commitEdit(item.id)} disabled={editText.trim() === (item.text || "").trim()} className="px-2 py-1 bg-indigo-600 text-white rounded text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
+                    <button onClick={() => { setEditingId(null); setEditError(""); }} className="px-2 py-1 border border-gray-200 rounded text-gray-600" aria-label="Cancel"><X size={13} /></button>
+                  </div>
+                  {editError && <p className="text-xs text-red-500 mt-1">{editError}</p>}
                 </div>
               ) : (
                 <span className="flex-1 min-w-0 text-sm text-gray-800 break-words">{item.text}</span>
               )}
               {editingId !== item.id && (
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => { setEditingId(item.id); setEditText(item.text); }} className="p-1 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 text-xs">✏️</button>
-                  <button onClick={() => onDelete(item.id)} className="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-100 text-xs">🗑</button>
+                  <button onClick={() => { setEditingId(item.id); setEditText(item.text); setEditError(""); }} className="p-1 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-100" aria-label="Edit"><Pencil size={14} /></button>
+                  <button onClick={() => { if (window.confirm("Delete this item?")) onDelete(item.id); }} className="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-100" aria-label="Delete"><Trash2 size={14} /></button>
                 </div>
               )}
             </div>
@@ -111,7 +133,7 @@ export default function ProgramDetails({ data, onChange }) {
     <div className="space-y-6">
       {/* Enrollment CTA */}
       <div className="bg-white border border-gray-200 rounded-xl p-5">
-        <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><span>🔗</span> Enrollment CTA</h3>
+        <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><Link2 size={16} /> Enrollment CTA</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Enrollment Button Text</label>
@@ -132,7 +154,7 @@ export default function ProgramDetails({ data, onChange }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <RepeaterSection
           title="Program Benefits"
-          icon="🏆"
+          icon={<Trophy size={15} className="text-amber-500" />}
           items={data.programBenefits || []}
           onAdd={makeAdder("programBenefits")}
           onEdit={makeEditor("programBenefits")}
@@ -142,7 +164,7 @@ export default function ProgramDetails({ data, onChange }) {
         />
         <RepeaterSection
           title="Career Opportunities"
-          icon="💼"
+          icon={<Briefcase size={15} className="text-indigo-500" />}
           items={data.careerOpportunities || []}
           onAdd={makeAdder("careerOpportunities")}
           onEdit={makeEditor("careerOpportunities")}
@@ -154,10 +176,10 @@ export default function ProgramDetails({ data, onChange }) {
 
       {/* Learning Outcomes for Details Page */}
       <div>
-        <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><span>📋</span> Learning Outcomes (Course Details Page)</h3>
+        <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><ClipboardList size={16} /> Learning Outcomes (Course Details Page)</h3>
         <RepeaterSection
           title="Learning Outcomes"
-          icon="🎯"
+          icon={<Target size={15} className="text-rose-500" />}
           items={data.detailsLearningOutcomes || []}
           onAdd={makeAdder("detailsLearningOutcomes")}
           onEdit={makeEditor("detailsLearningOutcomes")}

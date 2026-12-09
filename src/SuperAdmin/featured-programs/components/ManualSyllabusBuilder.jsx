@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { SESSION_TYPES } from "../constants/featuredProgramConstants";
 
@@ -88,13 +89,13 @@ export default function ManualSyllabusBuilder({ weeks, onChange }) {
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-gray-500">{weeks.length} Week{weeks.length !== 1 ? "s" : ""} • {weeks.reduce((a, w) => a + w.modules.length, 0)} Modules • {weeks.reduce((a, w) => a + w.modules.reduce((b, m) => b + m.sessions.length, 0), 0)} Sessions</div>
         <button onClick={openAddWeek} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-          <span>+</span> Add Week
+          <Plus size={14} /> Add Week
         </button>
       </div>
 
       {weeks.length === 0 ? (
         <div className="border-2 border-dashed border-gray-200 rounded-xl p-10 text-center">
-          <div className="text-4xl mb-3">📅</div>
+          <CalendarDays size={40} className="mx-auto mb-3 text-indigo-400" />
           <h3 className="font-semibold text-gray-700 mb-1">No weeks added yet</h3>
           <p className="text-sm text-gray-400 mb-4">Start building your syllabus by adding the first week</p>
           <button onClick={openAddWeek} className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">Add Week 1</button>
@@ -106,12 +107,12 @@ export default function ManualSyllabusBuilder({ weeks, onChange }) {
               {/* Week Header */}
               <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-gray-200">
                 <button onClick={() => toggleWeek(week.id)} className="flex items-center gap-2 flex-1 text-left">
-                  <span className={`text-gray-400 text-sm transition-transform ${expandedWeeks[week.id] ? "rotate-90" : ""}`} style={{ display: "inline-block" }}>▶</span>
+                  <ChevronRight size={16} className={`text-gray-400 transition-transform ${expandedWeeks[week.id] ? "rotate-90" : ""}`} />
                   <div className="w-7 h-7 bg-indigo-600 text-white rounded-lg flex items-center justify-center text-xs font-bold">W{week.weekNumber}</div>
                   <div>
                     <div className="font-semibold text-gray-900 text-sm">{week.title || <span className="text-gray-400 italic">Untitled Week</span>}</div>
                     {(week.startDate || week.endDate) && (
-                      <div className="text-xs text-gray-500">{week.startDate} {week.endDate ? `→ ${week.endDate}` : ""}</div>
+                      <div className="text-xs text-gray-500">{week.startDate} {week.endDate ? `to ${week.endDate}` : ""}</div>
                     )}
                   </div>
                 </button>
@@ -119,9 +120,9 @@ export default function ManualSyllabusBuilder({ weeks, onChange }) {
                   <span className="bg-white border border-gray-200 px-2 py-0.5 rounded-full">{week.modules.length} mod</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => openAddModule(week.id)} className="p-1.5 rounded-lg text-indigo-500 hover:bg-indigo-100 text-xs font-medium transition-colors" title="Add Module">+ Mod</button>
-                  <button onClick={() => openEditWeek(week)} className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-colors text-sm">✏️</button>
-                  <button onClick={() => deleteWeek(week.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-colors text-sm">🗑</button>
+                  <button onClick={() => openAddModule(week.id)} className="p-1.5 rounded-lg text-indigo-500 hover:bg-indigo-100 text-xs font-medium transition-colors" title="Add Module"><Plus size={12} className="inline -mt-0.5" /> Module</button>
+                  <button onClick={() => openEditWeek(week)} className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-colors" aria-label="Edit week"><Pencil size={14} /></button>
+                  <button onClick={() => { if (window.confirm("Delete this week and everything inside it?")) deleteWeek(week.id); }} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-colors" aria-label="Delete week"><Trash2 size={14} /></button>
                 </div>
               </div>
 
@@ -137,7 +138,7 @@ export default function ManualSyllabusBuilder({ weeks, onChange }) {
                       {/* Module Header */}
                       <div className="flex items-center gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200">
                         <button onClick={() => toggleModule(mod.id)} className="flex items-center gap-2 flex-1 text-left">
-                          <span className={`text-gray-400 text-xs transition-transform ${expandedModules[mod.id] ? "rotate-90" : ""}`} style={{ display: "inline-block" }}>▶</span>
+                          <ChevronRight size={14} className={`text-gray-400 transition-transform ${expandedModules[mod.id] ? "rotate-90" : ""}`} />
                           <div className="w-5 h-5 bg-gray-200 text-gray-600 rounded flex items-center justify-center text-xs font-bold">M</div>
                           <div>
                             <div className="font-medium text-gray-900 text-sm">{mod.title || <span className="text-gray-400 italic">Untitled Module</span>}</div>
@@ -146,9 +147,9 @@ export default function ManualSyllabusBuilder({ weeks, onChange }) {
                         </button>
                         <span className="text-xs text-gray-500">{mod.sessions.length} sessions</span>
                         <div className="flex items-center gap-1">
-                          <button onClick={() => openAddSession(week.id, mod.id)} className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-50 text-xs font-medium transition-colors" title="Add Session">+ Sess</button>
-                          <button onClick={() => openEditModule(week.id, mod)} className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-colors text-xs">✏️</button>
-                          <button onClick={() => deleteModule(week.id, mod.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-colors text-xs">🗑</button>
+                          <button onClick={() => openAddSession(week.id, mod.id)} className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-50 text-xs font-medium transition-colors" title="Add Session"><Plus size={12} className="inline -mt-0.5" /> Session</button>
+                          <button onClick={() => openEditModule(week.id, mod)} className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-colors" aria-label="Edit module"><Pencil size={13} /></button>
+                          <button onClick={() => { if (window.confirm("Delete this module?")) deleteModule(week.id, mod.id); }} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-colors" aria-label="Delete module"><Trash2 size={13} /></button>
                         </div>
                       </div>
 
@@ -168,8 +169,8 @@ export default function ManualSyllabusBuilder({ weeks, onChange }) {
                               {sess.time && <span className="text-xs text-gray-400">{sess.time}</span>}
                               {sess.duration && <span className="text-xs text-gray-400">{sess.duration}min</span>}
                               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button onClick={() => openEditSession(week.id, mod.id, sess)} className="p-1 rounded text-gray-400 hover:text-indigo-600 text-xs">✏️</button>
-                                <button onClick={() => deleteSession(week.id, mod.id, sess.id)} className="p-1 rounded text-gray-400 hover:text-red-600 text-xs">🗑</button>
+                                <button onClick={() => openEditSession(week.id, mod.id, sess)} className="p-1 rounded text-gray-400 hover:text-indigo-600" aria-label="Edit session"><Pencil size={13} /></button>
+                                <button onClick={() => { if (window.confirm("Delete this session?")) deleteSession(week.id, mod.id, sess.id); }} className="p-1 rounded text-gray-400 hover:text-red-600" aria-label="Delete session"><Trash2 size={13} /></button>
                               </div>
                             </div>
                           ))}

@@ -12,6 +12,8 @@
 // Filter query names (email, topic, from, to, page, size) and the draft-paper
 // JSON shape are [confirm] — the backend admin endpoints were not built when
 // this was written. See FRONTEND_REPORT_A.md.
+//
+// UI / validation hardening only — no business logic, endpoints or payloads changed.
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Activity,
@@ -25,7 +27,7 @@ import {
   ScrollText,
   Upload,
 } from "lucide-react";
-import { FONT_FAMILY, FONT_SIZE, FONT_WEIGHT, Button } from "@/design-system";
+import { FONT_FAMILY, FONT_SIZE, Button } from "@/design-system";
 import ResponsiveModal from "@/design-system/responsive/ResponsiveModal";
 import ResponsiveTable from "@/design-system/responsive/ResponsiveTable";
 import ScrollTabs from "@/design-system/responsive/ScrollTabs";
@@ -51,9 +53,9 @@ import {
   PracticeStyles,
   TOPIC_MAX,
   apiErrorMessage,
-  cardStyle,
+  cardStyle as baseCardStyle,
   formatDate,
-  inputStyle,
+  inputStyle as baseInputStyle,
   labelStyle,
   modalVars,
   tableVars,
@@ -61,6 +63,13 @@ import {
 } from "@/Student/practice/practiceShared";
 
 const PAGE_SIZE = 10;
+const EMAIL_MAX = 254;
+
+// Client-side upload guards. The backend remains the authority.
+// MAX_FILE_MB is a UI safety net only — set it to the backend's real limit.
+const ALLOWED_EXT = ["pdf", "doc", "docx", "txt"];
+const MAX_FILE_MB = 20;
+const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
 
 const SCOPE = {
   admin: {
@@ -80,6 +89,45 @@ const SCOPE = {
 };
 
 const EMPTY_FILTERS = { email: "", topic: "", from: "", to: "" };
+
+// Dashboard-style card: soft border, 14px radius, very light shadow.
+// Shadows every `cardStyle(t)` call in this file.
+const cardStyle = (t) => ({
+  ...baseCardStyle(t),
+  borderRadius: 14,
+  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+});
+
+// Inputs use the card's own background (white in light mode) instead of the
+// gray shade from the shared style. Everything else (border, size, error state) is unchanged.
+const inputStyle = (t, invalid) => {
+  const { background, ...rest } = baseInputStyle(t, invalid);
+  const c = baseCardStyle(t);
+  return { ...rest, backgroundColor: c.backgroundColor ?? c.background ?? "#ffffff" };
+};
+
+// Neutral dark primary button (replaces the orange design-system primary).
+function PrimaryButton({ size = "md", icon: Icon, children, type = "button", ...rest }) {
+  const pad = size === "sm" ? "px-3 py-1.5 text-[13px]" : "px-4 py-2 text-sm";
+  return (
+    <button
+      type={type}
+      {...rest}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 font-normal text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 ${pad}`}
+    >
+      {Icon ? <Icon size={size === "sm" ? 14 : 16} aria-hidden="true" /> : null}
+      {children}
+    </button>
+  );
+}
+
+// ScrollTabs (design-system) bolds the active tab. Force normal weight inside our wrappers.
+const TABS_NORMAL_CSS = `.pa-tabs-normal, .pa-tabs-normal * { font-weight: 400 !important; }`;
+
+export function getPracticeHeader(scope) {
+  const { title, subtitle } = SCOPE[scope] || SCOPE.admin;
+  return { title, subtitle };
+}
 
 /* ================= HELPERS ================= */
 
@@ -104,6 +152,10 @@ function scoreText(r) {
   return `${r.score}/${r.total ?? "?"}${pct}`;
 }
 
+function hasValue(v) {
+  return v !== null && v !== undefined && v !== "";
+}
+
 function normalizeDraftQuestion(q, i) {
   const rawOptions = Array.isArray(q.options) ? q.options : [];
   const options = rawOptions.map((o, idx) => {
@@ -116,9 +168,9 @@ function normalizeDraftQuestion(q, i) {
   });
   const correctText = q.correctAnswer ?? q.correctAnswerText ?? q.correctText ?? null;
   options.forEach((o, idx) => {
-    if (q.correctIndex !== null && q.correctIndex !== undefined && Number(q.correctIndex) === idx) o.correct = true;
+    if (hasValue(q.correctIndex) && Number(q.correctIndex) === idx) o.correct = true;
     if (correctText !== null && o.text && String(correctText).trim() === o.text.trim()) o.correct = true;
-    if (q.correctOptionId !== null && q.correctOptionId !== undefined && String(q.correctOptionId) === String(o.id)) {
+    if (hasValue(q.correctOptionId) && String(q.correctOptionId) === String(o.id)) {
       o.correct = true;
     }
   });
@@ -132,10 +184,10 @@ function normalizeDraftQuestion(q, i) {
   };
 }
 
-function normalizeDraft(d) {
+function normalizeDraft(d, index) {
   const questions = Array.isArray(d.questions) ? d.questions.map(normalizeDraftQuestion) : null;
   return {
-    id: d.id ?? d.paperId,
+    id: d.id ?? d.paperId ?? `draft-${index}`,
     exam: d.examType ?? d.exam ?? "",
     subject: d.subject || "",
     year: d.year ?? null,
@@ -188,16 +240,19 @@ function usePagedList(fetcher, filters, resetKey) {
 export function PracticeViewSwitch({ scope = "admin", value, onChange }) {
   const cfg = SCOPE[scope] || SCOPE.admin;
   return (
-    <ScrollTabs
-      ariaLabel="Assessment sections"
-      value={value}
-      onChange={onChange}
-      tabs={[
-        { id: "assessments", label: "Assessments" },
-        { id: "practice", label: cfg.title },
-      ]}
-      style={{ marginBottom: 16 }}
-    />
+    <div className="pa-tabs-normal">
+      <style>{TABS_NORMAL_CSS}</style>
+      <ScrollTabs
+        ariaLabel="Assessment sections"
+        value={value}
+        onChange={onChange}
+        tabs={[
+          { id: "assessments", label: "Assessments" },
+          { id: "practice", label: cfg.title },
+        ]}
+        style={{ marginBottom: 16 }}
+      />
+    </div>
   );
 }
 
@@ -210,6 +265,7 @@ function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel
         e.preventDefault();
         if (!invalidRange) onApply();
       }}
+      noValidate
       style={{ ...cardStyle(t), padding: 16, marginBottom: 14 }}
       aria-label="Filters"
     >
@@ -221,6 +277,8 @@ function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel
             type="search"
             value={draft.email}
             onChange={set("email")}
+            maxLength={EMAIL_MAX}
+            autoComplete="off"
             placeholder="name@example.com"
             style={inputStyle(t)}
           />
@@ -234,6 +292,7 @@ function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel
               value={draft.topic}
               onChange={set("topic")}
               maxLength={TOPIC_MAX}
+              autoComplete="off"
               placeholder="e.g. Thermodynamics"
               style={inputStyle(t)}
             />
@@ -241,7 +300,16 @@ function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel
         ) : null}
         <div>
           <label htmlFor="pa-from" style={labelStyle(t)}>From</label>
-          <input id="pa-from" type="date" value={draft.from} onChange={set("from")} style={inputStyle(t, invalidRange)} />
+          <input
+            id="pa-from"
+            type="date"
+            value={draft.from}
+            max={draft.to || undefined}
+            onChange={set("from")}
+            aria-invalid={invalidRange}
+            aria-describedby={invalidRange ? "pa-range-err" : undefined}
+            style={inputStyle(t, invalidRange)}
+          />
         </div>
         <div>
           <label htmlFor="pa-to" style={labelStyle(t)}>To</label>
@@ -249,6 +317,7 @@ function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel
             id="pa-to"
             type="date"
             value={draft.to}
+            min={draft.from || undefined}
             onChange={set("to")}
             aria-invalid={invalidRange}
             aria-describedby={invalidRange ? "pa-range-err" : undefined}
@@ -262,7 +331,7 @@ function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel
         </p>
       ) : null}
       <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-        <Button type="submit" size="sm" disabled={invalidRange}>Apply filters</Button>
+        <PrimaryButton type="submit" size="sm" disabled={invalidRange}>Apply filters</PrimaryButton>
         <Button type="button" size="sm" variant="secondary" onClick={onReset}>Clear</Button>
       </div>
     </form>
@@ -270,14 +339,15 @@ function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel
 }
 
 function Pager({ t, page, totalPages, totalItems, onPage, disabled }) {
-  const last = Math.max(1, totalPages);
+  const last = Math.max(1, Number(totalPages) || 1);
+  const items = Number.isFinite(Number(totalItems)) ? Number(totalItems) : 0;
   return (
     <nav
       aria-label="Pagination"
       style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 12 }}
     >
-      <span style={{ fontSize: FONT_SIZE.bodySmall, color: t.textSub }}>
-        Page {page + 1} of {last} · {totalItems} {totalItems === 1 ? "item" : "items"}
+      <span style={{ fontSize: FONT_SIZE.bodySmall, color: t.textSub }} aria-live="polite">
+        Page {page + 1} of {last} · {items} {items === 1 ? "item" : "items"}
       </span>
       <div style={{ display: "flex", gap: 8 }}>
         <Button size="sm" variant="secondary" icon={ChevronLeft} disabled={disabled || page <= 0} onClick={() => onPage(page - 1)}>
@@ -296,7 +366,7 @@ function DetailList({ t, rows }) {
     <dl style={{ margin: 0, display: "grid", gap: 12 }}>
       {rows.map(([label, value]) => (
         <div key={label}>
-          <dt style={{ fontSize: FONT_SIZE.caption, fontWeight: FONT_WEIGHT.semibold, color: t.textSub, textTransform: "uppercase" }}>
+          <dt style={{ fontSize: FONT_SIZE.caption, fontWeight: 400, color: t.textSub, textTransform: "uppercase" }}>
             {label}
           </dt>
           <dd style={{ margin: "2px 0 0", fontSize: FONT_SIZE.body, color: t.text, overflowWrap: "anywhere" }}>
@@ -317,19 +387,30 @@ function ListBlock({ t, list, columns, emptyTitle, emptyMessage, onRetry, onPage
     return <LoadingState t={t} label="Loading…" />;
   }
   const data = state.data;
-  if (!data || data.items.length === 0) {
-    return <EmptyState t={t} title={emptyTitle} message={emptyMessage} />;
+  const items = data && Array.isArray(data.items) ? data.items : [];
+  if (items.length === 0) {
+    return (
+      <>
+        <EmptyState t={t} title={emptyTitle} message={emptyMessage} />
+        {page > 0 ? (
+          // A later page can be empty after data changes — give a way back.
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
+            <Button size="sm" variant="secondary" onClick={() => onPage(0)}>Go to first page</Button>
+          </div>
+        ) : null}
+      </>
+    );
   }
   return (
     <div aria-busy={state.status === "loading"} style={{ opacity: state.status === "loading" ? 0.6 : 1 }}>
       <div style={{ ...cardStyle(t), padding: 4, ...tableVars(t) }}>
-        <ResponsiveTable columns={columns} rows={data.items} rowKey="id" onRowClick={onRow} />
+        <ResponsiveTable columns={columns} rows={items} rowKey="id" onRowClick={onRow} />
       </div>
       <Pager
         t={t}
         page={page}
         totalPages={data.totalPages}
-        totalItems={data.totalItems}
+        totalItems={data.totalItems ?? items.length}
         onPage={onPage}
         disabled={state.status === "loading"}
       />
@@ -351,7 +432,7 @@ function ActivityList({ t, scope, filters, resetKey }) {
       primary: true,
       render: (r) => (
         <span>
-          {r.studentName ? <strong style={{ fontWeight: FONT_WEIGHT.semibold }}>{r.studentName}</strong> : null}
+          {r.studentName ? <span style={{ overflowWrap: "anywhere" }}>{r.studentName}</span> : null}
           {r.studentName ? <br /> : null}
           <span style={{ color: t.textSub, overflowWrap: "anywhere" }}>{r.studentEmail || "—"}</span>
         </span>
@@ -360,9 +441,9 @@ function ActivityList({ t, scope, filters, resetKey }) {
     {
       key: "topic",
       label: "Topic",
-      render: (r) => [r.subject, r.topic].filter(Boolean).join(" · ") || "—",
+      render: (r) => <span style={{ overflowWrap: "anywhere" }}>{[r.subject, r.topic].filter(Boolean).join(" · ") || "—"}</span>,
     },
-    { key: "mode", label: "Mode", render: (r) => MODE_LABEL[r.mode] || r.mode },
+    { key: "mode", label: "Mode", render: (r) => MODE_LABEL[r.mode] || r.mode || "—" },
     {
       key: "score",
       label: "Score",
@@ -442,7 +523,7 @@ function AuditList({ t, scope, filters, resetKey }) {
     { key: "when", label: "When", primary: true, render: (r) => formatDateTime(r.createdAt) },
     { key: "action", label: "Action", render: (r) => <Chip t={t}>{r.action || "—"}</Chip> },
     { key: "actor", label: "By", render: (r) => <span style={{ overflowWrap: "anywhere" }}>{r.actor || "—"}</span> },
-    { key: "target", label: "Target", render: (r) => String(r.target || "—") },
+    { key: "target", label: "Target", render: (r) => <span style={{ overflowWrap: "anywhere" }}>{String(r.target || "—")}</span> },
     {
       key: "act",
       label: "",
@@ -511,14 +592,14 @@ function TemplatesList({ t, scope, filters, resetKey }) {
       key: "title",
       label: "Template",
       primary: true,
-      render: (r) => <span style={{ fontWeight: FONT_WEIGHT.semibold, overflowWrap: "anywhere" }}>{r.title || "Untitled"}</span>,
+      render: (r) => <span style={{ fontWeight: 400, overflowWrap: "anywhere" }}>{r.title || "Untitled"}</span>,
     },
     { key: "trainer", label: "Trainer", render: (r) => <span style={{ overflowWrap: "anywhere" }}>{r.trainerEmail || "—"}</span> },
     { key: "quizType", label: "Type", render: (r) => r.quizType || "—" },
     { key: "difficulty", label: "Difficulty", render: (r) => r.difficulty || "—" },
-    { key: "questions", label: "Questions", numeric: true, render: (r) => r.questionCount },
+    { key: "questions", label: "Questions", numeric: true, render: (r) => r.questionCount ?? 0 },
     { key: "source", label: "Source", render: (r) => <Chip t={t}>{SOURCE_LABEL[r.source] || r.source || "—"}</Chip> },
-    { key: "batches", label: "Batches", numeric: true, render: (r) => r.assignedBatchCount },
+    { key: "batches", label: "Batches", numeric: true, render: (r) => r.assignedBatchCount ?? 0 },
     { key: "created", label: "Created", render: (r) => formatDate(r.createdAt) },
     {
       key: "act",
@@ -607,7 +688,9 @@ function PapersTab({ t }) {
     let cancelled = false;
     getPracticePaperDrafts()
       .then((raw) => {
-        if (!cancelled) setDraftsResult({ n: draftsN, items: raw.map(normalizeDraft), error: "" });
+        if (cancelled) return;
+        const list = Array.isArray(raw) ? raw : [];
+        setDraftsResult({ n: draftsN, items: list.map((d, i) => normalizeDraft(d, i)), error: "" });
       })
       .catch((err) => {
         if (!cancelled) {
@@ -626,22 +709,44 @@ function PapersTab({ t }) {
     error: draftsResult.error,
   };
 
-  const setField = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const clearError = (k) => setErrors((er) => (er[k] ? { ...er, [k]: undefined } : er));
+
+  const setField = (k) => (e) => {
+    const value = e.target.value;
+    setForm((f) => ({ ...f, [k]: value }));
+    clearError(k);
+  };
 
   const validate = () => {
     const e = {};
-    if (!form.file) e.file = "Choose a file to upload.";
+    if (!form.file) {
+      e.file = "Choose a file to upload.";
+    } else {
+      const name = String(form.file.name || "");
+      const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+      if (!ALLOWED_EXT.includes(ext)) {
+        e.file = `Unsupported file type. Use ${ALLOWED_EXT.map((x) => `.${x}`).join(", ")}.`;
+      } else if (form.file.size === 0) {
+        e.file = "This file is empty. Choose a different file.";
+      } else if (form.file.size > MAX_FILE_BYTES) {
+        e.file = `The file is larger than ${MAX_FILE_MB} MB.`;
+      }
+    }
     const subject = form.subject.trim();
     if (!subject) e.subject = "Enter the subject.";
     else if (subject.length > TOPIC_MAX) e.subject = `Use at most ${TOPIC_MAX} characters.`;
-    const year = Number(form.year);
-    if (!form.year) e.year = "Enter the exam year.";
-    else if (!Number.isInteger(year) || year < 1980 || year > thisYear) e.year = `Enter a year from 1980 to ${thisYear}.`;
+    const yearText = String(form.year).trim();
+    const year = Number(yearText);
+    if (!yearText) e.year = "Enter the exam year.";
+    else if (!/^\d{4}$/.test(yearText) || !Number.isInteger(year) || year < 1980 || year > thisYear) {
+      e.year = `Enter a 4-digit year from 1980 to ${thisYear}.`;
+    }
     return e;
   };
 
   const onUpload = async (ev) => {
     ev.preventDefault();
+    if (uploading) return;
     setNotice("");
     setUploadError("");
     const e = validate();
@@ -653,10 +758,11 @@ function PapersTab({ t }) {
         file: form.file,
         exam: form.exam,
         subject: form.subject.trim(),
-        year: Number(form.year),
+        year: Number(String(form.year).trim()),
       });
       setForm((f) => ({ ...f, file: null, subject: "", year: "" }));
       setFileKey((k) => k + 1);
+      setErrors({});
       setNotice("Paper uploaded as a draft. Preview the questions, then publish.");
       loadDrafts();
     } catch (err) {
@@ -667,7 +773,7 @@ function PapersTab({ t }) {
   };
 
   const onDisable = async () => {
-    if (!confirmQ) return;
+    if (!confirmQ || qBusy) return;
     setQBusy(true);
     setQError("");
     try {
@@ -682,7 +788,7 @@ function PapersTab({ t }) {
   };
 
   const onPublish = async () => {
-    if (!publishing) return;
+    if (!publishing || pubBusy) return;
     setPubBusy(true);
     setPubError("");
     try {
@@ -698,6 +804,7 @@ function PapersTab({ t }) {
   };
 
   const closePreview = () => {
+    if (qBusy) return; // do not drop the dialog while a disable request is in flight
     setPreview(null);
     setConfirmQ(null);
     setQError("");
@@ -710,7 +817,9 @@ function PapersTab({ t }) {
       primary: true,
       render: (r) => (
         <span>
-          <strong style={{ fontWeight: FONT_WEIGHT.semibold }}>{[r.exam, r.subject].filter(Boolean).join(" · ") || "Untitled paper"}</strong>
+          <span style={{ overflowWrap: "anywhere" }}>
+            {[r.exam, r.subject].filter(Boolean).join(" · ") || "Untitled paper"}
+          </span>
           <br />
           <span style={{ color: t.textSub }}>{sourceLabel(r.year)}</span>
         </span>
@@ -724,7 +833,7 @@ function PapersTab({ t }) {
       render: (r) => (
         <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
           <Button size="sm" variant="secondary" icon={Eye} onClick={() => setPreview(r)}>Preview</Button>
-          <Button
+          <PrimaryButton
             size="sm"
             icon={CheckCircle2}
             onClick={() => {
@@ -733,7 +842,7 @@ function PapersTab({ t }) {
             }}
           >
             Publish
-          </Button>
+          </PrimaryButton>
         </span>
       ),
     },
@@ -747,69 +856,83 @@ function PapersTab({ t }) {
     <div style={{ display: "grid", gap: 16 }}>
       {/* Upload form */}
       <form onSubmit={onUpload} noValidate style={{ ...cardStyle(t), padding: 16 }} aria-label="Upload a previous-year paper">
-        <p style={{ margin: "0 0 12px", fontSize: FONT_SIZE.sectionTitle, fontWeight: FONT_WEIGHT.semibold, color: t.text }}>
+        <p style={{ margin: "0 0 12px", fontSize: FONT_SIZE.sectionTitle, fontWeight: 400, color: t.text }}>
           Upload a previous-year paper
         </p>
-        <div className="pa-filters">
-          <div>
-            <label htmlFor="pp-exam" style={labelStyle(t)}>Exam type</label>
-            <select id="pp-exam" value={form.exam} onChange={setField("exam")} style={inputStyle(t)}>
-              {EXAM_TYPES.map((x) => (
-                <option key={x.value} value={x.value}>{x.label}</option>
-              ))}
-            </select>
+        <fieldset disabled={uploading} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+          <div className="pa-filters">
+            <div>
+              <label htmlFor="pp-exam" style={labelStyle(t)}>Exam type</label>
+              <select id="pp-exam" value={form.exam} onChange={setField("exam")} style={inputStyle(t)}>
+                {EXAM_TYPES.map((x) => (
+                  <option key={x.value} value={x.value}>{x.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="pp-subject" style={labelStyle(t)}>Subject</label>
+              <input
+                id="pp-subject"
+                value={form.subject}
+                onChange={setField("subject")}
+                maxLength={TOPIC_MAX}
+                autoComplete="off"
+                aria-required="true"
+                aria-invalid={Boolean(errors.subject)}
+                aria-describedby={errors.subject ? "pp-subject-err" : undefined}
+                style={inputStyle(t, Boolean(errors.subject))}
+              />
+              {errors.subject ? <FieldError t={t} id="pp-subject-err">{errors.subject}</FieldError> : null}
+            </div>
+            <div>
+              <label htmlFor="pp-year" style={labelStyle(t)}>Year</label>
+              <input
+                id="pp-year"
+                type="number"
+                inputMode="numeric"
+                value={form.year}
+                onChange={setField("year")}
+                min={1980}
+                max={thisYear}
+                step={1}
+                aria-required="true"
+                aria-invalid={Boolean(errors.year)}
+                aria-describedby={errors.year ? "pp-year-err" : undefined}
+                style={inputStyle(t, Boolean(errors.year))}
+              />
+              {errors.year ? <FieldError t={t} id="pp-year-err">{errors.year}</FieldError> : null}
+            </div>
+            <div>
+              <label htmlFor="pp-file" style={labelStyle(t)}>File</label>
+              <input
+                key={fileKey}
+                id="pp-file"
+                type="file"
+                accept=".pdf,.doc,.docx,.txt"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  setForm((f) => ({ ...f, file }));
+                  clearError("file");
+                }}
+                aria-required="true"
+                aria-invalid={Boolean(errors.file)}
+                aria-describedby={errors.file ? "pp-file-err" : "pp-file-hint"}
+                style={{ ...inputStyle(t, Boolean(errors.file)), height: "auto", padding: 8 }}
+              />
+              <span id="pp-file-hint" style={{ fontSize: FONT_SIZE.caption, color: t.textSub }}>
+                PDF, DOC, DOCX or TXT · up to {MAX_FILE_MB} MB
+              </span>
+              {errors.file ? <FieldError t={t} id="pp-file-err">{errors.file}</FieldError> : null}
+            </div>
           </div>
-          <div>
-            <label htmlFor="pp-subject" style={labelStyle(t)}>Subject</label>
-            <input
-              id="pp-subject"
-              value={form.subject}
-              onChange={setField("subject")}
-              maxLength={TOPIC_MAX}
-              aria-invalid={Boolean(errors.subject)}
-              aria-describedby={errors.subject ? "pp-subject-err" : undefined}
-              style={inputStyle(t, Boolean(errors.subject))}
-            />
-            {errors.subject ? <FieldError t={t} id="pp-subject-err">{errors.subject}</FieldError> : null}
-          </div>
-          <div>
-            <label htmlFor="pp-year" style={labelStyle(t)}>Year</label>
-            <input
-              id="pp-year"
-              type="number"
-              inputMode="numeric"
-              value={form.year}
-              onChange={setField("year")}
-              min={1980}
-              max={thisYear}
-              aria-invalid={Boolean(errors.year)}
-              aria-describedby={errors.year ? "pp-year-err" : undefined}
-              style={inputStyle(t, Boolean(errors.year))}
-            />
-            {errors.year ? <FieldError t={t} id="pp-year-err">{errors.year}</FieldError> : null}
-          </div>
-          <div>
-            <label htmlFor="pp-file" style={labelStyle(t)}>File</label>
-            <input
-              key={fileKey}
-              id="pp-file"
-              type="file"
-              accept=".pdf,.doc,.docx,.txt"
-              onChange={(e) => setForm((f) => ({ ...f, file: e.target.files?.[0] || null }))}
-              aria-invalid={Boolean(errors.file)}
-              aria-describedby={errors.file ? "pp-file-err" : undefined}
-              style={{ ...inputStyle(t, Boolean(errors.file)), height: "auto", padding: 8 }}
-            />
-            {errors.file ? <FieldError t={t} id="pp-file-err">{errors.file}</FieldError> : null}
-          </div>
-        </div>
+        </fieldset>
         {uploadError ? (
           <p role="alert" style={{ margin: "10px 0 0", fontSize: FONT_SIZE.bodySmall, color: t.overdueText }}>{uploadError}</p>
         ) : null}
         <div style={{ marginTop: 12 }}>
-          <Button type="submit" icon={Upload} disabled={uploading}>
+          <PrimaryButton type="submit" icon={Upload} disabled={uploading}>
             {uploading ? "Uploading…" : "Upload paper"}
-          </Button>
+          </PrimaryButton>
         </div>
       </form>
 
@@ -819,17 +942,20 @@ function PapersTab({ t }) {
 
       {/* Drafts */}
       <div>
-        <p style={{ margin: "0 0 10px", fontSize: FONT_SIZE.sectionTitle, fontWeight: FONT_WEIGHT.semibold, color: t.text }}>
+        <p style={{ margin: "0 0 10px", fontSize: FONT_SIZE.sectionTitle, fontWeight: 400, color: t.text }}>
           Draft papers
         </p>
-        {drafts.status === "loading" ? (
-          <LoadingState t={t} label="Loading drafts…" />
-        ) : drafts.status === "error" ? (
+        {drafts.status === "error" ? (
           <ErrorState t={t} message={drafts.error} onRetry={loadDrafts} />
+        ) : drafts.status === "loading" && drafts.items.length === 0 ? (
+          <LoadingState t={t} label="Loading drafts…" />
         ) : drafts.items.length === 0 ? (
           <EmptyState t={t} title="No draft papers" message="Uploaded papers wait here until you publish them." />
         ) : (
-          <div style={{ ...cardStyle(t), padding: 4, ...tableVars(t) }}>
+          <div
+            aria-busy={drafts.status === "loading"}
+            style={{ ...cardStyle(t), padding: 4, ...tableVars(t), opacity: drafts.status === "loading" ? 0.6 : 1 }}
+          >
             <ResponsiveTable columns={columns} rows={drafts.items} rowKey="id" />
           </div>
         )}
@@ -842,7 +968,7 @@ function PapersTab({ t }) {
         title={preview ? `${[preview.exam, preview.subject].filter(Boolean).join(" · ") || "Paper"} — ${sourceLabel(preview.year)}` : "Preview"}
         maxWidth={720}
         panelStyle={modalVars(t)}
-        footer={<Button variant="secondary" onClick={closePreview}>Close</Button>}
+        footer={<Button variant="secondary" disabled={qBusy} onClick={closePreview}>Close</Button>}
       >
         {preview && preview.questions === null ? (
           <EmptyState
@@ -859,17 +985,17 @@ function PapersTab({ t }) {
             {preview.questions.map((q, i) => {
               const isOff = q.disabled || disabledIds.has(q.id);
               return (
-                <li key={q.id} style={{ ...cardStyle(t), padding: 14, opacity: isOff ? 0.65 : 1 }}>
+                <li key={`${q.id}-${i}`} style={{ ...cardStyle(t), padding: 14, opacity: isOff ? 0.65 : 1 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
-                    <p style={{ margin: 0, fontSize: FONT_SIZE.body, color: t.text, fontWeight: FONT_WEIGHT.semibold }}>
-                      {i + 1}. {q.text}
+                    <p style={{ margin: 0, fontSize: FONT_SIZE.body, color: t.text, fontWeight: 400, overflowWrap: "anywhere" }}>
+                      {i + 1}. {q.text || "Untitled question"}
                     </p>
                     {isOff ? <Chip t={t} tone="danger">Disabled</Chip> : null}
                   </div>
                   {q.options.length > 0 ? (
-                    <ul style={{ margin: "8px 0 0", paddingLeft: 18, color: t.text, fontSize: FONT_SIZE.body }}>
-                      {q.options.map((o) => (
-                        <li key={o.id} style={{ fontWeight: o.correct ? FONT_WEIGHT.semibold : undefined }}>
+                    <ul style={{ margin: "8px 0 0", paddingLeft: 18, color: t.text, fontSize: FONT_SIZE.body, overflowWrap: "anywhere" }}>
+                      {q.options.map((o, oi) => (
+                        <li key={`${o.id}-${oi}`} style={{ fontWeight: o.correct ? 400 : undefined }}>
                           {o.text}
                           {o.correct ? " ✓" : ""}
                         </li>
@@ -877,10 +1003,10 @@ function PapersTab({ t }) {
                     </ul>
                   ) : null}
                   {q.answerText ? (
-                    <p style={{ margin: "8px 0 0", fontSize: FONT_SIZE.bodySmall, color: t.textSub }}>Answer: {q.answerText}</p>
+                    <p style={{ margin: "8px 0 0", fontSize: FONT_SIZE.bodySmall, color: t.textSub, overflowWrap: "anywhere" }}>Answer: {q.answerText}</p>
                   ) : null}
                   {q.explanation ? (
-                    <p style={{ margin: "6px 0 0", fontSize: FONT_SIZE.bodySmall, color: t.textSub }}>{q.explanation}</p>
+                    <p style={{ margin: "6px 0 0", fontSize: FONT_SIZE.bodySmall, color: t.textSub, overflowWrap: "anywhere" }}>{q.explanation}</p>
                   ) : null}
                   {!isOff ? (
                     <div style={{ marginTop: 10 }}>
@@ -908,6 +1034,7 @@ function PapersTab({ t }) {
                           size="sm"
                           variant="secondary"
                           icon={Ban}
+                          disabled={qBusy}
                           onClick={() => {
                             setQError("");
                             setConfirmQ(q.id);
@@ -935,18 +1062,20 @@ function PapersTab({ t }) {
         footer={
           <>
             <Button variant="secondary" disabled={pubBusy} onClick={() => setPublishing(null)}>Cancel</Button>
-            <Button disabled={pubBusy} onClick={onPublish}>{pubBusy ? "Publishing…" : "Publish"}</Button>
+            <PrimaryButton disabled={pubBusy} onClick={onPublish}>{pubBusy ? "Publishing…" : "Publish"}</PrimaryButton>
           </>
         }
       >
         {publishing ? (
           <div style={{ color: t.text, fontSize: FONT_SIZE.body, display: "grid", gap: 8 }}>
-            <p style={{ margin: 0 }}>
-              {[publishing.exam, publishing.subject].filter(Boolean).join(" · ")} — {sourceLabel(publishing.year)} (
-              {publishing.questionCount} questions). Students will see these questions in Exam quizzes.
+            <p style={{ margin: 0, overflowWrap: "anywhere" }}>
+              {[publishing.exam, publishing.subject].filter(Boolean).join(" · ") || "Untitled paper"} — {sourceLabel(publishing.year)} (
+              {publishing.questionCount} {publishing.questionCount === 1 ? "question" : "questions"}). Students will see these questions in Exam quizzes.
             </p>
             {disabledInPaper > 0 ? (
-              <p style={{ margin: 0, color: t.textSub }}>{disabledInPaper} disabled question(s) stay out.</p>
+              <p style={{ margin: 0, color: t.textSub }}>
+                {disabledInPaper} disabled {disabledInPaper === 1 ? "question stays" : "questions stay"} out.
+              </p>
             ) : null}
             {pubError ? <p role="alert" style={{ margin: 0, color: t.overdueText }}>{pubError}</p> : null}
           </div>
@@ -966,7 +1095,7 @@ function FieldError({ t, id, children }) {
 
 /* ================= PANEL ================= */
 
-export default function PracticeActivityPanel({ scope = "admin" }) {
+export default function PracticeActivityPanel({ scope = "admin", hideHeader = false }) {
   const { t } = usePracticeTheme();
   const cfg = SCOPE[scope] || SCOPE.admin;
   const isSuper = scope === "super";
@@ -983,6 +1112,7 @@ export default function PracticeActivityPanel({ scope = "admin" }) {
   ];
 
   const apply = () => {
+    if (draft.from && draft.to && draft.from > draft.to) return; // belt-and-braces; the form also blocks this
     setFilters({ ...draft, email: draft.email.trim(), topic: draft.topic.trim() });
     setResetKey((k) => k + 1);
   };
@@ -1000,17 +1130,20 @@ export default function PracticeActivityPanel({ scope = "admin" }) {
       <PracticeStyles />
       <style>{`
         .pa-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-        .pa-filters > div { display: grid; gap: 6px; align-content: start; }
+        .pa-filters > div { display: grid; gap: 6px; align-content: start; min-width: 0; }
       `}</style>
 
-      <div style={{ marginBottom: 14 }}>
-        <h2 style={{ margin: 0, fontSize: FONT_SIZE.sectionTitle, fontWeight: FONT_WEIGHT.semibold, color: t.text }}>
-          {cfg.title}
-        </h2>
-        <p style={{ margin: "4px 0 0", fontSize: FONT_SIZE.body, color: t.textSub }}>{cfg.subtitle}</p>
-      </div>
+      {hideHeader ? null : (
+        <div className="mb-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 px-5 py-4 dark:border-slate-700 dark:from-slate-800 dark:to-slate-800 sm:mb-5 sm:px-6 sm:py-5">
+          <h2 className="text-xl font-normal text-slate-800 dark:text-white sm:text-2xl">{cfg.title}</h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">{cfg.subtitle}</p>
+        </div>
+      )}
 
-      <ScrollTabs ariaLabel={`${cfg.title} sections`} value={tab} onChange={setTab} tabs={tabs} style={{ marginBottom: 14 }} />
+      <div className="pa-tabs-normal">
+        <style>{TABS_NORMAL_CSS}</style>
+        <ScrollTabs ariaLabel={`${cfg.title} sections`} value={tab} onChange={setTab} tabs={tabs} style={{ marginBottom: 14 }} />
+      </div>
 
       {tab !== "papers" ? (
         <FilterBar

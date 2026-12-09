@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightbulb } from "lucide-react";
 import { useRef, useState } from "react";
 
 const FULL_DESC_MAX = 5000; // matches backend @Size(max = 5000) on the stored HTML
@@ -123,7 +124,7 @@ export default function ProgramAbout({ data, onChange }) {
           {(data.aboutContent || "").length}/{FULL_DESC_MAX}
         </p>
         <div className="mt-2 p-2.5 bg-blue-50 border border-blue-200 rounded-lg">
-          <p className="text-xs text-blue-700 font-medium">💡 Tips: Explain who it's for, what makes it unique, and real-world outcomes.</p>
+          <p className="text-xs text-blue-700 font-medium flex items-center gap-1.5"><Lightbulb size={13} className="flex-shrink-0" /> Tips: Explain who it's for, what makes it unique, and real-world outcomes.</p>
         </div>
       </div>
     </div>

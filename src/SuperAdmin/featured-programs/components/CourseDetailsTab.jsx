@@ -1,5 +1,6 @@
 "use client";
 
+import { BookOpen, Clock, Wrench } from "lucide-react";
 import ToggleSwitch from "./ToggleSwitch";
 
 const inputCls =
@@ -314,10 +315,10 @@ export default function CourseDetailsTab({ data, onChange }) {
             </div>
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-gray-500">
-            {data.durationWeeks && <span>⏱ {data.durationWeeks} weeks</span>}
-            {data.lessonsCount && <span>📚 {data.lessonsCount} lessons</span>}
+            {data.durationWeeks && <span className="inline-flex items-center gap-1"><Clock size={12} /> {data.durationWeeks} weeks</span>}
+            {data.lessonsCount && <span className="inline-flex items-center gap-1"><BookOpen size={12} /> {data.lessonsCount} lessons</span>}
             {data.projectsCount && (
-              <span>🛠 {data.projectsCount} projects</span>
+              <span className="inline-flex items-center gap-1"><Wrench size={12} /> {data.projectsCount} projects</span>
             )}
           </div>
         </div>

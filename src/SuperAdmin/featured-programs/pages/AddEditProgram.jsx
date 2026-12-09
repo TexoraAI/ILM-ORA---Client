@@ -2,7 +2,7 @@
 
 // }
 
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useRef, useMemo } from "react";
 import {
   X,
   Save,
@@ -12,6 +12,9 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  AlertCircle,
+  Check,
+  Star,
 } from "lucide-react";
 import ProgramBasicInfo from "../components/ProgramBasicInfo";
 import CourseDetailsTab from "../components/CourseDetailsTab";
@@ -22,6 +25,7 @@ import ProgramFaqs from "../components/ProgramFaqs";
 import SyllabusManager from "../components/SyllabusManager";
 import { courseService } from "../../../services/courseService";
 import { friendlyError } from "../utils/apiError";
+import { validateProgram, hasIssues } from "../utils/validateProgram";
 
 // ─── TAB DEFINITIONS ───────────────────────────────────────────────────────────
 const TABS = [
@@ -657,8 +661,8 @@ const ViewProgramContent = ({ program, categories, onEdit }) => {
                 key={idx}
                 className="flex items-center gap-2 text-sm text-gray-700"
               >
-                <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs flex-shrink-0">
-                  ✓
+                <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
+                  <Check size={10} strokeWidth={3} />
                 </span>
                 {text}
               </li>
@@ -678,7 +682,7 @@ const ViewProgramContent = ({ program, categories, onEdit }) => {
                 key={idx}
                 className="flex items-center gap-2 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5"
               >
-                <span>⭐</span>
+                <Star size={14} className="text-amber-500 flex-shrink-0" />
                 <span className="text-xs text-gray-700">{text}</span>
               </div>
             ))}
@@ -729,6 +733,17 @@ export default function AddEditProgram({
   const [errorTabs, setErrorTabs] = useState(new Set());
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
+  // After the first failed save we validate live, so errors disappear as soon
+  // as the admin fixes them (and reappear if they break something again).
+  const [attempted, setAttempted] = useState(null); // null | { publish: bool }
+  const live = useMemo(
+    () => (attempted ? validateProgram(formData, attempted) : null),
+    [attempted, formData],
+  );
+  const shownErrors = live ? live.fieldErrors : errors;
+  const errorTabSet = live
+    ? new Set(Object.keys(live.issues).filter((k) => live.issues[k].length))
+    : errorTabs;
 
   // ── Dirty tracking: snapshot of the form as first loaded ──
   const initialSnapshot = useRef(null);
@@ -806,13 +821,17 @@ export default function AddEditProgram({
   //   }
   // };
   const handleSave = async (publishAfter = false) => {
-    const errs = validate(formData);
-    if (Object.keys(errs).length) {
-      setErrors(errs);
-      setErrorTabs(new Set(["basic"]));
-      setActiveTab("basic");
+    const result = validateProgram(formData, { publish: publishAfter });
+    if (hasIssues(result)) {
+      setAttempted({ publish: publishAfter });
+      const firstTab = TABS.find((t) => result.issues[t.id]?.length)?.id || "basic";
+      setActiveTab(firstTab);
+      const total = Object.values(result.issues).reduce((n, a) => n + a.length, 0);
+      const msg = `Please fix ${total} issue${total > 1 ? "s" : ""} before saving`;
+      if (onNotify) onNotify("error", msg);
       return;
     }
+    setAttempted(null);
     setErrorTabs(new Set());
     setSaving(true);
     try {
@@ -993,7 +1012,7 @@ export default function AddEditProgram({
                 onClick={() => handleSave(false)}
                 disabled={draftDisabled}
                 title={!isDirty ? "No changes to save" : undefined}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -1012,7 +1031,7 @@ export default function AddEditProgram({
                 onClick={() => handleSave(true)}
                 disabled={publishDisabled}
                 title={publishDisabled && !saving ? "No changes to publish" : undefined}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -1048,7 +1067,7 @@ export default function AddEditProgram({
             <div className="flex overflow-x-auto">
               {TABS.map((tab, idx) => {
                 const isActive = activeTab === tab.id;
-                const hasError = errorTabs.has(tab.id);
+                const hasError = errorTabSet.has(tab.id);
                 return (
                   <button
                     key={tab.id}
@@ -1087,11 +1106,22 @@ export default function AddEditProgram({
           {/* ── Tab Content (only this scrolls) ── */}
           <div className="flex-1 overflow-y-auto">
             <div className="p-4">
+              {live && live.issues[activeTab]?.length > 0 && (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-red-700 mb-1.5">
+                    <AlertCircle size={14} className="flex-shrink-0" />
+                    Fix these before saving ({live.issues[activeTab].length})
+                  </p>
+                  <ul className="list-disc pl-5 space-y-0.5 text-xs text-red-600">
+                    {live.issues[activeTab].map((m) => <li key={m} className="break-words">{m}</li>)}
+                  </ul>
+                </div>
+              )}
               {activeTab === "basic" && (
                 <ProgramBasicInfo
                   data={formData}
                   categories={categories}
-                  errors={errors}
+                  errors={shownErrors}
                   onChange={updateField}
                   onCategoriesChange={onCategoriesChange}
                 />
@@ -1169,75 +1199,43 @@ export default function AddEditProgram({
           </div>
 
           {/* ── Footer Navigation ── */}
-          <div className="border-t border-gray-200 bg-gray-50 px-4 py-3 flex items-center justify-between flex-shrink-0">
-            <div className="flex items-center gap-2">
+          <div className="border-t border-gray-200 bg-gray-50 px-3 py-2.5 flex items-center justify-between gap-2 flex-shrink-0">
+            <div className="flex items-center gap-1.5 min-w-0">
               <button
-                onClick={() =>
-                  currentIdx > 0 && setActiveTab(TABS[currentIdx - 1].id)
-                }
+                onClick={() => currentIdx > 0 && setActiveTab(TABS[currentIdx - 1].id)}
                 disabled={currentIdx === 0}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                className="flex items-center gap-0.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all whitespace-nowrap"
               >
-                <ChevronLeft size={14} /> Prev
+                <ChevronLeft size={14} className="flex-shrink-0" /> Prev
               </button>
               {currentIdx < TABS.length - 1 && (
                 <button
                   onClick={() => setActiveTab(TABS[currentIdx + 1].id)}
-                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-all"
+                  className="flex items-center gap-0.5 px-2.5 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-all whitespace-nowrap"
                 >
-                  {TABS[currentIdx + 1].shortLabel} <ChevronRight size={14} />
+                  {TABS[currentIdx + 1].shortLabel} <ChevronRight size={14} className="flex-shrink-0" />
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="hidden sm:flex items-center gap-1">
-                {TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    title={tab.label}
-                    className={`rounded-full transition-all ${activeTab === tab.id ? "w-4 h-2 bg-indigo-500" : "w-2 h-2 bg-slate-300 hover:bg-slate-400"}`}
-                  />
-                ))}
-              </div>
-              {/* <button
-                onClick={handleSave}
-                disabled={saving}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {saving ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Save size={14} />
-                )}
-                {saving ? "Saving…" : isEdit ? "Save Changes" : "Add Program"}
-              </button> */}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               <button
                 onClick={() => handleSave(false)}
                 disabled={draftDisabled}
-                title={!isDirty ? "No changes to save" : undefined}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                title={!isDirty ? "No changes to save" : "Save as Draft"}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-all whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {saving ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Save size={14} />
-                )}
-                Save as Draft
+                {saving ? <Loader2 size={14} className="animate-spin flex-shrink-0" /> : <Save size={14} className="flex-shrink-0" />}
+                <span>Save as Draft</span>
               </button>
               <button
                 onClick={() => handleSave(true)}
                 disabled={publishDisabled}
                 title={publishDisabled && !saving ? "No changes to publish" : undefined}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {saving ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Save size={14} />
-                )}
-                {saving ? "Saving…" : primaryLabel}
+                {saving ? <Loader2 size={14} className="animate-spin flex-shrink-0" /> : <CheckCircle2 size={14} className="flex-shrink-0" />}
+                <span>{saving ? "Saving…" : primaryLabel}</span>
               </button>
             </div>
           </div>

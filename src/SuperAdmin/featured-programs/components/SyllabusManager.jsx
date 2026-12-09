@@ -1,5 +1,6 @@
 "use client";
 
+import { Archive, CalendarDays, CheckCircle2, ChevronDown, FileText, FileUp, Flame, Home, ImageIcon, Loader2, Plus, Presentation, RefreshCw, Rocket, Sparkles, Star, ThumbsUp, Trash2, TrendingUp, Trophy, UploadCloud, Wrench, X, Lightbulb, Info } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import SyllabusZipUpload from "./SyllabusZipUpload";
 import ToggleSwitch from "./ToggleSwitch";
@@ -7,13 +8,13 @@ import { courseService } from "../../../services/courseService";
 import videoService from "../../../services/videoService";
 import fileService from "../../../services/fileService";
 const DISPLAY_FLAGS = [
-  { key: "showOnHomepage", label: "Show on Homepage", icon: "🏠" },
-  { key: "isFeatured", label: "Featured Course", icon: "⭐" },
-  { key: "isTrending", label: "Trending", icon: "📈" },
-  { key: "isBestseller", label: "Bestseller", icon: "🏆" },
-  { key: "isPopular", label: "Popular", icon: "🔥" },
-  { key: "isRecommended", label: "Recommended", icon: "👍" },
-  { key: "isComingSoon", label: "Coming Soon", icon: "🚀" },
+  { key: "showOnHomepage", label: "Show on Homepage", icon: <Home size={16} className="text-indigo-500" /> },
+  { key: "isFeatured", label: "Featured Course", icon: <Star size={16} className="text-amber-500" /> },
+  { key: "isTrending", label: "Trending", icon: <TrendingUp size={16} className="text-emerald-500" /> },
+  { key: "isBestseller", label: "Bestseller", icon: <Trophy size={16} className="text-amber-500" /> },
+  { key: "isPopular", label: "Popular", icon: <Flame size={16} className="text-orange-500" /> },
+  { key: "isRecommended", label: "Recommended", icon: <ThumbsUp size={16} className="text-blue-500" /> },
+  { key: "isComingSoon", label: "Coming Soon", icon: <Rocket size={16} className="text-purple-500" /> },
 ];
 const SESSION_TYPES = ["Video", "Live", "Assignment", "Quiz", "Reading"];
 
@@ -587,7 +588,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
       return (
         <div className="flex items-center gap-2 text-xs text-indigo-600 pl-1">
           {fileInput}
-          <i className="ti ti-loader-2 animate-spin" aria-hidden="true" />
+          <Loader2 size={14} className="-loader-2 animate-spin" />
           Uploading… {vs.progress ?? 0}%
         </div>
       );
@@ -596,7 +597,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
       return (
         <div className="flex items-center gap-2 text-xs text-amber-600 pl-1">
           {fileInput}
-          <i className="ti ti-loader-2 animate-spin" aria-hidden="true" />
+          <Loader2 size={14} className="-loader-2 animate-spin" />
           {vs.timedOut ? "Still processing, refresh later" : "Processing…"}
         </div>
       );
@@ -617,16 +618,13 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
             />
           ) : (
             <div className="w-14 h-9 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center flex-shrink-0">
-              <i
-                className="ti ti-photo text-gray-300 text-sm"
-                aria-hidden="true"
-              />
+              <ImageIcon size={14} className="-photo text-gray-300" />
             </div>
           )}
           <div className="flex items-center gap-2 text-xs text-emerald-600 flex-wrap">
             {fileInput}
             <span className="inline-flex items-center gap-1">
-              <i className="ti ti-circle-check" aria-hidden="true" />
+              <CheckCircle2 size={14} className="-circle-check" />
               Ready
             </span>
             {durationLabel && (
@@ -706,7 +704,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
       return (
         <div className="flex items-center gap-2 text-xs text-indigo-600 pl-1">
           {fileInputEl}
-          <i className="ti ti-loader-2 animate-spin" aria-hidden="true" />
+          <Loader2 size={14} className="-loader-2 animate-spin" />
           Uploading… {fs.progress ?? 0}%
         </div>
       );
@@ -715,28 +713,22 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
       return (
         <div className="flex items-center gap-2 text-xs text-amber-600 pl-1">
           {fileInputEl}
-          <i className="ti ti-loader-2 animate-spin" aria-hidden="true" />
+          <Loader2 size={14} className="-loader-2 animate-spin" />
           {fs.timedOut ? "Still processing, refresh later" : "Processing…"}
         </div>
       );
     }
     if (sess.fileStatus === "READY") {
       const ext = (sess.fileName || "").split(".").pop()?.toLowerCase();
-      const iconClass =
-        ext === "pdf"
-          ? "ti-file-type-pdf"
-          : ext === "doc" || ext === "docx"
-            ? "ti-file-type-doc"
-            : ext === "ppt" || ext === "pptx"
-              ? "ti-presentation"
-              : "ti-file";
+      const FileIcon =
+        ext === "ppt" || ext === "pptx" ? Presentation : FileText;
       return (
         <div className="flex items-center gap-2 text-xs text-emerald-600 pl-1 flex-wrap">
           {fileInputEl}
-          <i className={`ti ${iconClass} text-sm`} aria-hidden="true" />
+          <FileIcon size={14} />
           <span className="text-gray-700">{sess.fileName}</span>
           <span className="inline-flex items-center gap-1">
-            <i className="ti ti-circle-check" aria-hidden="true" />
+            <CheckCircle2 size={14} className="-circle-check" />
             Ready
           </span>
           <button
@@ -791,10 +783,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
     <div className="space-y-3">
       {weeks.length === 0 && (
         <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center">
-          <i
-            className="ti ti-calendar-event text-3xl text-gray-300 block mb-2"
-            aria-hidden="true"
-          />
+          <CalendarDays size={14} className="-calendar-event text-3xl text-gray-300 block mb-2" />
           <h4 className="font-semibold text-gray-700 mb-1 text-sm">
             No weeks yet
           </h4>
@@ -831,14 +820,14 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
               onClick={() => addModule(week.id)}
               className="text-xs text-indigo-600 hover:text-indigo-800 font-medium px-2 py-1 bg-white border border-indigo-200 rounded-lg transition-colors flex items-center gap-1"
             >
-              <i className="ti ti-plus text-xs" aria-hidden="true" /> Module
+              <Plus size={12} className="-plus" /> Module
             </button>
             <button
               onClick={() => deleteWeek(week.id)}
               className="text-red-400 hover:text-red-600 p-1 rounded transition-colors"
               aria-label="Delete week"
             >
-              <i className="ti ti-trash text-sm" aria-hidden="true" />
+              <Trash2 size={14} className="-trash" />
             </button>
           </div>
 
@@ -872,11 +861,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
                     onClick={() => addSession(week.id, mod.id)}
                     className="text-xs text-gray-500 hover:text-gray-700 font-medium px-1.5 py-0.5 bg-white border border-gray-200 rounded transition-colors flex items-center gap-1"
                   >
-                    <i
-                      className="ti ti-plus"
-                      style={{ fontSize: 10 }}
-                      aria-hidden="true"
-                    />{" "}
+                    <Plus size={10} className="-plus" />{" "}
                     Session
                   </button>
                   <button
@@ -884,7 +869,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
                     className="text-red-300 hover:text-red-500"
                     aria-label="Delete module"
                   >
-                    <i className="ti ti-x text-xs" aria-hidden="true" />
+                    <X size={12} className="-x" />
                   </button>
                 </div>
 
@@ -966,7 +951,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
                           className="text-red-200 hover:text-red-400"
                           aria-label="Delete session"
                         >
-                          <i className="ti ti-x text-xs" aria-hidden="true" />
+                          <X size={12} className="-x" />
                         </button>
                       </div>
 
@@ -1076,7 +1061,7 @@ const ManualSyllabusBuilder = ({ weeks, onChange, courseSlug }) => {
           onClick={addWeek}
           className="w-full py-2 border-2 border-dashed border-indigo-200 rounded-xl text-xs font-semibold text-indigo-500 hover:border-indigo-400 hover:text-indigo-700 hover:bg-indigo-50 transition-all flex items-center justify-center gap-1"
         >
-          <i className="ti ti-plus text-xs" aria-hidden="true" /> Add Week
+          <Plus size={12} className="-plus" /> Add Week
         </button>
       )}
     </div>
@@ -1172,10 +1157,7 @@ const SyllabusUpload = ({ uploadedFile, onUpload, onGenerate }) => {
         />
         {uploadedFile ? (
           <div>
-            <i
-              className="ti ti-circle-check text-3xl text-emerald-500 block mb-2"
-              aria-hidden="true"
-            />
+            <CheckCircle2 size={14} className="-circle-check text-3xl text-emerald-500 block mb-2" />
             <p className="text-sm font-semibold text-emerald-700">
               {uploadedFile.name}
             </p>
@@ -1186,10 +1168,7 @@ const SyllabusUpload = ({ uploadedFile, onUpload, onGenerate }) => {
           </div>
         ) : (
           <div>
-            <i
-              className="ti ti-file-upload text-3xl text-gray-300 block mb-2"
-              aria-hidden="true"
-            />
+            <FileUp size={14} className="-file-upload text-3xl text-gray-300 block mb-2" />
             <p className="text-sm font-semibold text-gray-700">
               Drop or click to upload
             </p>
@@ -1208,15 +1187,12 @@ const SyllabusUpload = ({ uploadedFile, onUpload, onGenerate }) => {
         >
           {generating ? (
             <>
-              <i
-                className="ti ti-refresh animate-spin text-sm"
-                aria-hidden="true"
-              />{" "}
+              <RefreshCw size={14} className="-refresh animate-spin" />{" "}
               Generating Syllabus…
             </>
           ) : (
             <>
-              <i className="ti ti-sparkles text-sm" aria-hidden="true" />{" "}
+              <Sparkles size={14} className="-sparkles" />{" "}
               Auto-Generate from File
             </>
           )}
@@ -1272,13 +1248,7 @@ const SyllabusPreview = ({ generatedData }) => {
             <span className="text-xs text-indigo-500">
               {week.modules?.length || 0} modules
             </span>
-            <i
-              className="ti ti-chevron-down text-xs text-indigo-500 transition-transform"
-              style={{
-                transform: expanded.has(wIdx) ? "rotate(180deg)" : "none",
-              }}
-              aria-hidden="true"
-            />
+            <ChevronDown size={12} className="-chevron-down text-indigo-500 transition-transform" />
           </button>
           {expanded.has(wIdx) && (
             <div className="p-3 space-y-2">
@@ -1366,19 +1336,19 @@ export default function SyllabusManager({
         {[
           {
             mode: "manual",
-            icon: "ti-tool",
+            icon: Wrench,
             label: "Manual Builder",
             desc: "Week-by-week builder",
           },
           {
             mode: "upload",
-            icon: "ti-cloud-upload",
+            icon: UploadCloud,
             label: "Upload File",
             desc: "PDF / DOC / DOCX",
           },
           {
             mode: "zip",
-            icon: "ti-archive",
+            icon: Archive,
             label: "Upload ZIP",
             desc: "Auto Generate",
           },
@@ -1396,10 +1366,7 @@ export default function SyllabusManager({
                   <div className="w-1.5 h-1.5 rounded-full bg-white" />
                 )}
               </div>
-              <i
-                className={`ti ${icon} text-sm ${data.mode === mode ? "text-indigo-600" : "text-gray-400"}`}
-                aria-hidden="true"
-              />
+              {(() => { const ModeIcon = icon; return <ModeIcon size={14} className={data.mode === mode ? "text-indigo-600" : "text-gray-400"} />; })()}
               <span
                 className={`text-xs font-semibold ${data.mode === mode ? "text-indigo-700" : "text-gray-600"}`}
               >
@@ -1514,10 +1481,7 @@ export default function SyllabusManager({
       {/* Tips */}
       <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
         <p className="text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-          <i
-            className={`ti ${data.mode === "manual" ? "ti-bulb" : data.mode === "zip" ? "ti-archive" : "ti-info-circle"} text-sm`}
-            aria-hidden="true"
-          />
+          {data.mode === "manual" ? <Lightbulb size={14} /> : data.mode === "zip" ? <Archive size={14} /> : <Info size={14} />}
           {data.mode === "manual"
             ? "Manual Builder Tips"
             : data.mode === "zip"

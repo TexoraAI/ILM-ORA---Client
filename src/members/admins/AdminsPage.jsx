@@ -6,7 +6,9 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import ConfirmDialog, { ModalShell } from "@/members/admin/ConfirmDialog";
 import shared from "@/members/admin/members.module.css";
 import styles from "./admins.module.css";
-import { inviteAdmin, listAdmins, setAdminBlocked } from "./adminsApi";
+import { deleteAdmin, inviteAdmin, listAdmins, setAdminBlocked, transferPrimary } from "./adminsApi";
+
+const MAX_SECONDARY = 3;
 
 const lower = (v) => String(v || "").trim().toLowerCase();
 const btn = (...kinds) => [shared.btn, ...kinds.map((k) => shared[k])].join(" ");
@@ -24,6 +26,55 @@ function errorText(err) {
     return "The request was refused. The organization may be closed.";
   }
   return getApiErrorMessage(err);
+}
+
+// Delete / transfer: a 409 without a message must not claim "organization closed".
+function changeErrorText(err) {
+  if (err?.response?.status === 409 && !err.response.data?.message) {
+    return "This request was refused. Refresh the list and try again.";
+  }
+  return getApiErrorMessage(err);
+}
+
+// Mounted = open. The password lives only in this component, so closing it clears it.
+function TransferDialog({ admin, busy, error, onSubmit, onClose }) {
+  const [password, setPassword] = useState("");
+  const [localError, setLocalError] = useState("");
+
+  function submit(e) {
+    e.preventDefault();
+    if (busy) return;
+    if (!password) {
+      setLocalError("Enter your password to continue.");
+      return;
+    }
+    onSubmit(password);
+  }
+
+  const shownError = localError || error;
+  return (
+    <ModalShell labelledBy="admins-transfer-title" onEscape={busy ? undefined : onClose}>
+      <h2 id="admins-transfer-title" className={shared.dialogTitle}>
+        Make {admin.name || admin.email} the Primary admin?
+      </h2>
+      <p className={shared.dialogText}>You will become a secondary admin.</p>
+      <form onSubmit={submit} noValidate>
+        {shownError ? <p className={shared.inlineErr} role="alert">{shownError}</p> : null}
+        <div className={`${shared.field} ${styles.pwField}`}>
+          <label className={shared.label} htmlFor="admins-transfer-password">Your password</label>
+          <input id="admins-transfer-password" type="password" name="password" data-autofocus
+            className={shared.input} value={password} autoComplete="current-password" disabled={busy}
+            onChange={(e) => { setPassword(e.target.value); setLocalError(""); }} />
+        </div>
+        <div className={shared.dialogActions}>
+          <button type="button" className={btn("btnSecondary")} onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="submit" className={btn("btnPrimary")} disabled={busy}>
+            {busy ? "Working…" : "Make Primary"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
 }
 
 function InviteDialog({ onClose, onInvited }) {
@@ -86,6 +137,8 @@ export default function AdminsPage() {
   const [ownEmail, setOwnEmail] = useState("");
   const [inviting, setInviting] = useState(false);
   const [blocking, setBlocking] = useState(null); // admin awaiting block confirmation
+  const [deleting, setDeleting] = useState(null); // admin awaiting delete confirmation
+  const [transferring, setTransferring] = useState(null); // admin awaiting Make Primary
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState(null); // { text, warn }
@@ -119,6 +172,49 @@ export default function AdminsPage() {
 
   const isPrimary =
     !!ownEmail && load.items.some((a) => a.primary === true && lower(a.email) === ownEmail);
+
+  const secondaryCount = load.items.filter((a) => !a.primary).length;
+  const atLimit = load.status === "ready" && secondaryCount >= MAX_SECONDARY;
+
+  async function removeAdmin(admin) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyId(admin.id);
+    setActionError("");
+    setNotice(null);
+    try {
+      await deleteAdmin(admin.id);
+      setNotice({ text: `${admin.name || admin.email} was deleted.` });
+      setDeleting(null);
+      fetchList();
+    } catch (err) {
+      setActionError(changeErrorText(err));
+      if ([403, 404, 409].includes(err?.response?.status)) fetchList();
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
+    }
+  }
+
+  async function makePrimary(admin, password) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyId(admin.id);
+    setActionError("");
+    setNotice(null);
+    try {
+      await transferPrimary(admin.id, password);
+      setNotice({ text: `${admin.name || admin.email} is now the Primary admin. You are now a secondary admin.` });
+      setTransferring(null);
+      fetchList();
+    } catch (err) {
+      setActionError(changeErrorText(err));
+      if ([403, 404, 409].includes(err?.response?.status)) fetchList();
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
+    }
+  }
 
   async function changeBlocked(admin, block) {
     if (busyRef.current) return;
@@ -161,12 +257,20 @@ export default function AdminsPage() {
           <p className={shared.intro}>People who administer your organization.</p>
         </div>
         {isPrimary ? (
-          <button type="button" className={btn("btnPrimary")} disabled={busyId !== null}
+          <button type="button" className={btn("btnPrimary")} disabled={busyId !== null || atLimit}
+            title={atLimit ? `All ${MAX_SECONDARY} secondary admin seats are used.` : undefined}
             onClick={() => { setNotice(null); setActionError(""); setInviting(true); }}>
             Invite admin
           </button>
         ) : null}
       </div>
+
+      {isPrimary && load.status === "ready" ? (
+        <p className={styles.seatLine}>
+          <span><strong>{secondaryCount} of {MAX_SECONDARY}</strong> secondary admins used</span>
+          {atLimit ? <span className={styles.seatFull}>Delete a secondary admin to invite another.</span> : null}
+        </p>
+      ) : null}
 
       {notice ? (
         notice.warn ? (
@@ -175,7 +279,7 @@ export default function AdminsPage() {
           <div className={shared.notice} role="status">{notice.text}</div>
         )
       ) : null}
-      {actionError && !blocking ? (
+      {actionError && !blocking && !deleting && !transferring ? (
         <p className={shared.inlineErr} role="alert">{actionError}</p>
       ) : null}
 
@@ -223,16 +327,28 @@ export default function AdminsPage() {
                   {isPrimary ? (
                     <td data-label="Actions" className={shared.cellActions}>
                       {!a.primary ? (
-                        <button type="button" disabled={busyId !== null}
-                          className={btn(a.blocked ? "btnSecondary" : "btnOutlineDanger", "btnSmall")}
-                          onClick={() => {
-                            if (a.blocked) return changeBlocked(a, false);
-                            setNotice(null);
-                            setActionError("");
-                            setBlocking(a);
-                          }}>
-                          {busyId === a.id ? "Working…" : a.blocked ? "Unblock" : "Block"}
-                        </button>
+                        <div className={styles.rowActions}>
+                          {!a.blocked ? (
+                            <button type="button" disabled={busyId !== null} className={btn("btnSecondary", "btnSmall")}
+                              onClick={() => { setNotice(null); setActionError(""); setTransferring(a); }}>
+                              Make Primary
+                            </button>
+                          ) : null}
+                          <button type="button" disabled={busyId !== null}
+                            className={btn(a.blocked ? "btnSecondary" : "btnOutlineDanger", "btnSmall")}
+                            onClick={() => {
+                              if (a.blocked) return changeBlocked(a, false);
+                              setNotice(null);
+                              setActionError("");
+                              setBlocking(a);
+                            }}>
+                            {busyId === a.id && !deleting && !transferring ? "Working…" : a.blocked ? "Unblock" : "Block"}
+                          </button>
+                          <button type="button" disabled={busyId !== null} className={btn("btnOutlineDanger", "btnSmall")}
+                            onClick={() => { setNotice(null); setActionError(""); setDeleting(a); }}>
+                            Delete
+                          </button>
+                        </div>
                       ) : null}
                     </td>
                   ) : null}
@@ -255,6 +371,30 @@ export default function AdminsPage() {
           error={actionError}
           onConfirm={() => changeBlocked(blocking, true)}
           onCancel={() => { setBlocking(null); setActionError(""); }}
+        />
+      ) : null}
+
+      {deleting ? (
+        <ConfirmDialog
+          title={`Delete ${deleting.name || deleting.email}?`}
+          text="This permanently deletes this admin. It cannot be undone."
+          confirmLabel="Delete"
+          danger
+          busy={busyId !== null}
+          error={actionError}
+          onConfirm={() => removeAdmin(deleting)}
+          onCancel={() => { setDeleting(null); setActionError(""); }}
+        />
+      ) : null}
+
+      {transferring ? (
+        <TransferDialog
+          key={transferring.id}
+          admin={transferring}
+          busy={busyId !== null}
+          error={actionError}
+          onSubmit={(password) => makePrimary(transferring, password)}
+          onClose={() => { setTransferring(null); setActionError(""); }}
         />
       ) : null}
     </div>

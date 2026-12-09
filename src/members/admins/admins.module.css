@@ -1,7 +1,12 @@
 /* Colors, table, buttons and dialogs come from ../admin/members.module.css. */
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .warning { margin: 0 0 14px; }
+.seatLine { margin: 0 0 14px; font-size: 13.5px; color: var(--m-sub); display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; }
+.seatLine strong { color: var(--m-text); font-weight: 700; }
+.seatFull { color: var(--m-warn); font-weight: 600; }
+.rowActions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
 @media (max-width: 759px) {
   .head > button { width: 100%; margin-bottom: 14px; }
+  .pwField input { font-size: 16px; }
 }

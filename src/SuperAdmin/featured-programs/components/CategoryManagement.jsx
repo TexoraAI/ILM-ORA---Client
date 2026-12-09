@@ -1,5 +1,6 @@
 "use client";
 
+import { Tags, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 const generateSlug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -73,7 +74,7 @@ export default function CategoryManagement({ categories, onCategoriesChange }) {
 
       {categories.length === 0 ? (
         <div className="border-2 border-dashed border-gray-200 rounded-xl p-12 text-center">
-          <div className="text-4xl mb-3">🏷️</div>
+          <Tags size={40} className="mx-auto mb-3 text-indigo-400" />
           <h3 className="font-semibold text-gray-700 mb-1">No categories yet</h3>
           <p className="text-sm text-gray-400 mb-4">Create categories to organize your programs</p>
           <button onClick={openAdd} className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">Add First Category</button>
@@ -107,13 +108,13 @@ export default function CategoryManagement({ categories, onCategoriesChange }) {
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${cat.status === "active" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600"}`}>
-                      {cat.status === "active" ? "● Active" : "● Inactive"}
+                      <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle ${cat.status === "active" ? "bg-emerald-500" : "bg-gray-400"}`} />{cat.status === "active" ? "Active" : "Inactive"}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5">
-                      <button onClick={() => openEdit(cat)} className="p-1.5 rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" title="Edit">✏️</button>
-                      <button onClick={() => openDelete(cat)} className="p-1.5 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600 transition-colors" title="Delete">🗑</button>
+                      <button onClick={() => openEdit(cat)} className="p-1.5 rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" title="Edit"><Pencil size={14} /></button>
+                      <button onClick={() => openDelete(cat)} className="p-1.5 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600 transition-colors" title="Delete"><Trash2 size={14} /></button>
                     </div>
                   </td>
                 </tr>
@@ -129,7 +130,7 @@ export default function CategoryManagement({ categories, onCategoriesChange }) {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
               <h3 className="font-bold text-gray-900 text-lg">{modal === "add" ? "Add Category" : "Edit Category"}</h3>
-              <button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+              <button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
             <div className="p-6 space-y-4">
               <div>
@@ -194,7 +195,7 @@ export default function CategoryManagement({ categories, onCategoriesChange }) {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
             <div className="text-center mb-5">
-              <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">🗑</div>
+              <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3"><Trash2 size={24} className="text-red-500" /></div>
               <h3 className="font-bold text-gray-900 text-lg">Delete Category</h3>
               <p className="text-sm text-gray-500 mt-1">Are you sure you want to delete <span className="font-semibold">"{selected?.name}"</span>? This cannot be undone.</p>
             </div>

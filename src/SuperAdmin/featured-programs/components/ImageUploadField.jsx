@@ -131,6 +131,7 @@ export default function ImageUploadField({
   required,
   error,
   programSlug, // optional — groups the upload under images/featured-program-images/{slug}/ in S3
+  compact = false, // small tile (e.g. instructor photo): shorter label, smaller icon
   fieldName, // optional — e.g. "banner", "thumbnail", "certificate", "project-image"
 }) {
   const inputRef = useRef(null);
@@ -235,11 +236,11 @@ export default function ImageUploadField({
             </>
           ) : (
             <>
-              <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-400">
+              <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-400 flex-shrink-0">
                 <ImageIcon size={16} />
               </div>
-              <span className="text-xs font-medium text-gray-500">
-                Click or drag to upload
+              <span className={`font-medium text-gray-500 text-center leading-tight px-1 ${compact ? "text-[10px]" : "text-xs"}`}>
+                {compact ? "Upload photo" : "Click or drag to upload"}
               </span>
             </>
           )}

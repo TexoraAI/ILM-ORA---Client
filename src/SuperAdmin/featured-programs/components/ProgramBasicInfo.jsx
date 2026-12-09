@@ -346,6 +346,7 @@ export default function ProgramBasicInfo({
               aspect="aspect-square"
               programSlug={data.slug}
               fieldName="instructor-photo"
+              compact
             />
           </div>
           <div className="flex-1 grid grid-cols-1 gap-2.5">
