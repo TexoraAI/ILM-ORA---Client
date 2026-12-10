@@ -4,7 +4,7 @@
 // OrganizationPage.jsx — connected to real backend API
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from "react";
 import {
-  X, Plus, Pencil, Save, AlertTriangle, Building2, Maximize2, Minimize2, Eye, Archive,
+  X, Plus, Pencil, Save, AlertTriangle, Building2, Maximize2, Minimize2, Eye, Archive, RotateCcw,
 } from "lucide-react";
 import { useNavigate } from "@/lib/routerCompat";
 import authService from "../../services/authService";
@@ -12,9 +12,13 @@ import userService from "../../services/userService";
 import { useTheme } from "../context/ThemeContext";
 // Shared closed-organization rules (adjust the path if orgClosed.js lives elsewhere)
 import {
-  isClosedOrg, CLOSED_BADGE, statusLabel, orgActionRules,
+  isClosedOrg, closedBadgeFor, statusLabel, orgActionRules,
+  purgedText, purgeSuccessText,
   CLOSE_TITLE, CLOSE_BUTTON, closeConfirmText, closeRestoreErrorMessage,
+  RESTORE_TITLE, RESTORE_BUTTON, restoreConfirmText, purgeCountdownText,
+  closeSuccessText,
 } from "./orgClosed";
+import PurgeOrganizationDialog, { PurgeButton } from "./PurgeOrganizationDialog";
 
 const ICON_INLINE = { display: "inline-block", verticalAlign: "-2px", marginRight: 4, flexShrink: 0 };
 // Full details open inside the docked panel (no page change)
@@ -67,7 +71,7 @@ const GRID_COLS = "2.2fr 1fr 1fr 1fr 190px";
 
 // Badge for any status (closed + unknown values never render an empty cell)
 const statusBadgeFor = (org) => {
-  if (isClosedOrg(org)) return CLOSED_BADGE;
+  if (isClosedOrg(org)) return closedBadgeFor(org);
   const s = String(org?.status || "active").toLowerCase();
   return (
     STATUS_CONFIG[s] || { label: statusLabel(s), bg: "#f1f5f9", color: "#64748b", dot: "#94a3b8" }
@@ -185,6 +189,11 @@ function mapOrg(o) {
     products: Array.isArray(o.products) ? o.products : [],
     createdAt: o.createdAt || null,
     updatedAt: o.updatedAt || null,
+    // close/trash info (null when the backend does not send it)
+    deletedAt: o.deletedAt ?? null,
+    purgeAfter: o.purgeAfter ?? null,
+    purgedAt: o.purgedAt ?? null,
+    daysLeft: typeof o.daysLeft === "number" ? o.daysLeft : null,
   };
 }
 
@@ -276,6 +285,9 @@ const OrgDetailsPanel = ({
   onClose,
   onStatusToggle,
   onDeleteClick,
+  onRestoreClick,
+  onPurgeClick,
+  onOrgChanged,
   dark,
   expanded,
   onToggleExpand,
@@ -699,7 +711,7 @@ const OrgDetailsPanel = ({
               </div>
             }
           >
-            <OrganizationDetailsPage orgId={org.id} embedded />
+            <OrganizationDetailsPage orgId={org.id} embedded onOrgChanged={onOrgChanged} />
           </Suspense>
         ) : (
           <>
@@ -708,6 +720,12 @@ const OrgDetailsPanel = ({
           <Badge cfg={statusCfg} />
           <Badge cfg={planCfg} />
         </div>
+        {rules.showRestore && purgeCountdownText(org) && (
+          <div style={{ fontSize: 12, color: txtSub }}>{purgeCountdownText(org)}</div>
+        )}
+        {purgedText(org) && (
+          <div style={{ fontSize: 12, color: txtSub }}>{purgedText(org)}</div>
+        )}
 
         {/* Owner / Manager info */}
         <div
@@ -1598,6 +1616,34 @@ const OrgDetailsPanel = ({
             <Maximize2 size={14} />
             View Full Details
           </button>
+          {rules.showRestore && (
+            <button
+              onClick={() => onRestoreClick(org)}
+              disabled={busy}
+              style={{
+                width: "100%",
+                padding: "9px 0",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: busy ? "not-allowed" : "pointer",
+                opacity: busy ? 0.6 : 1,
+                border: "none",
+                background: "#dcfce7",
+                color: "#16a34a",
+              }}
+            >
+              {RESTORE_BUTTON}
+            </button>
+          )}
+          {rules.showPurge && (
+            <PurgeButton
+              fullWidth
+              orgName={org.name}
+              disabled={busy}
+              onClick={() => onPurgeClick(org)}
+            />
+          )}
           {(rules.showStatusToggle || rules.showClose) && (
             <div style={{ display: "flex", gap: 8 }}>
               {rules.showStatusToggle && (
@@ -1664,6 +1710,8 @@ const OrgRow = ({
   onRowClick,
   onStatusToggle,
   onDeleteClick,
+  onRestoreClick,
+  onPurgeClick,
 }) => {
   const [hov, setHov] = useState(false);
   const statusCfg = statusBadgeFor(org);
@@ -1723,6 +1771,16 @@ const OrgRow = ({
       {/* Status */}
       <div>
         <Badge cfg={statusCfg} />
+        {rules.showRestore && purgeCountdownText(org) && (
+          <div style={{ fontSize: 10, color: txtSub, marginTop: 3, lineHeight: 1.3 }}>
+            {purgeCountdownText(org)}
+          </div>
+        )}
+        {purgedText(org) && (
+          <div style={{ fontSize: 10, color: txtSub, marginTop: 3, lineHeight: 1.3 }}>
+            {purgedText(org)}
+          </div>
+        )}
       </div>
 
       {/* Plan */}
@@ -1806,6 +1864,42 @@ const OrgRow = ({
             </svg>
           </button>
         )}
+        {rules.showRestore && (
+          <button
+            onClick={() => onRestoreClick(org)}
+            disabled={busy}
+            title={RESTORE_BUTTON}
+            aria-label={`${RESTORE_BUTTON}: ${org.name}`}
+            style={{
+              height: 28,
+              padding: "0 10px",
+              borderRadius: 6,
+              border: "1px solid #16a34a40",
+              background: "#dcfce7",
+              color: "#16a34a",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: busy ? "not-allowed" : "pointer",
+              opacity: busy ? 0.6 : 1,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            <RotateCcw size={13} />
+            Restore
+          </button>
+        )}
+        {rules.showPurge && (
+          <PurgeButton
+            compact
+            orgName={org.name}
+            disabled={busy}
+            onClick={() => onPurgeClick(org)}
+          />
+        )}
         {rules.showClose && (
           <button
             onClick={() => onDeleteClick(org)}
@@ -1845,6 +1939,25 @@ const OrganizationPage = () => {
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [closeError, setCloseError] = useState("");
+  const [closeNotice, setCloseNotice] = useState(""); // success text after Close (org is in Trash)
+  const [confirmMode, setConfirmMode] = useState("close"); // "close" | "restore"
+  const [purgeTarget, setPurgeTarget] = useState(null); // org shown in the Delete permanently dialog
+
+  // Re-read the list from the server (no spinner, keeps the current list on failure).
+  // Returns the fresh rows, or null if the refresh failed.
+  const refreshOrganizations = async () => {
+    try {
+      const data = await authService.getAllOrganizations();
+      const real = (data || []).map(mapOrg);
+      setOrganizations(real);
+      setSelectedOrg((cur) => (cur ? real.find((o) => o.id === cur.id) || null : cur));
+      return real;
+    } catch (err) {
+      console.error("Failed to refresh organizations:", err);
+      alert("The change was saved, but the list could not be refreshed. Please reload the page.");
+      return null;
+    }
+  };
 
   // ── Fetch orgs from backend ──
   useEffect(() => {
@@ -1910,7 +2023,24 @@ const OrganizationPage = () => {
   // ── Close (backend DELETE now closes the organization) ──
   const askClose = (org) => {
     setCloseError("");
+    setConfirmMode("close");
     setConfirmDelete(org);
+  };
+  const askRestore = (org) => {
+    setCloseError("");
+    setConfirmMode("restore");
+    setConfirmDelete(org);
+  };
+  const askPurge = (org) => {
+    if (org?.isDemo) return; // demo rows have no server data
+    setPurgeTarget(org);
+  };
+  // Purge worked: close the dialog, read the list again from the server, show the green notice
+  const handlePurged = async (name) => {
+    setPurgeTarget(null);
+    await refreshOrganizations();
+    setCloseNotice(purgeSuccessText(name));
+    setTimeout(() => setCloseNotice(""), 6000);
   };
   const cancelClose = () => {
     if (actionLoading) return;
@@ -1939,14 +2069,20 @@ const OrganizationPage = () => {
     }
     setActionLoading(true);
     setCloseError("");
+    const restoring = confirmMode === "restore";
     try {
-      await authService.deleteOrganizationById(confirmDelete.id);
-      setOrganizations((prev) => prev.filter((o) => o.id !== confirmDelete.id));
-      if (selectedOrg?.id === confirmDelete.id) setSelectedOrg(null);
+      if (restoring) await authService.restoreOrganization(confirmDelete.id);
+      else await authService.deleteOrganizationById(confirmDelete.id);
+      // Close/restore worked: read the list again from the server (row stays, as Closed or Active)
+      await refreshOrganizations();
+      if (!restoring) {
+        setCloseNotice(closeSuccessText(confirmDelete.name));
+        setTimeout(() => setCloseNotice(""), 6000);
+      }
       setConfirmDelete(null);
     } catch (err) {
-      console.error("Close failed:", err);
-      setCloseError(closeRestoreErrorMessage(err, "close"));
+      console.error(restoring ? "Restore failed:" : "Close failed:", err);
+      setCloseError(closeRestoreErrorMessage(err, restoring ? "restore" : "close"));
     } finally {
       setActionLoading(false);
     }
@@ -2261,7 +2397,7 @@ const OrganizationPage = () => {
           [
             statusFilter,
             setStatusFilter,
-            ["all", "active", "inactive"],
+            ["all", "active", "inactive", "deleted"],
             "All Status",
           ],
           [
@@ -2288,9 +2424,7 @@ const OrganizationPage = () => {
           >
             {opts.map((o) => (
               <option key={o} value={o}>
-                {o === "all"
-                  ? placeholder
-                  : o.charAt(0).toUpperCase() + o.slice(1)}
+                {o === "all" ? placeholder : statusLabel(o)}
               </option>
             ))}
           </select>
@@ -2372,6 +2506,8 @@ const OrganizationPage = () => {
               onRowClick={() => setSelectedOrg(org)}
               onStatusToggle={handleStatusToggle}
               onDeleteClick={askClose}
+              onRestoreClick={askRestore}
+              onPurgeClick={askPurge}
             />
           ))
         )}
@@ -2393,11 +2529,50 @@ const OrganizationPage = () => {
             setSelectedOrg(null);
             askClose(org);
           }}
+          onRestoreClick={(org) => {
+            setSelectedOrg(null);
+            askRestore(org);
+          }}
+          onPurgeClick={(org) => {
+            setSelectedOrg(null);
+            askPurge(org);
+          }}
+          onOrgChanged={refreshOrganizations}
         />
       )}
       </div>
 
       {/* ── Close Confirm ── */}
+      {closeNotice && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            top: 24,
+            right: 24,
+            zIndex: 99999,
+            maxWidth: 360,
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#065f46",
+            color: "#fff",
+            fontSize: 13,
+            fontWeight: 600,
+            lineHeight: 1.45,
+            boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+          }}
+        >
+          {closeNotice}
+        </div>
+      )}
+      {purgeTarget && (
+        <PurgeOrganizationDialog
+          org={purgeTarget}
+          dark={dark}
+          onClose={() => setPurgeTarget(null)}
+          onPurged={handlePurged}
+        />
+      )}
       {confirmDelete && (
         <div
           onClick={cancelClose}
@@ -2432,24 +2607,26 @@ const OrganizationPage = () => {
                   width: 48,
                   height: 48,
                   borderRadius: "50%",
-                  background: "#fee2e2",
-                  color: "#dc2626",
+                  background: confirmMode === "restore" ? "#dcfce7" : "#fee2e2",
+                  color: confirmMode === "restore" ? "#16a34a" : "#dc2626",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   margin: "0 auto 12px",
                 }}
               >
-                <Archive size={22} />
+                {confirmMode === "restore" ? <RotateCcw size={22} /> : <Archive size={22} />}
               </div>
               <div
                 id="close-org-title"
                 style={{ fontSize: 16, fontWeight: 800, color: txtMain, marginBottom: 6 }}
               >
-                {CLOSE_TITLE}
+                {confirmMode === "restore" ? RESTORE_TITLE : CLOSE_TITLE}
               </div>
               <div style={{ fontSize: 13, color: txtSub, lineHeight: 1.5 }}>
-                {closeConfirmText(confirmDelete.name)}
+                {confirmMode === "restore"
+                  ? restoreConfirmText(confirmDelete.name)
+                  : closeConfirmText(confirmDelete.name)}
               </div>
               {closeError && (
                 <div
@@ -2496,14 +2673,16 @@ const OrganizationPage = () => {
                   borderRadius: 8,
                   fontSize: 13,
                   fontWeight: 700,
-                  background: "#ef4444",
+                  background: confirmMode === "restore" ? "#16a34a" : "#ef4444",
                   color: "#fff",
                   border: "none",
                   cursor: actionLoading ? "not-allowed" : "pointer",
                   opacity: actionLoading ? 0.6 : 1,
                 }}
               >
-                {actionLoading ? "Closing…" : CLOSE_BUTTON}
+                {confirmMode === "restore"
+                  ? actionLoading ? "Restoring…" : RESTORE_BUTTON
+                  : actionLoading ? "Closing…" : CLOSE_BUTTON}
               </button>
             </div>
           </div>

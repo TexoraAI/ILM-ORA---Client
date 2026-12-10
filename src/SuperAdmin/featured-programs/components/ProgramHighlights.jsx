@@ -200,6 +200,7 @@ export default function ProgramHighlights({ data, onChange }) {
                 </div>
               ) : (
                 <>
+                  <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold flex items-center justify-center flex-shrink-0" title={`Highlight #${idx + 1}`}>{idx + 1}</span>
                   <HighlightIcon icon={item.icon} className="text-amber-500 flex-shrink-0" />
                   <span className="flex-1 min-w-0 text-sm text-gray-800 font-medium break-words">{item.text}</span>
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">

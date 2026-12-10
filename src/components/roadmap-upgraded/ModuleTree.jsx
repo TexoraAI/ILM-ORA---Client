@@ -1,434 +1,76 @@
 "use client";
 
-// import { useState } from "react";
-// import { RESOURCE_ICON } from "./constants";
-// import QuizModal from "./QuizModal";
-// import VideoModal from "./VideoModal";
-// import ArticleModal from "./ArticleModal";
-// import PdfModal from "./PdfModal";
-
-// /**
-//  * Renders modules[] from a RoadmapUpgradedResponseDto. Each module now
-//  * contains topics[], and each topic (not the module) carries the actual
-//  * resources[]:
-//  *   { id, orderIndex, title, locked, progressPercent, topics: [
-//  *     { id, orderIndex, title, progressPercent, resources: [
-//  *       { id, type, title, sourceUrl, filePath, durationOrLength, completed,
-//  *         quizScore, quizContentJson, contentBody, hasPdf }
-//  *     ]}
-//  *   ]}
-//  *
-//  * Everything about how an individual resource renders/opens/completes is
-//  * unchanged from before this topic layer existed - see renderResourceRow()
-//  * below, which is the exact same logic that used to live inline in the
-//  * module body, just extracted so it can run once per topic instead of once
-//  * per module.
-//  *
-//  * Props:
-//  *   modules            - RoadmapUpgradedModuleDto[] (now with topics[])
-//  *   onCompleteResource - (resourceId, quizScoreOrNull) => Promise
-//  *   onLockedClick      - (moduleTitle) => void   (e.g. show a toast)
-//  */
-// export default function ModuleTree({
-//   modules,
-//   onCompleteResource,
-//   onLockedClick,
-// }) {
-//   const [openIndex, setOpenIndex] = useState(() => {
-//     const firstUnlocked = (modules || []).findIndex((m) => !m.locked);
-//     return firstUnlocked === -1 ? 0 : firstUnlocked;
-//   });
-//   const [openTopics, setOpenTopics] = useState(() => new Set()); // keys: `${moduleIndex}-${topicIndex}`
-//   const [pendingId, setPendingId] = useState(null);
-//   const [activeQuiz, setActiveQuiz] = useState(null);
-//   const [activeVideo, setActiveVideo] = useState(null);
-//   const [activeArticle, setActiveArticle] = useState(null);
-//   const [activePdf, setActivePdf] = useState(null);
-
-//   if (!modules || modules.length === 0) {
-//     return <div className="ru-empty-state">No modules yet.</div>;
-//   }
-
-//   async function complete(resourceId, quizScore = null) {
-//     setPendingId(resourceId);
-//     try {
-//       await onCompleteResource(resourceId, quizScore);
-//     } finally {
-//       setPendingId(null);
-//     }
-//   }
-
-//   function toggleTopic(key) {
-//     setOpenTopics((prev) => {
-//       const next = new Set(prev);
-//       next.has(key) ? next.delete(key) : next.add(key);
-//       return next;
-//     });
-//   }
-
-//   function renderResourceRow(r) {
-//     const isDone = !!r.completed;
-//     const isQuiz = r.type === "QUIZ";
-//     const isVideo = r.type === "VIDEO";
-//     const isPlayableVideo = isVideo && !!r.sourceUrl;
-//     const isArticle = r.type === "ARTICLE";
-//     const isReadableArticle = isArticle && !!r.contentBody;
-//     const isPdf = r.type === "PDF";
-//     const isReadablePdf = isPdf && !!r.hasPdf;
-//     const isPending = pendingId === r.id;
-
-//     return (
-//       <div key={r.id} className={`ru-res-row${isDone ? " done" : ""}`}>
-//         <span className="ru-res-icon">{RESOURCE_ICON[r.type] || "•"}</span>
-//         <span className="ru-res-type">{r.type?.toLowerCase()}</span>
-//         <span style={{ flex: 1 }}>
-//           {isQuiz && !isDone ? (
-//             r.title
-//           ) : isPlayableVideo ? (
-//             <a
-//               href="#"
-//               onClick={(e) => {
-//                 e.preventDefault();
-//                 e.stopPropagation();
-//                 setActiveVideo(r);
-//               }}
-//             >
-//               {r.title}
-//             </a>
-//           ) : isReadableArticle ? (
-//             <a
-//               href="#"
-//               onClick={(e) => {
-//                 e.preventDefault();
-//                 e.stopPropagation();
-//                 setActiveArticle(r);
-//               }}
-//             >
-//               {r.title}
-//             </a>
-//           ) : isReadablePdf ? (
-//             <a
-//               href="#"
-//               onClick={(e) => {
-//                 e.preventDefault();
-//                 e.stopPropagation();
-//                 setActivePdf(r);
-//               }}
-//             >
-//               {r.title}
-//             </a>
-//           ) : !isVideo && !isArticle && !isPdf && r.sourceUrl ? (
-//             <a href={r.sourceUrl} target="_blank" rel="noreferrer">
-//               {r.title}
-//             </a>
-//           ) : (
-//             r.title
-//           )}
-//           {r.durationOrLength && (
-//             <span
-//               style={{
-//                 color: "var(--ru-muted)",
-//                 marginLeft: 8,
-//                 fontSize: ".78rem",
-//               }}
-//             >
-//               {r.durationOrLength}
-//             </span>
-//           )}
-//           {isQuiz && isDone && r.quizScore != null && (
-//             <span
-//               style={{
-//                 color: "var(--ru-accent)",
-//                 marginLeft: 8,
-//                 fontSize: ".78rem",
-//                 fontWeight: 700,
-//               }}
-//             >
-//               Score: {r.quizScore}%
-//             </span>
-//           )}
-//         </span>
-
-//         {isDone ? (
-//           <span className="ru-res-check">✓ DONE</span>
-//         ) : isQuiz ? (
-//           <button
-//             className="ru-tool-btn"
-//             disabled={isPending || !r.quizContentJson}
-//             onClick={(e) => {
-//               e.stopPropagation();
-//               setActiveQuiz(r);
-//             }}
-//             title={
-//               !r.quizContentJson
-//                 ? "Quiz content unavailable for this resource"
-//                 : undefined
-//             }
-//           >
-//             {isPending ? "Saving…" : "Take Quiz"}
-//           </button>
-//         ) : isPlayableVideo ? (
-//           <button
-//             className="ru-tool-btn"
-//             disabled={isPending}
-//             onClick={(e) => {
-//               e.stopPropagation();
-//               setActiveVideo(r);
-//             }}
-//           >
-//             {isPending ? "Saving…" : "Watch"}
-//           </button>
-//         ) : isReadableArticle ? (
-//           <button
-//             className="ru-tool-btn"
-//             disabled={isPending}
-//             onClick={(e) => {
-//               e.stopPropagation();
-//               setActiveArticle(r);
-//             }}
-//           >
-//             {isPending ? "Saving…" : "Read"}
-//           </button>
-//         ) : isReadablePdf ? (
-//           <button
-//             className="ru-tool-btn"
-//             disabled={isPending}
-//             onClick={(e) => {
-//               e.stopPropagation();
-//               setActivePdf(r);
-//             }}
-//           >
-//             {isPending ? "Saving…" : "View"}
-//           </button>
-//         ) : (
-//           <button
-//             className="ru-res-check"
-//             style={{ background: "none", border: "none", cursor: "pointer" }}
-//             disabled={isPending}
-//             onClick={(e) => {
-//               e.stopPropagation();
-//               complete(r.id);
-//             }}
-//           >
-//             {isPending ? "Saving…" : "Mark done"}
-//           </button>
-//         )}
-//       </div>
-//     );
-//   }
-
-//   return (
-//     <div>
-//       {modules.map((m, i) => {
-//         const isOpen = openIndex === i;
-//         const isLocked = !!m.locked;
-//         const progress = m.progressPercent ?? 0;
-//         const topics = m.topics || [];
-
-//         return (
-//           <div key={m.id ?? i} className={`ru-module${isOpen ? " open" : ""}`}>
-//             <div
-//               className="ru-module-head"
-//               onClick={() =>
-//                 isLocked
-//                   ? onLockedClick?.(m.title)
-//                   : setOpenIndex(isOpen ? -1 : i)
-//               }
-//             >
-//               <div className="ru-mh-left">
-//                 <div className={`ru-m-num${isLocked ? " locked" : ""}`}>
-//                   {isLocked
-//                     ? "🔒"
-//                     : progress >= 100
-//                       ? "✓"
-//                       : (m.orderIndex ?? i) + 1}
-//                 </div>
-//                 <div>
-//                   <div className="ru-mh-title">{m.title}</div>
-//                   <div className="ru-mh-sub">
-//                     {isLocked
-//                       ? `Unlocks after Module ${m.orderIndex ?? i}`
-//                       : `${topics.length} topic${topics.length === 1 ? "" : "s"}`}
-//                   </div>
-//                 </div>
-//               </div>
-//               <div className="ru-progress-bar">
-//                 <div
-//                   className="ru-progress-fill"
-//                   style={{ width: `${progress}%` }}
-//                 />
-//               </div>
-//             </div>
-
-//             {isOpen && !isLocked && (
-//               <div className="ru-module-body">
-//                 {topics.map((t, ti) => {
-//                   const topicKey = `${i}-${ti}`;
-//                   const topicOpen = openTopics.has(topicKey);
-//                   const topicProgress = t.progressPercent ?? 0;
-//                   const resources = t.resources || [];
-
-//                   return (
-//                     <div
-//                       key={t.id ?? ti}
-//                       className={`ru-topic${topicOpen ? " open" : ""}`}
-//                     >
-//                       <div
-//                         className="ru-topic-head"
-//                         onClick={() => toggleTopic(topicKey)}
-//                       >
-//                         <div className="ru-topic-left">
-//                           <span className="ru-topic-caret">
-//                             {topicOpen ? "▾" : "▸"}
-//                           </span>
-//                           <span className="ru-topic-title">{t.title}</span>
-//                           <span className="ru-mh-sub" style={{ marginTop: 0 }}>
-//                             {resources.length} resource
-//                             {resources.length === 1 ? "" : "s"}
-//                           </span>
-//                         </div>
-//                         <div className="ru-progress-bar" style={{ width: 60 }}>
-//                           <div
-//                             className="ru-progress-fill"
-//                             style={{ width: `${topicProgress}%` }}
-//                           />
-//                         </div>
-//                       </div>
-
-//                       {topicOpen && (
-//                         <div className="ru-topic-body">
-//                           {resources.map((r) => renderResourceRow(r))}
-//                           {resources.length === 0 && (
-//                             <div
-//                               className="ru-mh-sub"
-//                               style={{ padding: "10px 0" }}
-//                             >
-//                               No resources in this topic.
-//                             </div>
-//                           )}
-//                         </div>
-//                       )}
-//                     </div>
-//                   );
-//                 })}
-//                 {topics.length === 0 && (
-//                   <div className="ru-mh-sub" style={{ padding: "10px 0" }}>
-//                     No topics in this module.
-//                   </div>
-//                 )}
-//               </div>
-//             )}
-//           </div>
-//         );
-//       })}
-
-//       {activeQuiz && (
-//         <QuizModal
-//           title={activeQuiz.title}
-//           quizContentJson={activeQuiz.quizContentJson}
-//           pending={pendingId === activeQuiz.id}
-//           onClose={() => setActiveQuiz(null)}
-//           onSubmit={async (score) => {
-//             await complete(activeQuiz.id, score);
-//             setActiveQuiz(null);
-//           }}
-//         />
-//       )}
-
-//       {activeVideo && (
-//         <VideoModal
-//           title={activeVideo.title}
-//           videoId={activeVideo.sourceUrl}
-//           completed={!!activeVideo.completed}
-//           pending={pendingId === activeVideo.id}
-//           onComplete={async () => {
-//             await complete(activeVideo.id);
-//           }}
-//           onClose={() => setActiveVideo(null)}
-//         />
-//       )}
-
-//       {activeArticle && (
-//         <ArticleModal
-//           title={activeArticle.title}
-//           contentBody={activeArticle.contentBody}
-//           completed={!!activeArticle.completed}
-//           pending={pendingId === activeArticle.id}
-//           onComplete={async () => {
-//             await complete(activeArticle.id);
-//           }}
-//           onClose={() => setActiveArticle(null)}
-//         />
-//       )}
-
-//       {activePdf && (
-//         <PdfModal
-//           resourceId={activePdf.id}
-//           title={activePdf.title}
-//           completed={!!activePdf.completed}
-//           pending={pendingId === activePdf.id}
-//           onComplete={async () => {
-//             await complete(activePdf.id);
-//           }}
-//           onClose={() => setActivePdf(null)}
-//         />
-//       )}
-//     </div>
-//   );
-// }
-import { useState } from "react";
-import { RESOURCE_ICON } from "./constants";
+import { useMemo, useState } from "react";
+import {
+  Lock,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  PlayCircle,
+  FileText,
+  BookOpen,
+  ListChecks,
+  ExternalLink,
+  Loader2,
+  Circle,
+} from "lucide-react";
+import { RESOURCE_ICON, clampPct } from "./constants";
 import QuizModal from "./QuizModal";
 import VideoModal from "./VideoModal";
 import ArticleModal from "./ArticleModal";
 import PdfModal from "./PdfModal";
 
+const TYPE_META = {
+  VIDEO: { Icon: PlayCircle, tone: "pink" },
+  ARTICLE: { Icon: FileText, tone: "blue" },
+  PDF: { Icon: BookOpen, tone: "orange" },
+  QUIZ: { Icon: ListChecks, tone: "green" },
+};
+
 /**
- * Renders modules[] from a RoadmapUpgradedResponseDto. Each module now
- * contains topics[], and each topic (not the module) carries the actual
- * resources[]:
- *   { id, orderIndex, title, locked, progressPercent, topics: [
- *     { id, orderIndex, title, progressPercent, resources: [
- *       { id, type, title, sourceUrl, filePath, durationOrLength, completed,
- *         quizScore, quizContentJson, contentBody, hasPdf }
- *     ]}
- *   ]}
- *
- * Everything about how an individual resource renders/opens/completes is
- * unchanged from before this topic layer existed - see renderResourceRow()
- * below, which is the exact same logic that used to live inline in the
- * module body, just extracted so it can run once per topic instead of once
- * per module.
+ * Renders modules[] -> topics[] -> resources[] from a
+ * RoadmapUpgradedResponseDto. How each resource opens/completes is
+ * unchanged; only the presentation and the bugs listed below changed.
  *
  * Props:
- *   modules            - RoadmapUpgradedModuleDto[] (now with topics[])
- *   onCompleteResource - (resourceId, quizScoreOrNull) => Promise
- *   onLockedClick      - (moduleTitle) => void   (e.g. show a toast)
+ *   modules            - RoadmapUpgradedModuleDto[]
+ *   onCompleteResource - (resourceId, quizScoreOrNull) => Promise<boolean?>
+ *   onLockedClick      - (moduleTitle) => void
  */
-export default function ModuleTree({
-  modules,
-  onCompleteResource,
-  onLockedClick,
-}) {
+export default function ModuleTree({ modules, onCompleteResource, onLockedClick }) {
   const [openIndex, setOpenIndex] = useState(() => {
     const firstUnlocked = (modules || []).findIndex((m) => !m.locked);
     return firstUnlocked === -1 ? 0 : firstUnlocked;
   });
-  const [openTopics, setOpenTopics] = useState(() => new Set()); // keys: `${moduleIndex}-${topicIndex}`
+  const [openTopics, setOpenTopics] = useState(() => new Set());
   const [pendingId, setPendingId] = useState(null);
-  const [activeQuiz, setActiveQuiz] = useState(null);
-  const [activeVideo, setActiveVideo] = useState(null);
-  const [activeArticle, setActiveArticle] = useState(null);
-  const [activePdf, setActivePdf] = useState(null);
+  // FIX: store only the id of the open resource and read the resource from
+  // the latest `modules`. Previously the modal kept a stale snapshot, so
+  // after "Mark done" the modal still showed the button (and allowed a
+  // second complete call) instead of "Done".
+  const [active, setActive] = useState(null); // { kind: "quiz"|"video"|"article"|"pdf", id }
+
+  const resourceById = useMemo(() => {
+    const map = new Map();
+    (modules || []).forEach((m) =>
+      (m.topics || []).forEach((t) => (t.resources || []).forEach((r) => map.set(r.id, r))),
+    );
+    return map;
+  }, [modules]);
+
+  const activeRes = active ? resourceById.get(active.id) : null;
 
   if (!modules || modules.length === 0) {
     return <div className="ru-empty-state">No modules yet.</div>;
   }
 
   async function complete(resourceId, quizScore = null) {
+    // FIX: ignore repeat clicks while a save is already in flight.
+    if (pendingId != null) return false;
     setPendingId(resourceId);
     try {
-      await onCompleteResource(resourceId, quizScore);
+      const ok = await onCompleteResource(resourceId, quizScore);
+      return ok !== false;
     } finally {
       setPendingId(null);
     }
@@ -437,10 +79,13 @@ export default function ModuleTree({
   function toggleTopic(key) {
     setOpenTopics((prev) => {
       const next = new Set(prev);
-      next.has(key) ? next.delete(key) : next.add(key);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   }
+
+  const open = (kind, r) => setActive({ kind, id: r.id });
 
   function renderResourceRow(r) {
     const isDone = !!r.completed;
@@ -452,53 +97,21 @@ export default function ModuleTree({
     const isPdf = r.type === "PDF";
     const isReadablePdf = isPdf && !!r.hasPdf;
     const isPending = pendingId === r.id;
+    const meta = TYPE_META[r.type];
 
     let titleContent;
     if (isQuiz && !isDone) {
       titleContent = r.title;
     } else if (isPlayableVideo) {
-      titleContent = (
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setActiveVideo(r);
-          }}
-        >
-          {r.title}
-        </a>
-      );
+      titleContent = <button type="button" className="ru-link-btn" onClick={() => open("video", r)}>{r.title}</button>;
     } else if (isReadableArticle) {
-      titleContent = (
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setActiveArticle(r);
-          }}
-        >
-          {r.title}
-        </a>
-      );
+      titleContent = <button type="button" className="ru-link-btn" onClick={() => open("article", r)}>{r.title}</button>;
     } else if (isReadablePdf) {
-      titleContent = (
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setActivePdf(r);
-          }}
-        >
-          {r.title}
-        </a>
-      );
+      titleContent = <button type="button" className="ru-link-btn" onClick={() => open("pdf", r)}>{r.title}</button>;
     } else if (!isVideo && !isArticle && !isPdf && r.sourceUrl) {
       titleContent = (
-        <a href={r.sourceUrl} target="_blank" rel="noreferrer">
-          {r.title}
+        <a className="ru-link-btn" href={r.sourceUrl} target="_blank" rel="noopener noreferrer">
+          {r.title} <ExternalLink size={12} style={{ verticalAlign: "-1px" }} />
         </a>
       );
     } else if (isVideo) {
@@ -511,137 +124,66 @@ export default function ModuleTree({
       titleContent = r.title;
     }
 
+    const spinner = <Loader2 size={14} className="ru-spin" />;
     let actionContent;
     if (isDone) {
-      if (isPlayableVideo || isReadableArticle || isReadablePdf) {
-        actionContent = (
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span className="ru-res-check">✓ DONE</span>
+      actionContent = (
+        <>
+          <span className="ru-res-check"><Check size={12} /> Done</span>
+          {(isPlayableVideo || isReadableArticle || isReadablePdf) && (
             <button
+              type="button"
               className="ru-tool-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isPlayableVideo) setActiveVideo(r);
-                else if (isReadableArticle) setActiveArticle(r);
-                else if (isReadablePdf) setActivePdf(r);
-              }}
+              onClick={() => open(isPlayableVideo ? "video" : isReadableArticle ? "article" : "pdf", r)}
             >
-              {isPlayableVideo
-                ? "Watch again"
-                : isReadableArticle
-                  ? "Read again"
-                  : "View again"}
+              {isPlayableVideo ? "Watch again" : isReadableArticle ? "Read again" : "View again"}
             </button>
-          </span>
-        );
-      } else {
-        actionContent = <span className="ru-res-check">✓ DONE</span>;
-      }
+          )}
+        </>
+      );
     } else if (isQuiz) {
       actionContent = (
         <button
+          type="button"
           className="ru-tool-btn"
           disabled={isPending || !r.quizContentJson}
-          onClick={(e) => {
-            e.stopPropagation();
-            setActiveQuiz(r);
-          }}
-          title={
-            !r.quizContentJson
-              ? "Quiz content unavailable for this resource"
-              : undefined
-          }
+          onClick={() => open("quiz", r)}
+          title={!r.quizContentJson ? "Quiz content unavailable for this resource" : undefined}
         >
-          {isPending ? "Saving…" : "Take Quiz"}
+          {isPending ? <>{spinner} Saving…</> : "Take Quiz"}
         </button>
       );
-    } else if (isPlayableVideo) {
+    } else if (isPlayableVideo || isReadableArticle || isReadablePdf) {
+      const kind = isPlayableVideo ? "video" : isReadableArticle ? "article" : "pdf";
       actionContent = (
-        <button
-          className="ru-tool-btn"
-          disabled={isPending}
-          onClick={(e) => {
-            e.stopPropagation();
-            setActiveVideo(r);
-          }}
-        >
-          {isPending ? "Saving…" : "Watch"}
-        </button>
-      );
-    } else if (isReadableArticle) {
-      actionContent = (
-        <button
-          className="ru-tool-btn"
-          disabled={isPending}
-          onClick={(e) => {
-            e.stopPropagation();
-            setActiveArticle(r);
-          }}
-        >
-          {isPending ? "Saving…" : "Read"}
-        </button>
-      );
-    } else if (isReadablePdf) {
-      actionContent = (
-        <button
-          className="ru-tool-btn"
-          disabled={isPending}
-          onClick={(e) => {
-            e.stopPropagation();
-            setActivePdf(r);
-          }}
-        >
-          {isPending ? "Saving…" : "View"}
+        <button type="button" className="ru-tool-btn" disabled={isPending} onClick={() => open(kind, r)}>
+          {isPending ? <>{spinner} Saving…</> : isPlayableVideo ? "Watch" : isReadableArticle ? "Read" : "View"}
         </button>
       );
     } else {
       actionContent = (
-        <button
-          className="ru-res-check"
-          style={{ background: "none", border: "none", cursor: "pointer" }}
-          disabled={isPending}
-          onClick={(e) => {
-            e.stopPropagation();
-            complete(r.id);
-          }}
-        >
-          {isPending ? "Saving…" : "Mark done"}
+        <button type="button" className="ru-tool-btn" disabled={isPending} onClick={() => complete(r.id)}>
+          {isPending ? <>{spinner} Saving…</> : <><Circle size={13} /> Mark done</>}
         </button>
       );
     }
 
     return (
       <div key={r.id} className={`ru-res-row${isDone ? " done" : ""}`}>
-        <span className="ru-res-icon">{RESOURCE_ICON[r.type] || "•"}</span>
-        <span className="ru-res-type">{r.type?.toLowerCase()}</span>
-        <span style={{ flex: 1 }}>
-          {titleContent}
-          {r.durationOrLength && (
-            <span
-              style={{
-                color: "var(--ru-muted)",
-                marginLeft: 8,
-                fontSize: ".78rem",
-              }}
-            >
-              {r.durationOrLength}
-            </span>
-          )}
-          {isQuiz && isDone && r.quizScore != null && (
-            <span
-              style={{
-                color: "var(--ru-accent)",
-                marginLeft: 8,
-                fontSize: ".78rem",
-                fontWeight: 700,
-              }}
-            >
-              Score: {r.quizScore}%
-            </span>
-          )}
-        </span>
-
-        {actionContent}
+        <div className="ru-res-main">
+          <span className={`ru-tile sm ru-tone-${meta?.tone || "gray"} ru-res-icon`}>
+            {meta ? <meta.Icon size={16} /> : RESOURCE_ICON[r.type] || "•"}
+          </span>
+          <div className="ru-res-info">
+            <div className="ru-res-title">{titleContent}</div>
+            <div className="ru-res-meta">
+              <span className="ru-res-type">{r.type?.toLowerCase() || "resource"}</span>
+              {r.durationOrLength && <span>{r.durationOrLength}</span>}
+              {isQuiz && isDone && r.quizScore != null && <span className="ru-res-score">Score: {r.quizScore}%</span>}
+            </div>
+          </div>
+        </div>
+        <div className="ru-res-actions">{actionContent}</div>
       </div>
     );
   }
@@ -649,30 +191,27 @@ export default function ModuleTree({
   return (
     <div>
       {modules.map((m, i) => {
-        const isOpen = openIndex === i;
+        const isOpen = openIndex === i && !m.locked;
         const isLocked = !!m.locked;
-        const progress = m.progressPercent ?? 0;
+        const progress = clampPct(m.progressPercent);
         const topics = m.topics || [];
+        const bodyId = `ru-mod-body-${m.id ?? i}`;
 
         return (
           <div key={m.id ?? i} className={`ru-module${isOpen ? " open" : ""}`}>
-            <div
-              className="ru-module-head"
-              onClick={() =>
-                isLocked
-                  ? onLockedClick?.(m.title)
-                  : setOpenIndex(isOpen ? -1 : i)
-              }
+            <button
+              type="button"
+              className={`ru-module-head${isLocked ? " locked" : ""}`}
+              aria-expanded={isLocked ? undefined : isOpen}
+              aria-controls={isLocked ? undefined : bodyId}
+              aria-disabled={isLocked || undefined}
+              onClick={() => (isLocked ? onLockedClick?.(m.title) : setOpenIndex(isOpen ? -1 : i))}
             >
               <div className="ru-mh-left">
-                <div className={`ru-m-num${isLocked ? " locked" : ""}`}>
-                  {isLocked
-                    ? "🔒"
-                    : progress >= 100
-                      ? "✓"
-                      : (m.orderIndex ?? i) + 1}
+                <div className={`ru-m-num${isLocked ? " locked" : progress >= 100 ? " done" : ""}`}>
+                  {isLocked ? <Lock size={15} /> : progress >= 100 ? <Check size={16} /> : (m.orderIndex ?? i) + 1}
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <div className="ru-mh-title">{m.title}</div>
                   <div className="ru-mh-sub">
                     {isLocked
@@ -681,59 +220,50 @@ export default function ModuleTree({
                   </div>
                 </div>
               </div>
-              <div className="ru-progress-bar">
-                <div
-                  className="ru-progress-fill"
-                  style={{ width: `${progress}%` }}
-                />
+              <div className="ru-mh-right">
+                <div className="ru-progress-bar" aria-hidden="true">
+                  <div className={`ru-progress-fill${progress >= 100 ? " full" : ""}`} style={{ width: `${progress}%` }} />
+                </div>
+                <span className="ru-pct">{progress}%</span>
+                {isLocked ? <Lock size={16} color="var(--ru-muted)" /> : <ChevronDown size={18} className="ru-chevron" />}
               </div>
-            </div>
+            </button>
 
-            {isOpen && !isLocked && (
-              <div className="ru-module-body">
+            {isOpen && (
+              <div className="ru-module-body" id={bodyId}>
                 {topics.map((t, ti) => {
-                  const topicKey = `${i}-${ti}`;
+                  const topicKey = `${m.id ?? i}-${t.id ?? ti}`;
                   const topicOpen = openTopics.has(topicKey);
-                  const topicProgress = t.progressPercent ?? 0;
+                  const topicProgress = clampPct(t.progressPercent);
                   const resources = t.resources || [];
+                  const topicBodyId = `ru-topic-${topicKey}`;
 
                   return (
-                    <div
-                      key={t.id ?? ti}
-                      className={`ru-topic${topicOpen ? " open" : ""}`}
-                    >
-                      <div
+                    <div key={t.id ?? ti} className={`ru-topic${topicOpen ? " open" : ""}`}>
+                      <button
+                        type="button"
                         className="ru-topic-head"
+                        aria-expanded={topicOpen}
+                        aria-controls={topicBodyId}
                         onClick={() => toggleTopic(topicKey)}
                       >
                         <div className="ru-topic-left">
-                          <span className="ru-topic-caret">
-                            {topicOpen ? "▾" : "▸"}
-                          </span>
+                          <span className="ru-topic-caret"><ChevronRight size={16} /></span>
                           <span className="ru-topic-title">{t.title}</span>
-                          <span className="ru-mh-sub" style={{ marginTop: 0 }}>
-                            {resources.length} resource
-                            {resources.length === 1 ? "" : "s"}
+                          <span className="ru-topic-count">
+                            {resources.length} resource{resources.length === 1 ? "" : "s"}
                           </span>
                         </div>
-                        <div className="ru-progress-bar" style={{ width: 60 }}>
-                          <div
-                            className="ru-progress-fill"
-                            style={{ width: `${topicProgress}%` }}
-                          />
+                        <div className="ru-progress-bar" style={{ width: 60 }} aria-hidden="true">
+                          <div className={`ru-progress-fill${topicProgress >= 100 ? " full" : ""}`} style={{ width: `${topicProgress}%` }} />
                         </div>
-                      </div>
+                      </button>
 
                       {topicOpen && (
-                        <div className="ru-topic-body">
+                        <div className="ru-topic-body" id={topicBodyId}>
                           {resources.map((r) => renderResourceRow(r))}
                           {resources.length === 0 && (
-                            <div
-                              className="ru-mh-sub"
-                              style={{ padding: "10px 0" }}
-                            >
-                              No resources in this topic.
-                            </div>
+                            <div className="ru-mh-sub" style={{ padding: "10px 0" }}>No resources in this topic.</div>
                           )}
                         </div>
                       )}
@@ -741,9 +271,7 @@ export default function ModuleTree({
                   );
                 })}
                 {topics.length === 0 && (
-                  <div className="ru-mh-sub" style={{ padding: "10px 0" }}>
-                    No topics in this module.
-                  </div>
+                  <div className="ru-mh-sub" style={{ padding: "12px 0" }}>No topics in this module.</div>
                 )}
               </div>
             )}
@@ -751,55 +279,49 @@ export default function ModuleTree({
         );
       })}
 
-      {activeQuiz && (
+      {active?.kind === "quiz" && activeRes && (
         <QuizModal
-          title={activeQuiz.title}
-          quizContentJson={activeQuiz.quizContentJson}
-          pending={pendingId === activeQuiz.id}
-          onClose={() => setActiveQuiz(null)}
-          onSubmit={async (score) => {
-            await complete(activeQuiz.id, score);
-            setActiveQuiz(null);
-          }}
+          title={activeRes.title}
+          quizContentJson={activeRes.quizContentJson}
+          pending={pendingId === activeRes.id}
+          onClose={() => setActive(null)}
+          // FIX: the modal used to be closed right after saving, so the
+          // learner never saw the score screen. It now stays open on the
+          // result; on a failed save the quiz unlocks so they can retry.
+          onSubmit={(score) => complete(activeRes.id, score)}
         />
       )}
 
-      {activeVideo && (
+      {active?.kind === "video" && activeRes && (
         <VideoModal
-          title={activeVideo.title}
-          videoId={activeVideo.sourceUrl}
-          completed={!!activeVideo.completed}
-          pending={pendingId === activeVideo.id}
-          onComplete={async () => {
-            await complete(activeVideo.id);
-          }}
-          onClose={() => setActiveVideo(null)}
+          title={activeRes.title}
+          videoId={activeRes.sourceUrl}
+          completed={!!activeRes.completed}
+          pending={pendingId === activeRes.id}
+          onComplete={() => complete(activeRes.id)}
+          onClose={() => setActive(null)}
         />
       )}
 
-      {activeArticle && (
+      {active?.kind === "article" && activeRes && (
         <ArticleModal
-          title={activeArticle.title}
-          contentBody={activeArticle.contentBody}
-          completed={!!activeArticle.completed}
-          pending={pendingId === activeArticle.id}
-          onComplete={async () => {
-            await complete(activeArticle.id);
-          }}
-          onClose={() => setActiveArticle(null)}
+          title={activeRes.title}
+          contentBody={activeRes.contentBody}
+          completed={!!activeRes.completed}
+          pending={pendingId === activeRes.id}
+          onComplete={() => complete(activeRes.id)}
+          onClose={() => setActive(null)}
         />
       )}
 
-      {activePdf && (
+      {active?.kind === "pdf" && activeRes && (
         <PdfModal
-          resourceId={activePdf.id}
-          title={activePdf.title}
-          completed={!!activePdf.completed}
-          pending={pendingId === activePdf.id}
-          onComplete={async () => {
-            await complete(activePdf.id);
-          }}
-          onClose={() => setActivePdf(null)}
+          resourceId={activeRes.id}
+          title={activeRes.title}
+          completed={!!activeRes.completed}
+          pending={pendingId === activeRes.id}
+          onComplete={() => complete(activeRes.id)}
+          onClose={() => setActive(null)}
         />
       )}
     </div>

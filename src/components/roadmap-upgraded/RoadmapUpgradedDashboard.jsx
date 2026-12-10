@@ -2,25 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
+import {
+  Map as MapIcon,
+  TrendingUp,
+  CheckCircle2,
+  Sparkles,
+  Plus,
+  Route,
+  Info,
+  AlertCircle,
+} from "lucide-react";
 import roadmapService from "../../services/roadmapService";
-import { ROLE_CONFIG, STATUS_BADGE } from "./constants";
-import { ruAccentStyle, useRuToast } from "./RuToast";
+import { getRoleConfig, STATUS_BADGE, formatPathType, clampPct } from "./constants";
+import { ruAccentStyle, useRuToast, useRuDarkRef } from "./RuToast";
 import StatsPanel from "./StatsPanel";
-// FIX: this import was missing — UsageBadge.jsx already exists and is the
-// exact shared component the Events/Meetings page uses to render its
-// "0 / 5 this month" badge. It was never wired into the roadmap dashboard.
-// ADJUST PATH: point this at wherever UsageBadge.jsx actually lives in your
-// tree (same place the Events page imports it from).
+import StatCard from "./StatCard";
+// ADJUST PATH if needed: same place the Events page imports UsageBadge from.
 import UsageBadge from "../plan/UsageBadge";
 import "./roadmapUpgraded.css";
 
-// UsageBadge expects a color-token object `c` (see UploadVideos.jsx-style
-// usage in UsageBadge.jsx's own comments). The roadmap-upgraded screens
-// theme themselves via CSS custom properties instead (--ru-accent /
-// --ru-accent-soft, set per-role by ruAccentStyle() below), so this adapts
-// that scheme into the shape UsageBadge needs rather than introducing a
-// second color system. Swap this for your app's real color-token hook
-// (e.g. getColors(isDark)) if one is already in scope here.
+// Adapts the --ru-* CSS variables into the color-token shape UsageBadge expects.
 const RU_BADGE_COLORS = {
   cardBorder: "var(--ru-accent-soft)",
   cardBg: "transparent",
@@ -32,24 +33,18 @@ const RU_BADGE_COLORS = {
 };
 
 /**
- * "My roadmaps" screen — GET /api/roadmap-upgraded/my — used by all four
- * role pages. Admin/super-admin roles additionally render the org usage
- * stats panel (GET /admin/stats or /super-admin/stats) below the list.
- *
- * FIX: also fetches GET /api/roadmap-upgraded/usage and renders a
- * <UsageBadge> next to "Generate roadmap" — this data existed on the
- * backend the whole time (RoadmapUpgradedService.getUsageStatus /
- * RoadmapUsageService), it just had no method in roadmapService.js and no
- * consumer here, so nothing ever showed up (compare Image 1 vs the working
- * Events page badge in Image 2).
+ * "My roadmaps" screen — GET /api/roadmap-upgraded/my (+ /usage for the
+ * badge). Admin/super-admin roles also render the org usage stats panel.
  *
  * Props:
- *   role - "student" | "trainer" | "admin" | "superadmin"
+ *   role   - "student" | "trainer" | "admin" | "superadmin"
+ *   isDark - optional boolean from the app theme; omit to auto-detect
  */
-export default function RoadmapUpgradedDashboard({ role }) {
-  const cfg = ROLE_CONFIG[role];
+export default function RoadmapUpgradedDashboard({ role, isDark }) {
+  const cfg = getRoleConfig(role);
+  const scopeRef = useRuDarkRef(isDark);
   const navigate = useNavigate();
-  const { showToast, ToastEl } = useRuToast();
+  const { ToastEl } = useRuToast();
 
   const [roadmaps, setRoadmaps] = useState(null); // null = loading
   const [error, setError] = useState("");
@@ -59,11 +54,13 @@ export default function RoadmapUpgradedDashboard({ role }) {
     let cancelled = false;
     roadmapService
       .getMyRoadmaps()
-      .then((data) => !cancelled && setRoadmaps(data))
-      .catch(
-        (err) =>
-          !cancelled && setError(err.message || "Couldn't load your roadmaps."),
-      );
+      // FIX: a non-array response (null / {}) used to crash .map/.reduce
+      .then((data) => !cancelled && setRoadmaps(Array.isArray(data) ? data : []))
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err?.message || "Couldn't load your roadmaps.");
+        setRoadmaps([]);
+      });
     return () => {
       cancelled = true;
     };
@@ -71,8 +68,7 @@ export default function RoadmapUpgradedDashboard({ role }) {
 
   useEffect(() => {
     let cancelled = false;
-    // Non-critical: if this fails, the roadmap list still renders fine,
-    // the badge just doesn't show. Never surfaces as a page-level error.
+    // Non-critical: if this fails the badge just doesn't show.
     roadmapService
       .getUsageStatus()
       .then((data) => !cancelled && setUsage(data))
@@ -82,105 +78,129 @@ export default function RoadmapUpgradedDashboard({ role }) {
     };
   }, []);
 
-  const activeRoadmaps = (roadmaps || []).length;
-  const avgCompletion =
-    roadmaps && roadmaps.length
-      ? Math.round(
-          roadmaps.reduce((s, r) => s + (r.completionPercent || 0), 0) /
-            roadmaps.length,
-        )
-      : 0;
-  const completedCount = (roadmaps || []).filter(
-    (r) => r.status === "COMPLETED",
-  ).length;
+  const list = roadmaps || [];
+  const loading = roadmaps === null;
+  const activeRoadmaps = list.length;
+  const avgCompletion = list.length
+    ? Math.round(list.reduce((s, r) => s + (r.completionPercent || 0), 0) / list.length)
+    : 0;
+  const completedCount = list.filter((r) => r.status === "COMPLETED").length;
+  const inProgressCount = list.filter((r) => r.status === "IN_PROGRESS").length;
+
+  const goNew = () => navigate(`${cfg.basePath}/new`);
+  const openRoadmap = (id) => navigate(`${cfg.basePath}/${id}`);
 
   return (
-    <div className="ru-scope" style={ruAccentStyle(cfg)}>
+    <div className="ru-scope" ref={scopeRef} style={ruAccentStyle(cfg)}>
       <div className="ru-stage">
-        <div className="ru-eyebrow">{cfg.eyebrow}</div>
-        <h1>{cfg.title}</h1>
-        <p className="ru-lede">{cfg.lede}</p>
+        {/* Hero — same treatment as the Dashboard greeting card */}
+        <section className="ru-hero">
+          <div className="ru-hero-main">
+            <span className="ru-eyebrow">
+              <Route size={13} /> {cfg.eyebrow}
+            </span>
+            <h1>{cfg.title}</h1>
+            <p className="ru-lede">{cfg.lede}</p>
+          </div>
+        </section>
 
         <div className="ru-stat-row">
-          <div className="ru-stat-box">
-            <div className="ru-num">{activeRoadmaps}</div>
-            <div className="ru-lbl">Roadmaps</div>
-          </div>
-          <div className="ru-stat-box">
-            <div className="ru-num">{avgCompletion}%</div>
-            <div className="ru-lbl">Avg. completion</div>
-          </div>
-          <div className="ru-stat-box">
-            <div className="ru-num">{completedCount}</div>
-            <div className="ru-lbl">Completed</div>
-          </div>
+          <StatCard icon={MapIcon} tone="purple" value={loading ? "…" : activeRoadmaps} label="Roadmaps" hint={`${inProgressCount} in progress`} hintTone="purple" />
+          <StatCard icon={TrendingUp} tone="blue" value={loading ? "…" : `${avgCompletion}%`} label="Avg. completion" hint="Across all roadmaps" hintTone="blue" />
+          <StatCard icon={CheckCircle2} tone="green" value={loading ? "…" : completedCount} label="Completed" hint="Finished paths" hintTone="green" />
         </div>
 
         <div className="ru-cta-generate">
-          <div>
-            <h4>{cfg.ctaTitle}</h4>
-            <p>{cfg.ctaSub}</p>
-            {usage && (
-              <div style={{ marginTop: 10 }}>
-                <UsageBadge
-                  used={usage.used}
-                  limit={usage.limit === "unlimited" ? null : usage.limit}
-                  unlimited={usage.limit === "unlimited"}
-                  period="month"
-                  label="Roadmap generations"
-                  c={RU_BADGE_COLORS}
-                />
-              </div>
-            )}
+          <div className="ru-cta-left">
+            <span className="ru-tile ru-tone-purple"><Sparkles size={20} /></span>
+            <div style={{ minWidth: 0 }}>
+              <h4>{cfg.ctaTitle}</h4>
+              <p>{cfg.ctaSub}</p>
+              {usage && (
+                <div style={{ marginTop: 10 }}>
+                  <UsageBadge
+                    used={usage.used}
+                    limit={usage.limit === "unlimited" ? null : usage.limit}
+                    unlimited={usage.limit === "unlimited"}
+                    period="month"
+                    label="Roadmap generations"
+                    c={RU_BADGE_COLORS}
+                  />
+                </div>
+              )}
+            </div>
           </div>
-          <button
-            className="ru-btn ru-btn-primary"
-            onClick={() => navigate(`${cfg.basePath}/new`)}
-          >
-            ＋ Generate roadmap
+          <button type="button" className="ru-btn ru-btn-primary" onClick={goNew}>
+            <Plus size={16} /> Generate roadmap
           </button>
         </div>
 
-        {error && <div className="ru-error">{error}</div>}
-
-        {roadmaps === null && !error && (
-          <div className="ru-loading">Loading your roadmaps…</div>
-        )}
-
-        {roadmaps && roadmaps.length === 0 && (
-          <div className="ru-empty-state">
-            No roadmaps yet — generate your first one above.
+        {error && (
+          <div className="ru-error" role="alert">
+            <AlertCircle size={18} /> <span>{error}</span>
           </div>
         )}
 
-        {roadmaps && roadmaps.length > 0 && (
-          <div className="ru-roadmap-list">
-            {roadmaps.map((rm) => (
-              <div
-                key={rm.id}
-                className="ru-rm-item"
-                onClick={() => navigate(`${cfg.basePath}/${rm.id}`)}
-              >
-                <div style={{ flex: 1 }}>
-                  <div className="ru-rm-name">{rm.targetRole}</div>
-                  <div className="ru-rm-meta">
-                    {formatPathType(rm.pathType)} · {rm.totalWeeks ?? "?"} weeks
-                    · {rm.totalModules ?? (rm.modules?.length || 0)} modules ·{" "}
-                    {Math.round(rm.completionPercent || 0)}% complete
-                  </div>
-                </div>
-                <span className="ru-badge">
-                  {STATUS_BADGE[rm.status] || rm.status}
-                </span>
-              </div>
-            ))}
+        <section className="ru-card">
+          <div className="ru-card-head">
+            <div className="ru-card-title">Your roadmaps</div>
+            {!loading && <span className="ru-count-pill">{activeRoadmaps}</span>}
           </div>
-        )}
 
-        <div
-          className="ru-note"
-          dangerouslySetInnerHTML={{ __html: cfg.note }}
-        />
+          {loading && (
+            <div aria-busy="true" aria-label="Loading your roadmaps">
+              <div className="ru-skel" />
+              <div className="ru-skel" />
+              <div className="ru-skel" />
+            </div>
+          )}
+
+          {!loading && !error && list.length === 0 && (
+            <div className="ru-empty-state">
+              <MapIcon size={28} />
+              <div>No roadmaps yet — generate your first one above.</div>
+            </div>
+          )}
+
+          {list.length > 0 && (
+            <div className="ru-roadmap-list">
+              {list.map((rm) => {
+                const pct = clampPct(rm.completionPercent);
+                return (
+                  <button
+                    type="button"
+                    key={rm.id}
+                    className="ru-rm-item"
+                    onClick={() => openRoadmap(rm.id)}
+                  >
+                    <span className="ru-tile sm ru-tone-purple"><Route size={17} /></span>
+                    <div className="ru-rm-main" style={{ minWidth: 0 }}>
+                      <div className="ru-rm-name">{rm.targetRole || "Untitled roadmap"}</div>
+                      <div className="ru-rm-meta">
+                        {formatPathType(rm.pathType)} · {rm.totalWeeks ?? "?"} weeks ·{" "}
+                        {rm.totalModules ?? (rm.modules?.length || 0)} modules
+                      </div>
+                    </div>
+                    <div className="ru-rm-progress" aria-label={`${pct}% complete`}>
+                      <div className="ru-progress-bar">
+                        <div className={`ru-progress-fill${pct >= 100 ? " full" : ""}`} style={{ width: `${pct}%` }} />
+                      </div>
+                      <span>{pct}%</span>
+                    </div>
+                    <span className={`ru-badge st-${rm.status}`}>
+                      {STATUS_BADGE[rm.status] || rm.status || "—"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <div className="ru-note">
+          <Info size={18} />
+          <div dangerouslySetInnerHTML={{ __html: cfg.note }} />
+        </div>
 
         {cfg.canSeeOrgStats && <StatsPanel role={role} />}
       </div>
@@ -189,13 +209,5 @@ export default function RoadmapUpgradedDashboard({ role }) {
   );
 }
 
-function formatPathType(pathType) {
-  if (!pathType) return "Roadmap";
-  return pathType
-    .toLowerCase()
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
+// Kept for backward compatibility with any other file importing it from here.
 export { formatPathType };

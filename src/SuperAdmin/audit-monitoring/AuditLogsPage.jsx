@@ -574,7 +574,7 @@ export default function AuditLogsPage({
 
   return (
     <div
-      className={`relative bg-white text-slate-900 ${embedded ? "" : "min-h-screen"}`}
+      className={`relative ${embedded ? "" : "min-h-screen bg-white text-slate-900"}`}
       style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
     >
       {!embedded && (
@@ -659,10 +659,10 @@ export default function AuditLogsPage({
         </>
       )}
 
-      <main className="space-y-5 px-4 py-6 pl-6 sm:px-8">
+      <main className={`space-y-4 ${embedded ? "" : "px-4 py-6 sm:px-8"}`}>
         {/* Title */}
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="am-h1">
             Audit Logs
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -675,33 +675,33 @@ export default function AuditLogsPage({
           <StatPill
             value="48,291"
             label="total"
-            bg="linear-gradient(135deg,#EFF6FF,#DBEAFE)"
-            border="#BFDBFE"
-            color="#1D4ED8"
+            bg="linear-gradient(135deg,rgba(59,130,246,0.08),rgba(59,130,246,0.12))"
+            border="rgba(59,130,246,0.28)"
+            color="var(--am-blue)"
             dot="#3B82F6"
           />
           <StatPill
             value="143"
             label="failures"
-            bg="linear-gradient(135deg,#FEF2F2,#FEE2E2)"
-            border="#FECACA"
-            color="#B91C1C"
+            bg="linear-gradient(135deg,rgba(239,68,68,0.08),rgba(239,68,68,0.12))"
+            border="rgba(239,68,68,0.28)"
+            color="var(--am-red)"
             dot="#EF4444"
           />
           <StatPill
             value="Today"
             label=""
-            bg="linear-gradient(135deg,#F8FAFC,#F1F5F9)"
-            border="#E2E8F0"
-            color="#334155"
+            bg="linear-gradient(135deg,var(--am-inner),var(--am-hover))"
+            border="var(--am-border)"
+            color="var(--am-text2)"
             dot="#94A3B8"
           />
           <StatPill
             value="14"
             label="services"
-            bg="linear-gradient(135deg,#F0FDF4,#DCFCE7)"
-            border="#BBF7D0"
-            color="#15803D"
+            bg="linear-gradient(135deg,rgba(34,197,94,0.08),rgba(34,197,94,0.12))"
+            border="rgba(34,197,94,0.28)"
+            color="var(--am-green)"
             dot="#22C55E"
           />
         </section>
@@ -778,7 +778,7 @@ export default function AuditLogsPage({
             <button
               onClick={applyFilters}
               className="flex h-11 items-center gap-2 rounded-xl px-6 text-sm font-bold text-white shadow-md transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-orange-300"
-              style={{ background: "linear-gradient(135deg,#F97316,#EA580C)" }}
+              style={{ background: "linear-gradient(135deg,#8b5cf6,#6366f1)" }}
             >
               <Search size={16} /> Search
             </button>
@@ -847,7 +847,7 @@ export default function AuditLogsPage({
                       className={`cursor-pointer border-b border-slate-100 outline-none transition-colors last:border-0 focus:ring-2 focus:ring-inset focus:ring-orange-300 ${
                         failed ? "hover:bg-red-100" : "hover:bg-slate-50"
                       }`}
-                      style={failed ? { background: "#FEF2F2" } : undefined}
+                      style={failed ? { background: "rgba(239,68,68,0.08)" } : undefined}
                     >
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
                         {r.ts}
@@ -943,7 +943,7 @@ export default function AuditLogsPage({
                         p === safePage
                           ? {
                               background:
-                                "linear-gradient(135deg,#F97316,#EA580C)",
+                                "linear-gradient(135deg,#8b5cf6,#6366f1)",
                             }
                           : undefined
                       }
@@ -1002,8 +1002,8 @@ export default function AuditLogsPage({
               style={{
                 background:
                   selected.result === "FAILURE"
-                    ? "linear-gradient(135deg,#FEF2F2,#FEE2E2)"
-                    : "linear-gradient(135deg,#F0FDF4,#DCFCE7)",
+                    ? "linear-gradient(135deg,rgba(239,68,68,0.08),rgba(239,68,68,0.12))"
+                    : "linear-gradient(135deg,rgba(34,197,94,0.08),rgba(34,197,94,0.12))",
               }}
             >
               <div className="min-w-0">

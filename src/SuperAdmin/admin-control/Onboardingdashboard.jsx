@@ -74,6 +74,8 @@ import {
   updateAssessmentIndividualFeatureFlags,
 } from "../../services/assessmentService";
 import { useTheme } from "../context/ThemeContext"; // path apne folder ke hisaab se adjust karo
+import { visibleOnboardingUsers } from "./onboardingRoleFilter";
+import { deleteUserErrorMessage } from "./adminErrors";
 
 const FONT =
   "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -5566,12 +5568,6 @@ const ROLE_CONFIG = {
     bg: "rgba(139,92,246,0.1)",
     Icon: Shield,
   },
-  business: {
-    label: "Businesses",
-    color: "#ef4444",
-    bg: "rgba(239,68,68,0.1)",
-    Icon: Briefcase,
-  },
 };
 
 const PRODUCT_BADGE = {
@@ -5632,6 +5628,28 @@ function mapRoleKey(backendRole) {
   }
 }
 
+// Stable key used by the Role filter (never the visible label text).
+// Same priority as the label: product (workspace/calendar) first, then role.
+function mapRoleFilterKey(backendRole, productKey) {
+  if (productKey) return productKey;
+  if ((backendRole || "").toUpperCase() === "STAFF") return "staff";
+  return mapRoleKey(backendRole);
+}
+
+const ROLE_FILTER_OPTIONS = [
+  { value: "all", label: "All Roles" },
+  { value: "student", label: "Student" },
+  { value: "trainer", label: "Trainer" },
+  { value: "admin", label: "Admin" },
+  { value: "workspace", label: "Workspace" },
+  { value: "calendar", label: "Calendar" },
+];
+
+// Organization filter values (the old backend may not send organizationName)
+const ORG_FILTER_ALL = "all";
+const ORG_FILTER_NONE = "__none__";
+const ORG_FILTER_PREFIX = "org:";
+
 function mapRoleLabel(backendRole) {
   switch ((backendRole || "").toUpperCase()) {
     case "STUDENT":
@@ -5640,7 +5658,7 @@ function mapRoleLabel(backendRole) {
       return "Trainer";
     case "TENANT_ADMIN":
     case "BUSINESS":
-      return "Business";
+      return "Org Admin";
     case "ADMIN":
     case "SUPER_ADMIN":
       return "Admin";
@@ -5713,6 +5731,7 @@ function mapBackendUser(user) {
    role: mapProductLabel(answers) || mapRoleLabel(user.role),
     productKey: mapProductKey(answers),
     roleKey,
+    roleFilterKey: mapRoleFilterKey(user.role, mapProductKey(answers)),
     subscription: "Free",
     active: !user.blocked,
     joinDate: formatDate(user.createdAt),
@@ -5734,8 +5753,18 @@ function mapBackendUser(user) {
           ? "LinkedIn"
           : "Email",
     organizationId: user.organizationId || null,
+    // NEW backend fields; missing on the old backend, so treat as null
+    organizationName:
+      typeof user.organizationName === "string" && user.organizationName.trim()
+        ? user.organizationName.trim()
+        : null,
+    organizationStatus: user.organizationStatus ?? null, // "active" | "deleted" | null
   };
 }
+
+// Small "Closed" tag for a person whose organization is closed (status "deleted")
+const isOrgClosedForUser = (u) =>
+  String(u?.organizationStatus ?? "").toLowerCase() === "deleted";
 
 const generateStepData = (user, roleKey) => ({
   step1: {
@@ -7119,6 +7148,21 @@ const UserView = ({ user, onEdit, onDelete, onToggle }) => {
           >
             {user.role}
           </span>
+          {user.organizationName && (
+            <span
+              style={{
+                fontSize: 9.5,
+                fontWeight: 600,
+                padding: "2px 7px",
+                borderRadius: 20,
+                background: "rgba(255,255,255,0.22)",
+                color: "#fff",
+              }}
+            >
+              {user.organizationName}
+              {isOrgClosedForUser(user) ? " (Closed)" : ""}
+            </span>
+          )}
         </div>
 
         <div style={{ display: "flex", gap: 5 }}>
@@ -7973,7 +8017,8 @@ export default function OnboardingManagement() {
     byRole: {},
   });
   const [search, setSearch] = useState("");
-  const [filterRole, setFilterRole] = useState("All Roles");
+  const [filterRole, setFilterRole] = useState("all"); // stable role key, not the label
+  const [filterOrg, setFilterOrg] = useState(ORG_FILTER_ALL);
   const [filterStatus, setFilterStatus] = useState("All Status");
   const [filterSub, setFilterSub] = useState("All Plans");
   const [filterActive, setFilterActive] = useState("All");
@@ -7993,7 +8038,7 @@ export default function OnboardingManagement() {
     authService
       .getOnboardingResponses()
       .then((data) => {
-        setUsers((data.users || []).map(mapBackendUser));
+        setUsers(visibleOnboardingUsers(data.users).map(mapBackendUser));
         setSummary(
           data.summary || { total: 0, completed: 0, pending: 0, byRole: {} },
         );
@@ -8078,6 +8123,20 @@ export default function OnboardingManagement() {
   const pending = users.filter((u) => u.status === "Pending").length;
   const overallPct = total > 0 ? Math.round((completed / total) * 100) : 0;
 
+  // "All organizations" filter: built client side from the loaded rows
+  const orgNames = Array.from(
+    new Set(users.map((u) => u.organizationName).filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b));
+  const orgFilterOptions = [
+    { value: ORG_FILTER_ALL, label: "All organizations" },
+    { value: ORG_FILTER_NONE, label: "No organization" },
+    ...orgNames.map((n) => ({ value: ORG_FILTER_PREFIX + n, label: n })),
+  ];
+  // If the chosen org is no longer in the loaded rows (e.g. after a refetch), show all
+  const effFilterOrg = orgFilterOptions.some((o) => o.value === filterOrg)
+    ? filterOrg
+    : ORG_FILTER_ALL;
+
   const filtered = users.filter((u) => {
     const q = search.trim().toLowerCase();
     return (
@@ -8085,7 +8144,11 @@ export default function OnboardingManagement() {
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.id.toLowerCase().includes(q)) &&
-      (filterRole === "All Roles" || u.role === filterRole) &&
+      (filterRole === "all" || u.roleFilterKey === filterRole) &&
+      (effFilterOrg === ORG_FILTER_ALL ||
+        (effFilterOrg === ORG_FILTER_NONE
+          ? !u.organizationName
+          : u.organizationName === effFilterOrg.slice(ORG_FILTER_PREFIX.length))) &&
       (filterStatus === "All Status" || u.status === filterStatus) &&
       (filterSub === "All Plans" || u.subscription === filterSub) &&
       (filterActive === "All" ||
@@ -8101,7 +8164,19 @@ export default function OnboardingManagement() {
 
   const handleSave = (form) => {
     setUsers((prev) =>
-      prev.map((u) => (u.id === activeUser?.id ? { ...u, ...form } : u)),
+      prev.map((u) =>
+        u.id === activeUser?.id
+          ? {
+              ...u,
+              ...form,
+              // keep the stable Role-filter key in step with a local role change
+              roleFilterKey:
+                form.roleKey && form.roleKey !== u.roleKey && !u.productKey
+                  ? form.roleKey
+                  : u.roleFilterKey,
+            }
+          : u,
+      ),
     );
     setActiveUser((prev) => (prev ? { ...prev, ...form } : prev));
     setPanelMode("view");
@@ -8123,13 +8198,26 @@ export default function OnboardingManagement() {
       closePanel();
       authService
         .getOnboardingResponses()
-        .then((data) => setUsers((data.users || []).map(mapBackendUser)))
+        .then((data) => setUsers(visibleOnboardingUsers(data.users).map(mapBackendUser)))
         .catch((err) => console.error(err));
     } catch (err) {
       return (
         "Failed to create user: " +
         (err?.response?.data?.message || err.message)
       );
+    }
+  };
+
+  // Re-read the list from the server (used after a delete). Returns true on success.
+  const reloadUsers = async () => {
+    try {
+      const data = await authService.getOnboardingResponses();
+      setUsers(visibleOnboardingUsers(data.users).map(mapBackendUser));
+      if (data.summary) setSummary(data.summary);
+      return true;
+    } catch (err) {
+      console.error("Failed to refresh onboarding list:", err);
+      return false;
     }
   };
 
@@ -8144,13 +8232,20 @@ export default function OnboardingManagement() {
     setDeleteError("");
     try {
       await authService.deleteUser(deleteUser.id);
-      setUsers((prev) => prev.filter((u) => u.id !== deleteUser?.id));
+      // Deleted on the server: read the list again instead of only editing local state
+      const refreshed = await reloadUsers();
+      if (!refreshed) {
+        // Keep the screen consistent even if the refresh call failed
+        setUsers((prev) => prev.filter((u) => u.id !== deleteUser?.id));
+      }
       if (activeUser?.id === deleteUser?.id) closePanel();
       setDeleteUser(null);
     } catch (err) {
+      const primaryMsg = deleteUserErrorMessage(err);
       setDeleteError(
-        "Failed to delete user: " +
-          (err?.response?.data?.message || err.message),
+        primaryMsg === "Make another admin the Primary first, then delete this one."
+          ? primaryMsg
+          : "Failed to delete user: " + (primaryMsg || err.message),
       );
     } finally {
       setDeleteBusy(false);
@@ -8564,7 +8659,7 @@ export default function OnboardingManagement() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(5,1fr)",
+              gridTemplateColumns: "repeat(4,1fr)",
               gap: 11,
               marginBottom: 18,
             }}
@@ -8878,11 +8973,8 @@ export default function OnboardingManagement() {
                 )}
               </div>
               {[
-                [
-                  filterRole,
-                  setFilterRole,
-                  ["All Roles", "Student", "Trainer", "Admin", "Business", "Workspace", "Calendar"],
-                ],
+                [filterRole, setFilterRole, ROLE_FILTER_OPTIONS],
+                [effFilterOrg, setFilterOrg, orgFilterOptions],
                 [
                   filterStatus,
                   setFilterStatus,
@@ -8904,9 +8996,15 @@ export default function OnboardingManagement() {
                   }}
                   style={sel}
                 >
-                  {opts.map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
+                  {opts.map((o) =>
+                    typeof o === "object" ? (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ) : (
+                      <option key={o}>{o}</option>
+                    ),
+                  )}
                 </select>
               ))}
               <span
@@ -9050,6 +9148,33 @@ export default function OnboardingManagement() {
                               <div style={{ fontSize: 10, color: "#94a3b8" }}>
                                 {user.email}
                               </div>
+                              {user.organizationName && (
+                                <div
+                                  style={{
+                                    fontSize: 10,
+                                    color: "#6366f1",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                >
+                                  <span>{user.organizationName}</span>
+                                  {isOrgClosedForUser(user) && (
+                                    <span
+                                      style={{
+                                        fontSize: 9,
+                                        fontWeight: 700,
+                                        padding: "1px 6px",
+                                        borderRadius: 20,
+                                        background: "#e5e7eb",
+                                        color: "#374151",
+                                      }}
+                                    >
+                                      Closed
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </td>

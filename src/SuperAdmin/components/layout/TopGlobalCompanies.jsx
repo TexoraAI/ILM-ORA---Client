@@ -361,6 +361,37 @@ const PROD_PALETTE = [
 ];
 
 const getBrandColor = (n) => BRAND_COLORS[n] || "#6366f1";
+
+/* ── Form validation helpers ── */
+const NAME_MAX = 100;
+const SHORT_MAX = 20;
+const DESC_MAX = 255;
+const WEB_MAX = 255;
+const LOGO_URL_MAX = 500;
+const textError = (v, label, { min = 2, max, required = true } = {}) => {
+  const t = String(v ?? "").trim();
+  if (!t) return required ? `${label} is required` : "";
+  if (t.length < min) return `${label} must be at least ${min} characters`;
+  if (max && t.length > max) return `${label} must be at most ${max} characters`;
+  if (!/\p{L}/u.test(t)) return `${label} must contain letters`;
+  if (/(.)\1{3,}/u.test(t)) return `${label} looks like random text`;
+  return "";
+};
+const logoUrlError = (v) => {
+  const t = String(v ?? "").trim();
+  if (!t) return "";
+  if (t.length > LOGO_URL_MAX) return `Logo URL must be at most ${LOGO_URL_MAX} characters`;
+  if (!/^https?:\/\/\S+\.\S+$/i.test(t)) return "Enter a valid URL starting with http:// or https://";
+  return "";
+};
+const websiteError = (v) => {
+  const t = String(v ?? "").trim();
+  if (!t) return "";
+  if (t.length > WEB_MAX) return `Website must be at most ${WEB_MAX} characters`;
+  if (!/^(https?:\/\/)?[^\s/.]+\.[^\s]{2,}$/i.test(t)) return "Enter a valid website, e.g. company.com";
+  return "";
+};
+const toHref = (w) => (/^https?:\/\//i.test(w) ? w : `https://${w}`);
 const getInitials = (n = "") =>
   n
     .split(" ")
@@ -1036,10 +1067,27 @@ function ViewModal({ company, onClose, onEdit, dark }) {
                     gap: 6,
                   }}
                 >
-                  {lbl === "Website" && (
-                    <ExternalLink size={12} color={labelCol} />
+                  {lbl === "Website" ? (
+                    <a
+                      href={toHref(String(val))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        color: "#0891b2",
+                        textDecoration: "underline",
+                        wordBreak: "break-all",
+                      }}
+                    >
+                      <ExternalLink size={12} color="#0891b2" />
+                      {val}
+                    </a>
+                  ) : (
+                    <span style={{ wordBreak: "break-word" }}>{val}</span>
                   )}
-                  {val}
                 </div>
               </div>
             ) : null,
@@ -1101,11 +1149,34 @@ const EMPTY = {
   shortName: "",
   description: "",
   website: "",
-  category: "Technology Partner",
-  status: "Active",
+  category: "",
+  status: "",
   logoUrl: "",
   uploadedLogo: null,
 };
+/* Inline error + character counter under a field */
+function FieldMeta({ error, len, max }) {
+  if (!error && max == null) return null;
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        gap: 8,
+        marginTop: 3,
+        fontSize: 11,
+      }}
+    >
+      <span style={{ color: "#ef4444" }}>{error || ""}</span>
+      {max != null && (
+        <span style={{ color: "#94a3b8", flexShrink: 0 }}>
+          {len}/{max}
+        </span>
+      )}
+    </div>
+  );
+}
+
 const MIN_DRAWER = 400;
 const DEFAULT_DRAWER = 520;
 const MAX_DRAWER = 700;
@@ -1124,6 +1195,12 @@ function CompanyDrawer({
   const [logoTab, setLogoTab] = useState("upload");
   const [dragOver, setDragOver] = useState(false);
   const [companyDrop, setCompanyDrop] = useState(false);
+  // The preset picked in "Select Existing Company" is tracked on its own so
+  // typing in "Company Name" never changes what that dropdown shows.
+  const [presetName, setPresetName] = useState("");
+  const [presetQuery, setPresetQuery] = useState("");
+  const [autoFilled, setAutoFilled] = useState(false);
+  const [errors, setErrors] = useState({});
   const fileRef = useRef(null);
   const dropRef = useRef(null);
   const isEdit = mode === "edit";
@@ -1133,6 +1210,10 @@ function CompanyDrawer({
       setForm(initial || EMPTY);
       setLogoTab("upload");
       setCompanyDrop(false);
+      setPresetName("");
+      setPresetQuery("");
+      setAutoFilled(false);
+      setErrors({});
     }
   }, [open, initial]);
   useEffect(() => {
@@ -1144,7 +1225,30 @@ function CompanyDrawer({
     return () => document.removeEventListener("mousedown", h);
   }, []);
 
-  const set = (f, v) => setForm((p) => ({ ...p, [f]: v }));
+  const set = (f, v) => {
+    setForm((p) => ({ ...p, [f]: v }));
+    setErrors((e) => (e[f] ? { ...e, [f]: undefined } : e));
+  };
+  // Clearing the name after picking a preset also clears everything that the
+  // preset filled in.
+  const changeName = (v) => {
+    if (!v.trim() && autoFilled) {
+      setForm((p) => ({
+        ...p,
+        name: "",
+        shortName: "",
+        description: "",
+        website: "",
+        category: "",
+        logoUrl: "",
+        uploadedLogo: null,
+      }));
+      setPresetName("");
+      setAutoFilled(false);
+      return;
+    }
+    set("name", v);
+  };
   const handleFile = (file) => {
     if (!file) return;
     const r = new FileReader();
@@ -1153,6 +1257,10 @@ function CompanyDrawer({
   };
   const pickCompany = (name) => {
     const info = SEED.find((s) => s.name === name) || {};
+    setPresetName(name);
+    setPresetQuery("");
+    setAutoFilled(true);
+    setErrors({});
     setForm((p) => ({
       ...p,
       name,
@@ -1165,8 +1273,29 @@ function CompanyDrawer({
     }));
     setCompanyDrop(false);
   };
+  const chooseCustomCompany = (text) => {
+    // Lets the admin enter a company that is not in the preset list.
+    setPresetName("");
+    setAutoFilled(false);
+    setForm((p) => ({ ...p, name: text.trim().slice(0, NAME_MAX) }));
+    setPresetQuery("");
+    setCompanyDrop(false);
+  };
   const handleSave = () => {
-    if (!form.name.trim()) return;
+    const errs = {
+      name: textError(form.name, "Company name", { min: 2, max: NAME_MAX }),
+      shortName: textError(form.shortName, "Short name", { min: 2, max: SHORT_MAX, required: false }),
+      description: textError(form.description, "Description", { min: 5, max: DESC_MAX, required: false }),
+      website: websiteError(form.website),
+      category: form.category ? "" : "Please select a category",
+      status: form.status ? "" : "Please select a status",
+      logoUrl: logoTab === "url" || form.logoUrl ? logoUrlError(form.logoUrl) : "",
+    };
+    Object.keys(errs).forEach((k) => !errs[k] && delete errs[k]);
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      return;
+    }
     onSave({
       ...form,
       name: form.name.trim(),
@@ -1517,12 +1646,17 @@ function CompanyDrawer({
                   </div>
                 )}
                 {logoTab === "url" && (
-                  <input
-                    style={INP}
-                    placeholder="https://logo.clearbit.com/company.com"
-                    value={form.logoUrl}
-                    onChange={(e) => set("logoUrl", e.target.value)}
-                  />
+                  <div>
+                    <label style={LBL}>Logo URL</label>
+                    <input
+                      style={{ ...INP, borderColor: errors.logoUrl ? "#ef4444" : borderCol }}
+                      placeholder="https://logo.clearbit.com/company.com"
+                      value={form.logoUrl}
+                      maxLength={LOGO_URL_MAX}
+                      onChange={(e) => set("logoUrl", e.target.value)}
+                    />
+                    <FieldMeta error={errors.logoUrl} len={form.logoUrl.length} max={LOGO_URL_MAX} />
+                  </div>
                 )}
               </div>
               <div ref={dropRef} style={{ position: "relative" }}>
@@ -1536,7 +1670,7 @@ function CompanyDrawer({
                     border: `1px solid ${borderCol}`,
                     background: bodyBg,
                     fontSize: 13,
-                    color: form.name
+                    color: presetName
                       ? dark
                         ? "#f1f5f9"
                         : "#1e293b"
@@ -1553,15 +1687,15 @@ function CompanyDrawer({
                   <span
                     style={{ display: "flex", alignItems: "center", gap: 8 }}
                   >
-                    {form.name && LOGO_MAP[form.name] && (
+                    {presetName && LOGO_MAP[presetName] && (
                       <img
-                        src={LOGO_MAP[form.name]}
+                        src={LOGO_MAP[presetName]}
                         alt=""
                         style={{ width: 16, height: 16, objectFit: "contain" }}
                         onError={(e) => (e.target.style.display = "none")}
                       />
                     )}
-                    {form.name || "Pick a company to auto-fill…"}
+                    {presetName || "Pick a company to auto-fill…"}
                   </span>
                   {companyDrop ? (
                     <ChevronUp size={14} color={labelCol} />
@@ -1585,7 +1719,50 @@ function CompanyDrawer({
                       overflowY: "auto",
                     }}
                   >
-                    {DROPDOWN_COMPANIES.map((name) => (
+                    <div style={{ padding: 8, borderBottom: `1px solid ${dark ? "#0f172a" : "#f1f5f9"}` }}>
+                      <input
+                        className="tgc-input"
+                        autoFocus
+                        value={presetQuery}
+                        maxLength={NAME_MAX}
+                        onChange={(e) => setPresetQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && presetQuery.trim()) {
+                            const hit = DROPDOWN_COMPANIES.find(
+                              (n) => n.toLowerCase() === presetQuery.trim().toLowerCase(),
+                            );
+                            hit ? pickCompany(hit) : chooseCustomCompany(presetQuery);
+                          }
+                        }}
+                        placeholder="Search or type a new company..."
+                        style={{ ...INP, padding: "8px 10px" }}
+                      />
+                    </div>
+                    {presetQuery.trim() &&
+                      !DROPDOWN_COMPANIES.some(
+                        (n) => n.toLowerCase() === presetQuery.trim().toLowerCase(),
+                      ) && (
+                        <div
+                          onClick={() => chooseCustomCompany(presetQuery)}
+                          style={{
+                            padding: "9px 14px",
+                            cursor: "pointer",
+                            fontSize: 13,
+                            fontWeight: 600,
+                            color: "#0891b2",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 8,
+                            borderBottom: `1px solid ${dark ? "#0f172a" : "#f1f5f9"}`,
+                            wordBreak: "break-word",
+                          }}
+                        >
+                          <Plus size={14} /> Add "{presetQuery.trim()}" as a new company
+                        </div>
+                      )}
+                    {DROPDOWN_COMPANIES.filter((n) =>
+                      n.toLowerCase().includes(presetQuery.trim().toLowerCase()),
+                    ).map((name) => (
                       <div
                         key={name}
                         onClick={() => pickCompany(name)}
@@ -1636,39 +1813,47 @@ function CompanyDrawer({
                 <div>
                   <label style={LBL}>Company Name *</label>
                   <input
-                    style={INP}
+                    style={{ ...INP, borderColor: errors.name ? "#ef4444" : borderCol }}
                     placeholder="e.g. Google Cloud"
                     value={form.name}
-                    onChange={(e) => set("name", e.target.value)}
+                    maxLength={NAME_MAX}
+                    onChange={(e) => changeName(e.target.value)}
                   />
+                  <FieldMeta error={errors.name} len={form.name.length} max={NAME_MAX} />
                 </div>
                 <div>
                   <label style={LBL}>Short Name</label>
                   <input
-                    style={INP}
+                    style={{ ...INP, borderColor: errors.shortName ? "#ef4444" : borderCol }}
                     placeholder="e.g. GGL"
                     value={form.shortName}
+                    maxLength={SHORT_MAX}
                     onChange={(e) => set("shortName", e.target.value)}
                   />
+                  <FieldMeta error={errors.shortName} len={form.shortName.length} max={SHORT_MAX} />
                 </div>
               </div>
               <div>
                 <label style={LBL}>Description</label>
                 <textarea
-                  style={{ ...INP, resize: "vertical", minHeight: 64 }}
+                  style={{ ...INP, resize: "vertical", minHeight: 64, borderColor: errors.description ? "#ef4444" : borderCol }}
                   placeholder="Brief description..."
                   value={form.description}
+                  maxLength={DESC_MAX}
                   onChange={(e) => set("description", e.target.value)}
                 />
+                <FieldMeta error={errors.description} len={form.description.length} max={DESC_MAX} />
               </div>
               <div>
                 <label style={LBL}>Website</label>
                 <input
-                  style={INP}
+                  style={{ ...INP, borderColor: errors.website ? "#ef4444" : borderCol }}
                   placeholder="e.g. company.com"
                   value={form.website}
+                  maxLength={WEB_MAX}
                   onChange={(e) => set("website", e.target.value)}
                 />
+                <FieldMeta error={errors.website} len={form.website.length} max={WEB_MAX} />
               </div>
               <div
                 style={{
@@ -1678,27 +1863,31 @@ function CompanyDrawer({
                 }}
               >
                 <div>
-                  <label style={LBL}>Category</label>
+                  <label style={LBL}>Category *</label>
                   <select
-                    style={{ ...INP, cursor: "pointer" }}
+                    style={{ ...INP, cursor: "pointer", borderColor: errors.category ? "#ef4444" : borderCol }}
                     value={form.category}
                     onChange={(e) => set("category", e.target.value)}
                   >
+                    <option value="">Select a category</option>
                     <option>Technology Partner</option>
                     <option>Business Partner</option>
                     <option>Texora Product</option>
                   </select>
+                  <FieldMeta error={errors.category} />
                 </div>
                 <div>
-                  <label style={LBL}>Status</label>
+                  <label style={LBL}>Status *</label>
                   <select
-                    style={{ ...INP, cursor: "pointer" }}
+                    style={{ ...INP, cursor: "pointer", borderColor: errors.status ? "#ef4444" : borderCol }}
                     value={form.status}
                     onChange={(e) => set("status", e.target.value)}
                   >
+                    <option value="">Please select status</option>
                     <option>Active</option>
                     <option>Inactive</option>
                   </select>
+                  <FieldMeta error={errors.status} />
                 </div>
               </div>
               {form.name.trim() && (
@@ -1893,6 +2082,8 @@ function CarouselSection({
   const nextRef = useRef(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [swiperInst, setSwiperInst] = useState(null);
+  // true when every card already fits, so arrows/pagination are not needed
+  const [locked, setLocked] = useState(false);
   const containerRef = useRef(null);
 
   const card = dark ? "#1e293b" : "#ffffff";
@@ -1905,8 +2096,11 @@ function CarouselSection({
     // Dynamic import-like using global Swiper from CDN loaded in parent
     const sw = new window.Swiper(swiperRef.current, {
       slidesPerView: 1,
-      spaceBetween: 16,
-      loop: items.length > 5,
+      spaceBetween: 12,
+      loop: false,
+      rewind: true,
+      watchOverflow: true,
+      breakpointsBase: "container",
       autoplay: {
         delay: 4000,
         disableOnInteraction: false,
@@ -1924,11 +2118,16 @@ function CarouselSection({
         slideChange(s) {
           setActiveIdx(s.realIndex);
         },
+        init(sw) { setLocked(sw.isLocked); },
+        lock() { setLocked(true); },
+        unlock() { setLocked(false); },
+        resize(sw) { setLocked(sw.isLocked); },
       },
       breakpoints: {
-        480: { slidesPerView: 2, spaceBetween: 14 },
-        768: { slidesPerView: slidesPerView.tablet || 3, spaceBetween: 14 },
-        1200: { slidesPerView: slidesPerView.desktop || 5, spaceBetween: 16 },
+        340: { slidesPerView: 2, spaceBetween: 12 },
+        540: { slidesPerView: 3, spaceBetween: 12 },
+        740: { slidesPerView: 4, spaceBetween: 14 },
+        940: { slidesPerView: slidesPerView.desktop || 5, spaceBetween: 14 },
       },
     });
     setSwiperInst(sw);
@@ -2077,7 +2276,7 @@ function CarouselSection({
       <div style={{ position: "relative" }}>
         {/* Prev/Next Arrows */}
         <button
-          ref={prevRef}
+          ref={prevRef} className={locked ? "tgc-hide" : undefined} aria-label="Previous"
           style={{
             position: "absolute",
             left: -14,
@@ -2113,7 +2312,7 @@ function CarouselSection({
           />
         </button>
         <button
-          ref={nextRef}
+          ref={nextRef} className={locked ? "tgc-hide" : undefined} aria-label="Next"
           style={{
             position: "absolute",
             right: -14,
@@ -2147,7 +2346,7 @@ function CarouselSection({
         <div
           ref={swiperRef}
           className="swiper"
-          style={{ overflow: "hidden", padding: "4px 2px 32px" }}
+          style={{ overflow: "hidden", padding: locked ? "4px 2px 4px" : "4px 2px 32px" }}
         >
           <div className="swiper-wrapper">
             {items.map((item, idx) => (
@@ -2215,12 +2414,13 @@ function PartnerCard({ company, onEdit, onDelete, onView, dark }) {
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        <div
-          style={{
-            width: 44,
+        alignItems: "flex-start",
+        gap: 6,
+      }}
+    >
+      <div
+        style={{
+          width: 44,
             height: 44,
             borderRadius: 10,
             background: `${color}15`,
@@ -2255,6 +2455,8 @@ function PartnerCard({ company, onEdit, onDelete, onView, dark }) {
           style={{
             fontSize: 9,
             fontWeight: 700,
+            whiteSpace: "nowrap",
+            flexShrink: 0,
             padding: "2px 7px",
             borderRadius: 20,
             background:
@@ -2268,7 +2470,7 @@ function PartnerCard({ company, onEdit, onDelete, onView, dark }) {
           {company.status}
         </span>
       </div>
-      <div style={{ flex: 1 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
             fontWeight: 700,
@@ -2276,6 +2478,7 @@ function PartnerCard({ company, onEdit, onDelete, onView, dark }) {
             color,
             fontFamily: "'Sora',sans-serif",
             marginBottom: 2,
+            overflowWrap: "anywhere",
           }}
         >
           {company.name}
@@ -2300,8 +2503,10 @@ function PartnerCard({ company, onEdit, onDelete, onView, dark }) {
               color: sub,
               marginTop: 4,
               display: "flex",
-              alignItems: "center",
+              alignItems: "flex-start",
               gap: 3,
+              wordBreak: "break-all",
+              overflow: "hidden",
             }}
           >
             <ExternalLink size={9} />
@@ -2345,7 +2550,10 @@ function PartnerCard({ company, onEdit, onDelete, onView, dark }) {
             }}
             style={{
               flex: 1,
-              padding: "5px 0",
+              minWidth: 0,
+              padding: "5px 2px",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
               borderRadius: 6,
               fontSize: 10,
               fontWeight: 600,
@@ -2425,12 +2633,13 @@ function ProductCard({ prod, idx, onEdit, onDelete, onView, dark }) {
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        <div
-          style={{
-            width: 44,
+        alignItems: "flex-start",
+        gap: 6,
+      }}
+    >
+      <div
+        style={{
+          width: 44,
             height: 44,
             borderRadius: 10,
             background: `${prodColor}15`,
@@ -2470,6 +2679,8 @@ function ProductCard({ prod, idx, onEdit, onDelete, onView, dark }) {
           style={{
             fontSize: 9,
             fontWeight: 700,
+            whiteSpace: "nowrap",
+            flexShrink: 0,
             padding: "2px 7px",
             borderRadius: 20,
             background:
@@ -2483,7 +2694,7 @@ function ProductCard({ prod, idx, onEdit, onDelete, onView, dark }) {
           {prod.status}
         </span>
       </div>
-      <div style={{ flex: 1 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
             fontWeight: 700,
@@ -2491,6 +2702,7 @@ function ProductCard({ prod, idx, onEdit, onDelete, onView, dark }) {
             color: prodColor,
             fontFamily: "'Sora',sans-serif",
             marginBottom: 2,
+            overflowWrap: "anywhere",
           }}
         >
           {prod.name}
@@ -2515,8 +2727,10 @@ function ProductCard({ prod, idx, onEdit, onDelete, onView, dark }) {
               color: sub,
               marginTop: 4,
               display: "flex",
-              alignItems: "center",
+              alignItems: "flex-start",
               gap: 3,
+              wordBreak: "break-all",
+              overflow: "hidden",
             }}
           >
             <ExternalLink size={9} />
@@ -2584,7 +2798,10 @@ function ProductCard({ prod, idx, onEdit, onDelete, onView, dark }) {
             }}
             style={{
               flex: 1,
-              padding: "5px 0",
+              minWidth: 0,
+              padding: "5px 2px",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
               borderRadius: 6,
               fontSize: 10,
               fontWeight: 600,
@@ -2640,6 +2857,7 @@ export default function TopGlobalCompanies() {
   const [deleteCo, setDeleteCo] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [quickName, setQuickName] = useState("");
+  const [quickCat, setQuickCat] = useState("");
   const [dropOpen, setDropOpen] = useState(false);
   const [viewAllModal, setViewAllModal] = useState(null); // {title,items,icon,color}
   const [drawerWidth, setDrawerWidth] = useState(DEFAULT_DRAWER);
@@ -2791,26 +3009,29 @@ export default function TopGlobalCompanies() {
       fetchStats();
     } catch (err) {
       console.error("Failed to save company", err);
-      toast("Failed to save company", "error");
+      toast(err?.response?.data?.message || "Failed to save company", "error");
     }
   };
 
   const handleQuickAdd = async () => {
-    if (!quickName.trim()) return;
+    const nameErr = textError(quickName, "Company name", { min: 2, max: NAME_MAX });
+    if (nameErr) return toast(nameErr, "error");
+    if (!quickCat) return toast("Please select a category", "error");
     try {
       const { data } = await courseService.createCompany({
         name: quickName.trim(),
-        category: "Business Partner",
+        category: quickCat,
         status: "Active",
       });
       setQuickName("");
+      setQuickCat("");
       setDropOpen(false);
       toast(`${data.name} added!`, "success");
       fetchCompanies();
       fetchStats();
     } catch (err) {
       console.error("Failed to quick-add company", err);
-      toast("Failed to add company", "error");
+      toast(err?.response?.data?.message || "Failed to add company", "error");
     }
   };
 
@@ -2855,6 +3076,22 @@ export default function TopGlobalCompanies() {
     },
   ];
 
+  const STAT_FILTER = {
+    "Total Companies": ["All", "All"],
+    "Tech Partners": ["Technology Partner", "All"],
+    "Business Partners": ["Business Partner", "All"],
+    "Texora Products": ["Texora Product", "All"],
+    Active: ["All", "Active"],
+  };
+  const applyStatCard = (label) => {
+    const [c, st] = STAT_FILTER[label] || ["All", "All"];
+    setCatFilter(c);
+    setStatFilter(st);
+  };
+  const isActiveStat = (label) => {
+    const [c, st] = STAT_FILTER[label] || [];
+    return catFilter === c && statFilter === st;
+  };
   const fpill = (active, col = "#0891b2") => ({
     padding: "7px 13px",
     borderRadius: 8,
@@ -2904,6 +3141,8 @@ export default function TopGlobalCompanies() {
         .swiper-pagination-bullet{background:${dark ? "#334155" : "#cbd5e1"}!important;opacity:1!important;width:6px!important;height:6px!important}
         .swiper-pagination-bullet-active{background:#0891b2!important;width:18px!important;border-radius:3px!important}
         .swiper-button-disabled{opacity:0.35!important}
+ .tgc-hide{display:none!important}
+ .swiper-pagination-lock{display:none!important}
       `}</style>
 
       <div
@@ -3044,12 +3283,36 @@ export default function TopGlobalCompanies() {
                       }}
                     >
                       Quick Add Company
-                    </div>
+              </div>
+              <select
+                className="tgc-input"
+                value={quickCat}
+                onChange={(e) => setQuickCat(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "9px 12px",
+                  borderRadius: 8,
+                  border: `1px solid ${borderCol}`,
+                  fontSize: 13,
+                  background: inputBg,
+                  color: quickCat ? inputText : mutedText,
+                  fontFamily: "inherit",
+                  marginBottom: 8,
+                  boxSizing: "border-box",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="">Select a category *</option>
+                <option>Technology Partner</option>
+                <option>Business Partner</option>
+                <option>Texora Product</option>
+              </select>
                     <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
                       <input
                         className="tgc-input"
                         value={quickName}
-                        onChange={(e) => setQuickName(e.target.value)}
+                        maxLength={NAME_MAX}
+                  onChange={(e) => setQuickName(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleQuickAdd()}
                         placeholder="Company name..."
                         style={{
@@ -3142,13 +3405,29 @@ export default function TopGlobalCompanies() {
             {statCards.map((s) => (
               <div
                 key={s.label}
-                style={{
+              role="button"
+              tabIndex={0}
+              title={`Show ${s.label}`}
+              onClick={() => applyStatCard(s.label)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  applyStatCard(s.label);
+                }
+              }}
+              style={{
                   background: cardBg,
                   borderRadius: 14,
                   padding: "14px 16px",
                   border: `1px solid ${borderCol}`,
                   borderLeft: `4px solid ${s.color}`,
-                  boxShadow: dark ? "none" : "0 2px 8px rgba(0,0,0,0.04)",
+                  cursor: "pointer",
+                transition: "all 0.15s",
+                boxShadow: isActiveStat(s.label)
+                  ? `0 0 0 2px ${s.color}`
+                  : dark
+                    ? "none"
+                    : "0 2px 8px rgba(0,0,0,0.04)",
                 }}
               >
                 <div
@@ -3227,8 +3506,20 @@ export default function TopGlobalCompanies() {
                 }}
               />
             </div>
-            <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-              {[
+            <div
+            style={{
+              display: "flex",
+              gap: 5,
+              flexWrap: "wrap",
+              alignItems: "center",
+              padding: "4px 6px",
+              borderRadius: 11,
+              border: `1px solid ${borderCol}`,
+              background: dark ? "rgba(255,255,255,0.03)" : "#f8fafc",
+            }}
+          >
+            <span style={{ fontSize: 10, fontWeight: 700, color: mutedText, textTransform: "uppercase", letterSpacing: "0.05em", padding: "0 4px" }}>Category</span>
+            {[
                 "All",
                 "Technology Partner",
                 "Business Partner",
@@ -3247,8 +3538,19 @@ export default function TopGlobalCompanies() {
                 </button>
               ))}
             </div>
-            <div style={{ display: "flex", gap: 5 }}>
-              {["All", "Active", "Inactive"].map((st) => (
+            <div
+            style={{
+              display: "flex",
+              gap: 5,
+              alignItems: "center",
+              padding: "4px 6px",
+              borderRadius: 11,
+              border: `1px solid ${borderCol}`,
+              background: dark ? "rgba(255,255,255,0.03)" : "#f8fafc",
+            }}
+          >
+            <span style={{ fontSize: 10, fontWeight: 700, color: mutedText, textTransform: "uppercase", letterSpacing: "0.05em", padding: "0 4px" }}>Status</span>
+            {["All", "Active", "Inactive"].map((st) => (
                 <button
                   key={st}
                   onClick={() => setStatFilter(st)}
@@ -3556,6 +3858,7 @@ function ProductCarousel({ items, onEdit, onDelete, onView, dark }) {
   const swiperRef = useRef(null);
   const prevRef = useRef(null);
   const nextRef = useRef(null);
+  const [locked, setLocked] = useState(false);
   const card = dark ? "#1e293b" : "#ffffff";
   const bord = dark ? "#334155" : "#e2e8f0";
   const sub = dark ? "#94a3b8" : "#6b7280";
@@ -3564,8 +3867,11 @@ function ProductCarousel({ items, onEdit, onDelete, onView, dark }) {
     if (!swiperRef.current || !window.Swiper) return;
     const sw = new window.Swiper(swiperRef.current, {
       slidesPerView: 1,
-      spaceBetween: 16,
-      loop: items.length > 5,
+      spaceBetween: 12,
+      loop: false,
+      rewind: true,
+      watchOverflow: true,
+      breakpointsBase: "container",
       autoplay: {
         delay: 4500,
         disableOnInteraction: false,
@@ -3577,9 +3883,16 @@ function ProductCarousel({ items, onEdit, onDelete, onView, dark }) {
       },
       navigation: { prevEl: prevRef.current, nextEl: nextRef.current },
       breakpoints: {
-        480: { slidesPerView: 2, spaceBetween: 14 },
-        768: { slidesPerView: 3, spaceBetween: 14 },
-        1200: { slidesPerView: 5, spaceBetween: 16 },
+        340: { slidesPerView: 2, spaceBetween: 12 },
+        540: { slidesPerView: 3, spaceBetween: 12 },
+        740: { slidesPerView: 4, spaceBetween: 14 },
+        940: { slidesPerView: 5, spaceBetween: 14 },
+      },
+      on: {
+        init(sw) { setLocked(sw.isLocked); },
+        lock() { setLocked(true); },
+        unlock() { setLocked(false); },
+        resize(sw) { setLocked(sw.isLocked); },
       },
     });
     return () => {
@@ -3592,7 +3905,7 @@ function ProductCarousel({ items, onEdit, onDelete, onView, dark }) {
   return (
     <div style={{ position: "relative" }}>
       <button
-        ref={prevRef}
+        ref={prevRef} className={locked ? "tgc-hide" : undefined} aria-label="Previous"
         style={{
           position: "absolute",
           left: -14,
@@ -3614,7 +3927,7 @@ function ProductCarousel({ items, onEdit, onDelete, onView, dark }) {
         <ChevronLeft size={16} color={sub} />
       </button>
       <button
-        ref={nextRef}
+        ref={nextRef} className={locked ? "tgc-hide" : undefined} aria-label="Next"
         style={{
           position: "absolute",
           right: -14,
@@ -3638,7 +3951,7 @@ function ProductCarousel({ items, onEdit, onDelete, onView, dark }) {
       <div
         ref={swiperRef}
         className="swiper"
-        style={{ overflow: "hidden", padding: "4px 2px 32px" }}
+        style={{ overflow: "hidden", padding: locked ? "4px 2px 4px" : "4px 2px 32px" }}
       >
         <div className="swiper-wrapper">
           {items.map((prod, idx) => (

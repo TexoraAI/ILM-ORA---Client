@@ -38,8 +38,8 @@ const STAT_ROW_1 = [
     sub: "Today across all services",
     badge: "+12%",
     tone: "up",
-    bg: "linear-gradient(135deg,#EFF6FF 0%,#DBEAFE 100%)",
-    border: "#BFDBFE",
+    bg: "linear-gradient(135deg,rgba(59,130,246,0.08) 0%,rgba(59,130,246,0.12) 100%)",
+    border: "rgba(59,130,246,0.28)",
     iconBg: "linear-gradient(135deg,#3B82F6,#2563EB)",
     dot: "#3B82F6",
   },
@@ -50,8 +50,8 @@ const STAT_ROW_1 = [
     sub: "Failed actions today",
     badge: "-3%",
     tone: "up", // fewer failures is good
-    bg: "linear-gradient(135deg,#FAF5FF 0%,#EDE9FE 100%)",
-    border: "#DDD6FE",
+    bg: "linear-gradient(135deg,rgba(139,92,246,0.08) 0%,rgba(139,92,246,0.12) 100%)",
+    border: "rgba(139,92,246,0.28)",
     iconBg: "linear-gradient(135deg,#A855F7,#7C3AED)",
     dot: "#8B5CF6",
   },
@@ -62,8 +62,8 @@ const STAT_ROW_1 = [
     sub: "1 service degraded",
     badge: "+0%",
     tone: "neutral",
-    bg: "linear-gradient(135deg,#F0FDF4 0%,#DCFCE7 100%)",
-    border: "#BBF7D0",
+    bg: "linear-gradient(135deg,rgba(34,197,94,0.08) 0%,rgba(34,197,94,0.12) 100%)",
+    border: "rgba(34,197,94,0.28)",
     iconBg: "linear-gradient(135deg,#22C55E,#16A34A)",
     dot: "#22C55E",
   },
@@ -74,8 +74,8 @@ const STAT_ROW_1 = [
     sub: "Messages behind",
     badge: "WARN",
     tone: "warn",
-    bg: "linear-gradient(135deg,#F0FDFA 0%,#CCFBF1 100%)",
-    border: "#99F6E4",
+    bg: "linear-gradient(135deg,rgba(20,184,166,0.08) 0%,rgba(20,184,166,0.12) 100%)",
+    border: "rgba(20,184,166,0.28)",
     iconBg: "linear-gradient(135deg,#14B8A6,#0D9488)",
     dot: "#14B8A6",
   },
@@ -89,8 +89,8 @@ const STAT_ROW_2 = [
     sub: "Unique users today",
     badge: "+8%",
     tone: "up",
-    bg: "linear-gradient(135deg,#FEFCE8 0%,#FEF9C3 100%)",
-    border: "#FDE68A",
+    bg: "linear-gradient(135deg,rgba(234,179,8,0.08) 0%,rgba(234,179,8,0.12) 100%)",
+    border: "rgba(234,179,8,0.3)",
     iconBg: "linear-gradient(135deg,#FACC15,#EAB308)",
     dot: "#EAB308",
   },
@@ -101,8 +101,8 @@ const STAT_ROW_2 = [
     sub: "Needs attention",
     badge: "CRIT",
     tone: "crit",
-    bg: "linear-gradient(135deg,#FEF2F2 0%,#FEE2E2 100%)",
-    border: "#FECACA",
+    bg: "linear-gradient(135deg,rgba(239,68,68,0.08) 0%,rgba(239,68,68,0.12) 100%)",
+    border: "rgba(239,68,68,0.28)",
     iconBg: "linear-gradient(135deg,#EF4444,#DC2626)",
     dot: "#EF4444",
   },
@@ -113,8 +113,8 @@ const STAT_ROW_2 = [
     sub: "Last 60 minutes",
     badge: "+25%",
     tone: "up",
-    bg: "linear-gradient(135deg,#FDF2F8 0%,#FCE7F3 100%)",
-    border: "#FBCFE8",
+    bg: "linear-gradient(135deg,rgba(236,72,153,0.08) 0%,rgba(236,72,153,0.12) 100%)",
+    border: "rgba(236,72,153,0.28)",
     iconBg: "linear-gradient(135deg,#EC4899,#DB2777)",
     dot: "#EC4899",
   },
@@ -125,8 +125,8 @@ const STAT_ROW_2 = [
     sub: "Growing at 180MB/day",
     badge: "+7%",
     tone: "up",
-    bg: "linear-gradient(135deg,#ECFEFF 0%,#CFFAFE 100%)",
-    border: "#A5F3FC",
+    bg: "linear-gradient(135deg,rgba(6,182,212,0.08) 0%,rgba(6,182,212,0.12) 100%)",
+    border: "rgba(6,182,212,0.28)",
     iconBg: "linear-gradient(135deg,#06B6D4,#0891B2)",
     dot: "#06B6D4",
   },
@@ -304,39 +304,43 @@ function StatCard({
   sub,
   badge,
   tone,
-  bg,
-  border,
-  iconBg,
   dot,
 }) {
+  // Same card as AnalyticsDashboard's StatCard: tinted icon box, 18px value,
+  // small trend pill, label + coloured sub-line.
+  const rgb = [1, 3, 5].map((i) => parseInt(dot.slice(i, i + 2), 16)).join(",");
   return (
     <div
-      className="rounded-2xl p-5 shadow-sm"
-      style={{ background: bg, border: `1px solid ${border}` }}
+      className="am-stat rounded-xl border border-slate-200 bg-white"
+      style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", minWidth: 0 }}
     >
-      <div className="flex items-start justify-between">
-        <div
-          className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-md"
-          style={{ background: iconBg }}
-        >
-          <Icon size={22} strokeWidth={2.2} />
+      <div
+        style={{
+          width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: `rgba(${rgb},0.12)`, color: dot,
+        }}
+      >
+        <Icon size={18} strokeWidth={1.6} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span className="am-val text-slate-900" style={{ fontSize: 18, lineHeight: 1.2, letterSpacing: "-0.01em" }}>
+            {value}
+          </span>
+          <span className={`rounded-full ${TONE_STYLES[tone]}`} style={{ fontSize: 10, padding: "1px 6px" }}>
+            {badge}
+          </span>
         </div>
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs font-bold ${TONE_STYLES[tone]}`}
+        <div className="text-slate-500" style={{ fontSize: 12, marginTop: 1 }}>{label}</div>
+        <div
+          style={{
+            fontSize: 11, marginTop: 1, color: dot, opacity: 0.9,
+            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          }}
         >
-          {badge}
-        </span>
-      </div>
-      <div className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900">
-        {value}
-      </div>
-      <div className="mt-1 text-sm font-semibold text-slate-700">{label}</div>
-      <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-        <span
-          className="h-1.5 w-1.5 rounded-full"
-          style={{ background: dot }}
-        />
-        {sub}
+          {sub}
+        </div>
       </div>
     </div>
   );
@@ -348,7 +352,7 @@ function Card({ title, subtitle, children, className = "" }) {
       className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}
     >
       <div className="mb-4">
-        <h3 className="text-base font-bold text-slate-900">{title}</h3>
+        <h3 className="text-base text-slate-900">{title}</h3>
         {subtitle && (
           <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
         )}
@@ -395,7 +399,7 @@ export default function AuditOverviewPage({ embedded = false } = {}) {
 
   return (
     <div
-      className={`relative bg-white text-slate-900 ${embedded ? "" : "min-h-screen"}`}
+      className={`relative ${embedded ? "" : "min-h-screen bg-white text-slate-900"}`}
       style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
     >
       {!embedded && (
@@ -483,22 +487,22 @@ export default function AuditOverviewPage({ embedded = false } = {}) {
         </>
       )}
 
-      <main className="space-y-6 px-4 py-6 pl-6 sm:px-8">
+      <main className={`space-y-4 ${embedded ? "" : "px-4 py-6 sm:px-8"}`}>
         {/* Page title */}
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="am-h1">
             Audit Overview
           </h1>
           <p className="mt-1 text-sm text-slate-500" suppressHydrationWarning>{today}</p>
         </div>
 
         {/* Rows 1 & 2: stat cards */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {STAT_ROW_1.map((s) => (
             <StatCard key={s.label} {...s} />
           ))}
         </section>
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {STAT_ROW_2.map((s) => (
             <StatCard key={s.label} {...s} />
           ))}
@@ -518,18 +522,18 @@ export default function AuditOverviewPage({ embedded = false } = {}) {
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#E2E8F0"
+                    stroke="var(--am-grid)"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="time"
                     ticks={HOUR_TICKS}
-                    tick={{ fontSize: 11, fill: "#64748B" }}
+                    tick={{ fontSize: 11, fill: "var(--am-axis)" }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: "#64748B" }}
+                    tick={{ fontSize: 11, fill: "var(--am-axis)" }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -580,18 +584,18 @@ export default function AuditOverviewPage({ embedded = false } = {}) {
                   </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#E2E8F0"
+                    stroke="var(--am-grid)"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="time"
                     ticks={HOUR_TICKS}
-                    tick={{ fontSize: 11, fill: "#64748B" }}
+                    tick={{ fontSize: 11, fill: "var(--am-axis)" }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: "#64748B" }}
+                    tick={{ fontSize: 11, fill: "var(--am-axis)" }}
                     axisLine={false}
                     tickLine={false}
                   />

@@ -173,13 +173,7 @@ const NAV = [
     ],
   },
 
-  {
-    type: "item", // ✅ NEW — Sales Management
-    label: "Sales Management",
-    path: "/superadmin/sales-management",
-    icon: ic.sales,
-    permission: null,
-  },
+ 
 
   {
     type: "item",
@@ -1198,8 +1192,8 @@ const SuperAdminNavbar = ({ pendingCount = 0, activeUsers = 0 }) => {
                   <div style={{ padding: "8px 14px", textAlign: "center" }}>
                     <button
                       onClick={() => {
-                        setShowNotif(false);
-                        navigate("/superadmin/audit-monitoring");
+                                               setShowNotif(false);
+                        navigate("/superadmin/notifications");
                       }}
                       style={{
                         fontSize: 11,

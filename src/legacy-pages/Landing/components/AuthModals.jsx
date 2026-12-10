@@ -532,7 +532,13 @@ export default function AuthModals({ showLogin, onCloseLogin, onOpenLogin }) {
         onCloseLogin();
         redirectByRole(role);
       } else {
-        alert("Login failed! Check your credentials.");
+        // 403 with a backend message (e.g. closed organization): show that message
+        const { status, message } = auth.getLastLoginError();
+        alert(
+          status === 403 && message
+            ? message
+            : "Login failed! Check your credentials.",
+        );
       }
     } catch (err) {
       alert(getSpecialErrorMessage(err) || "Login error: " + err.message);

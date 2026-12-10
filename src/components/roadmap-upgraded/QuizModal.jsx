@@ -1,140 +1,125 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Check, Loader2, RotateCcw } from "lucide-react";
+import RuModal from "./RuModal";
 
 /**
- * Renders quizContentJson (a JSON string of shape
- *   { questions: [{ question, options: string[], correctOptionIndex }] }
- * ) as an inline, answerable quiz. Stays entirely on the page - no redirect.
+ * Renders quizContentJson ({ questions: [{ question, options[], correctOptionIndex }] })
+ * as an inline quiz. Score is computed client-side and submitted via
+ * onSubmit(score) -> /resource/{id}/complete (unchanged).
  *
- * Score is computed client-side from the answer key, then submitted as a
- * normal integer via onSubmit(score), which the caller wires to the
- * existing /resource/{id}/complete endpoint.
- *
- * Props:
- *   title           - resource title, shown in the modal header
- *   quizContentJson - raw JSON string from the resource DTO
- *   onSubmit        - (score:number) => Promise
- *   onClose         - () => void
- *   pending         - bool, disables the submit button while saving
+ * Props: title, quizContentJson, onSubmit(score) => Promise<boolean?>, onClose, pending
  */
 export default function QuizModal({ title, quizContentJson, onSubmit, onClose, pending }) {
   const questions = useMemo(() => {
     try {
-      const parsed = JSON.parse(quizContentJson);
-      return Array.isArray(parsed?.questions) ? parsed.questions : [];
+      const parsed = typeof quizContentJson === "string" ? JSON.parse(quizContentJson) : quizContentJson;
+      const list = Array.isArray(parsed?.questions) ? parsed.questions : [];
+      // FIX: drop malformed questions (no options) so they can't block
+      // "Answer all questions" forever.
+      return list.filter((q) => q && Array.isArray(q.options) && q.options.length > 0);
     } catch {
       return [];
     }
   }, [quizContentJson]);
 
-  const [answers, setAnswers] = useState({}); // { [questionIndex]: optionIndex }
-  const [result, setResult] = useState(null); // { correct, total, score } once graded
+  const [answers, setAnswers] = useState({});
+  const [result, setResult] = useState(null);
+  const [saveFailed, setSaveFailed] = useState(false);
 
-  const allAnswered = questions.length > 0 && questions.every((_, i) => answers[i] != null);
+  const answeredCount = questions.filter((_, i) => answers[i] != null).length;
+  const allAnswered = questions.length > 0 && answeredCount === questions.length;
 
   function pick(qIndex, oIndex) {
-    if (result) return; // locked after grading
+    if (result || pending) return;
     setAnswers((a) => ({ ...a, [qIndex]: oIndex }));
   }
 
-  function grade() {
+  async function handleSubmit() {
+    if (!allAnswered || pending || result) return;
     let correct = 0;
     questions.forEach((q, i) => {
-      if (answers[i] === q.correctOptionIndex) correct += 1;
+      // FIX: answer keys sometimes arrive as strings ("2") — compare as numbers.
+      if (Number(answers[i]) === Number(q.correctOptionIndex)) correct += 1;
     });
     const score = Math.round((correct / questions.length) * 100);
     setResult({ correct, total: questions.length, score });
-    return score;
+    setSaveFailed(false);
+    const ok = await onSubmit(score);
+    if (ok === false) setSaveFailed(true);
   }
 
-  async function handleSubmit() {
-    const score = grade();
-    await onSubmit(score);
+  function retry() {
+    setResult(null);
+    setSaveFailed(false);
+  }
+
+  let footer = null;
+  if (questions.length > 0) {
+    footer = result ? (
+      saveFailed ? (
+        <button type="button" className="ru-btn ru-btn-primary" onClick={retry}>
+          <RotateCcw size={16} /> Couldn’t save — try again
+        </button>
+      ) : (
+        <button type="button" className="ru-btn ru-btn-ghost" onClick={onClose} disabled={pending}>
+          {pending ? <><Loader2 size={16} className="ru-spin" /> Saving…</> : "Close"}
+        </button>
+      )
+    ) : (
+      <button type="button" className="ru-btn ru-btn-primary" disabled={!allAnswered || pending} onClick={handleSubmit}>
+        {pending ? (
+          <><Loader2 size={16} className="ru-spin" /> Saving…</>
+        ) : allAnswered ? (
+          <><Check size={16} /> Submit quiz</>
+        ) : (
+          `Answered ${answeredCount} of ${questions.length}`
+        )}
+      </button>
+    );
   }
 
   return (
-    <div
-      style={{
-        position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)",
-        display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          background: "var(--ru-bg, #fff)", borderRadius: 12, padding: 24,
-          width: "min(560px, 92vw)", maxHeight: "85vh", overflowY: "auto",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <h3 style={{ margin: 0 }}>{title}</h3>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.1rem" }}>✕</button>
-        </div>
-
-        {questions.length === 0 ? (
-          <div className="ru-mh-sub">This quiz couldn't be loaded. Try marking it done manually, or regenerate the roadmap.</div>
-        ) : (
-          <>
-            {questions.map((q, qi) => (
-              <div key={qi} style={{ marginBottom: 18 }}>
-                <div style={{ fontWeight: 600, marginBottom: 8 }}>{qi + 1}. {q.question}</div>
-                {(q.options || []).map((opt, oi) => {
-                  const selected = answers[qi] === oi;
-                  const showCorrectness = !!result;
-                  const isCorrectOption = oi === q.correctOptionIndex;
-                  let bg = "transparent";
-                  if (showCorrectness && isCorrectOption) bg = "rgba(34,197,94,0.15)";
-                  else if (showCorrectness && selected && !isCorrectOption) bg = "rgba(239,68,68,0.15)";
-                  else if (selected) bg = "var(--ru-hover, #f2f2f2)";
-
-                  return (
-                    <label
-                      key={oi}
-                      style={{
-                        display: "flex", alignItems: "center", gap: 8, padding: "8px 10px",
-                        borderRadius: 8, background: bg, cursor: result ? "default" : "pointer",
-                        border: "1px solid var(--ru-line, #e5e5e5)", marginBottom: 6,
-                      }}
-                    >
-                      <input
-                        type="radio"
-                        name={`q-${qi}`}
-                        checked={selected}
-                        disabled={!!result}
-                        onChange={() => pick(qi, oi)}
-                      />
-                      <span>{opt}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            ))}
-
-            {result ? (
-              <div style={{ textAlign: "center", padding: "12px 0" }}>
-                <div style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: 4 }}>
-                  Score: {result.score}%
-                </div>
-                <div className="ru-mh-sub" style={{ marginBottom: 12 }}>
-                  {result.correct} of {result.total} correct
-                </div>
-                <button className="ru-tool-btn" onClick={onClose}>Close</button>
-              </div>
-            ) : (
-              <button
-                className="ru-tool-btn"
-                disabled={!allAnswered || pending}
-                onClick={handleSubmit}
-                style={{ width: "100%", padding: "10px 0", marginTop: 8 }}
-              >
-                {pending ? "Saving…" : allAnswered ? "Submit Quiz" : `Answer all ${questions.length} questions`}
-              </button>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+    <RuModal title={title} onClose={onClose} width={600} footer={footer} closeDisabled={!!pending}>
+      {questions.length === 0 ? (
+        <div className="ru-mh-sub">This quiz couldn't be loaded. Try regenerating the roadmap.</div>
+      ) : (
+        <>
+          {result && (
+            <div className="ru-q-result" style={{ marginBottom: 16 }} aria-live="polite">
+              <div className="ru-q-score">Score: {result.score}%</div>
+              <div className="ru-mh-sub">{result.correct} of {result.total} correct</div>
+            </div>
+          )}
+          {questions.map((q, qi) => (
+            <fieldset key={qi} className="ru-q" style={{ border: 0, padding: 0, margin: "0 0 20px" }}>
+              <legend className="ru-q-title">{qi + 1}. {q.question}</legend>
+              {q.options.map((opt, oi) => {
+                const selected = answers[qi] === oi;
+                const isCorrectOption = Number(oi) === Number(q.correctOptionIndex);
+                let cls = "ru-q-opt";
+                if (result && isCorrectOption) cls += " correct";
+                else if (result && selected) cls += " wrong";
+                else if (selected) cls += " selected";
+                if (result) cls += " locked";
+                return (
+                  <label key={oi} className={cls}>
+                    <input
+                      type="radio"
+                      name={`ru-q-${qi}`}
+                      checked={selected}
+                      disabled={!!result || !!pending}
+                      onChange={() => pick(qi, oi)}
+                    />
+                    <span>{opt}</span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          ))}
+        </>
+      )}
+    </RuModal>
   );
 }

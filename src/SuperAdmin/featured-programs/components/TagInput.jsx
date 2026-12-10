@@ -17,6 +17,7 @@ export default function TagInput({
   maxLength = 50,
   maxTags = 30,
   validate,
+  numbered = false, // show #1, #2 ... on chips so they match validation messages
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -56,8 +57,13 @@ export default function TagInput({
 
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2">
-          {value.map((t) => (
+          {value.map((t, i) => (
             <span key={t} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border max-w-full ${colorClass}`}>
+              {numbered && (
+                <span className="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-white/70 text-[10px] font-bold flex items-center justify-center">
+                  {i + 1}
+                </span>
+              )}
               <span className="truncate" title={t}>{t}</span>
               <button type="button" onClick={() => removeTag(t)} className="hover:opacity-60 flex-shrink-0"><X size={11} /></button>
             </span>

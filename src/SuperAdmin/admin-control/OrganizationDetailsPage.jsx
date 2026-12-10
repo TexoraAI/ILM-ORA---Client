@@ -11,6 +11,14 @@ import { useTheme } from "../context/ThemeContext";
 import authService from "../../services/authService";
 import userService from "../../services/userService";
 import {
+  isClosedOrg, closedBadgeFor, isPurgedOrg, purgedText, purgeSuccessText,
+  orgActionRules, purgeCountdownText,
+  RESTORE_TITLE, RESTORE_BUTTON, restoreConfirmText, closeRestoreErrorMessage,
+} from "./orgClosed";
+import OrgAdminsSection from "./OrgAdminsSection";
+import PurgeOrganizationDialog, { PurgeButton } from "./PurgeOrganizationDialog";
+import CleanupStatusPanel from "./CleanupStatusPanel";
+import {
   getDepartmentsByOrg,
   getBranchesByOrg,
   getBatchesByOrg,
@@ -8227,7 +8235,7 @@ const DrawerResizer = () => {
   );
 };
 
-const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false }) => {
+const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false, onOrgChanged }) => {
   const routeParams = useParams();
   const orgId = orgIdProp ?? routeParams?.orgId;
   const navigate = useNavigate();
@@ -8255,6 +8263,60 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
   const [batches, setBatches] = useState([]);
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchError, setBatchError] = useState(null);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
+  const [purgeOpen, setPurgeOpen] = useState(false);
+  const [purgeNotice, setPurgeNotice] = useState("");
+
+  // Purge worked: close the dialog, read the org (and its users) again from the server, show the green notice.
+  const handlePurged = async (name) => {
+    setPurgeOpen(false);
+    try {
+      const fresh = await authService.getOrganizationById(orgId);
+      setOrg(fresh);
+    } catch (err) {
+      console.error("Refresh after purge failed:", err?.response?.status);
+    }
+    try {
+      const list = await userService.getUsersByOrg(orgId);
+      setUsers(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setUsers([]);
+    }
+    if (typeof onOrgChanged === "function") onOrgChanged();
+    setPurgeNotice(purgeSuccessText(name));
+    setTimeout(() => setPurgeNotice(""), 6000);
+  };
+
+  // Restore a closed organization, then re-read it (and its users) from the server.
+  const confirmRestore = async () => {
+    if (restoreBusy || !orgId || isDemoId(orgId)) return;
+    setRestoreBusy(true);
+    setRestoreError("");
+    try {
+      await authService.restoreOrganization(orgId);
+    } catch (err) {
+      console.error("Restore failed:", err);
+      setRestoreError(closeRestoreErrorMessage(err, "restore"));
+      setRestoreBusy(false);
+      return;
+    }
+    try {
+      const fresh = await authService.getOrganizationById(orgId);
+      setOrg(fresh);
+      const list = await userService.getUsersByOrg(orgId);
+      setUsers(Array.isArray(list) ? list : []);
+    } catch (err) {
+      console.error("Refresh after restore failed:", err);
+      setRestoreError("The organization was restored, but the page could not be refreshed. Please reload the page.");
+      setRestoreBusy(false);
+      return;
+    }
+    if (typeof onOrgChanged === "function") onOrgChanged();
+    setRestoreOpen(false);
+    setRestoreBusy(false);
+  };
 
    useEffect(() => {
     if (!orgId) return;
@@ -8345,6 +8407,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
 
   const tabs = [
     { key: "trainers", label: "Trainers", count: trainers.length },
+    { key: "admins", label: "Admins", count: undefined },
     { key: "students", label: "Students", count: students.length },
     { key: "batches", label: "Batch Sessions", count: batches.length },
     { key: "courses", label: "Courses", count: undefined },
@@ -8517,7 +8580,12 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
   const orgStatus = (org.status || "active").toLowerCase();
   const orgPlan = (org.plan || "trial").toLowerCase();
   const [a, b] = avatarColor(orgName);
-  const statusCfg = STATUS_CONFIG[orgStatus] || STATUS_CONFIG.inactive;
+  const closed = isClosedOrg(org);
+  const statusCfg = closed
+    ? closedBadgeFor(org)
+    : STATUS_CONFIG[orgStatus] || STATUS_CONFIG.inactive;
+  const purgeText = purgeCountdownText(org);
+  const purged = isPurgedOrg(org);
   const planCfg = PLAN_CONFIG[orgPlan] || PLAN_CONFIG.trial;
 
   return (
@@ -8621,6 +8689,50 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
               <Badge cfg={statusCfg} />
               <Badge cfg={planCfg} />
             </div>
+            {orgActionRules(org).showRestore && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  marginTop: 8,
+                }}
+              >
+                {purgeText && (
+                  <span style={{ fontSize: 12, color: txtSub }}>{purgeText}</span>
+                )}
+                {!isDemoId(orgId) && (
+                  <button
+                    onClick={() => {
+                      setRestoreError("");
+                      setRestoreOpen(true);
+                    }}
+                    style={{
+                      padding: "6px 14px",
+                      borderRadius: 8,
+                      border: "none",
+                      background: "#dcfce7",
+                      color: "#16a34a",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {RESTORE_BUTTON}
+                  </button>
+                )}
+                {orgActionRules(org).showPurge && !isDemoId(orgId) && (
+                  <PurgeButton orgName={orgName} onClick={() => setPurgeOpen(true)} />
+                )}
+              </div>
+            )}
+            {purged && (
+              <>
+                <div style={{ fontSize: 12, color: txtSub, marginTop: 8 }}>{purgedText(org)}</div>
+                {!isDemoId(orgId) && <CleanupStatusPanel orgId={orgId} dark={dark} />}
+              </>
+            )}
             <div
               style={{
                 display: "flex",
@@ -8820,6 +8932,9 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           </>
         )}
 
+        {activeTab === "admins" && (
+          <OrgAdminsSection orgId={orgId} closed={closed} demo={isDemoId(orgId)} dark={dark} />
+        )}
         {activeTab === "batches" && <BatchesTab orgId={orgId} dark={dark} />}
         {/* {activeTab === "courses" && <CoursesTab orgId={orgId} dark={dark} />} */}
         {activeTab === "courses" && (
@@ -8845,6 +8960,130 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
             setDrawerRole(null);
           }}
         />
+      )}
+
+      {purgeOpen && (
+        <PurgeOrganizationDialog
+          org={{ id: orgId, name: org.name }}
+          dark={dark}
+          onClose={() => setPurgeOpen(false)}
+          onPurged={handlePurged}
+        />
+      )}
+      {purgeNotice && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            top: 24,
+            right: 24,
+            zIndex: 99999,
+            maxWidth: 360,
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#065f46",
+            color: "#fff",
+            fontSize: 13,
+            fontWeight: 600,
+            lineHeight: 1.45,
+            boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+          }}
+        >
+          {purgeNotice}
+        </div>
+      )}
+      {restoreOpen && (
+        <div
+          onClick={() => !restoreBusy && setRestoreOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 200,
+            background: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="restore-org-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: dark ? "#14141a" : "#ffffff",
+              borderRadius: 14,
+              padding: "28px 32px",
+              width: "100%",
+              maxWidth: 400,
+              border: `1px solid ${cardBdr}`,
+            }}
+          >
+            <div
+              id="restore-org-title"
+              style={{ fontSize: 16, fontWeight: 800, color: txtMain, marginBottom: 6, textAlign: "center" }}
+            >
+              {RESTORE_TITLE}
+            </div>
+            <div style={{ fontSize: 13, color: txtSub, lineHeight: 1.5, textAlign: "center" }}>
+              {restoreConfirmText(orgName)}
+            </div>
+            {restoreError && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: 12,
+                  fontSize: 12,
+                  color: "#dc2626",
+                  background: dark ? "rgba(220,38,38,0.12)" : "#fef2f2",
+                  border: "1px solid #fecaca",
+                  borderRadius: 8,
+                  padding: "8px 10px",
+                }}
+              >
+                {restoreError}
+              </div>
+            )}
+            <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <button
+                onClick={() => setRestoreOpen(false)}
+                disabled={restoreBusy}
+                style={{
+                  flex: 1,
+                  padding: "9px 0",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  background: thBg,
+                  color: txtMain,
+                  border: `1px solid ${cardBdr}`,
+                  cursor: restoreBusy ? "not-allowed" : "pointer",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmRestore}
+                disabled={restoreBusy}
+                style={{
+                  flex: 1,
+                  padding: "9px 0",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  background: "#16a34a",
+                  color: "#fff",
+                  border: "none",
+                  cursor: restoreBusy ? "not-allowed" : "pointer",
+                  opacity: restoreBusy ? 0.6 : 1,
+                }}
+              >
+                {restoreBusy ? "Restoring…" : RESTORE_BUTTON}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

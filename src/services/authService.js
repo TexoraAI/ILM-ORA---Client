@@ -266,6 +266,27 @@ const authService = {
     return api.post(`/organizations/${id}/restore`).then((res) => res.data);
   },
 
+  // GET what a permanent delete would do + cleanup status (super admin only).
+  // skipAuthRedirect: an error here must stay inside the dialog, not log the user out.
+  getOrganizationPurgePreview(id) {
+    return api
+      .get(`/organizations/${id}/purge-preview`, { skipAuthRedirect: true })
+      .then((res) => res.data);
+  },
+
+  // POST permanent delete of a closed org (super admin only).
+  // body: { confirmName, password } (the super admin's OWN password).
+  // The password is only passed through here: never stored, never logged.
+  purgeOrganization(id, { confirmName, password }) {
+    return api
+      .post(
+        `/organizations/${id}/purge`,
+        { confirmName, password },
+        { skipAuthRedirect: true },
+      )
+      .then((res) => res.data);
+  },
+
   // Block/unblock individual user (onboarding page)
   toggleUserBlock(userId, blocked) {
     return api

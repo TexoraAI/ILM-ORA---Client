@@ -8,6 +8,31 @@ import { NT_GAP } from "./ntUtils";
 // Above the workspace sidebar drawer (z-index 220), below the toast stack (9999).
 export const NT_Z_MODAL = 5000;
 
+// Primary buttons (New note, New task, New workflow, Create note, Upload ...) come
+// from the design-system <Button> and are painted with the accent colour as an
+// inline style. They are recoloured to the Workspace purple (same as the
+// "Add Schedule" button) by matching that inline colour — CSS only, no logic.
+const BTN_PURPLE = "#7c3aed";
+const BTN_PURPLE_HOVER = "#6d28d9";
+const accentRgb = (c) => {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || "").trim());
+  if (!m) return null;
+  let h = m[1];
+  if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+  const n = parseInt(h, 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+};
+const ACCENT_FORMS = [CLAUDE_ACCENT, accentRgb(CLAUDE_ACCENT)].filter(Boolean);
+const ACCENT_BTN = ACCENT_FORMS.flatMap((c) => [
+  `button[style*="background: ${c}"]`,
+  `button[style*="background-color: ${c}"]`,
+  `button[style*="background:${c}"]`,
+]);
+const PURPLE_BTN_CSS = `
+${ACCENT_BTN.join(",")}{background:${BTN_PURPLE} !important;border-color:${BTN_PURPLE} !important}
+${ACCENT_BTN.map((x) => `${x}:hover:not(:disabled)`).join(",")}{background:${BTN_PURPLE_HOVER} !important;border-color:${BTN_PURPLE_HOVER} !important}
+`;
+
 export const NT_CSS = `
 .nt-two-col{display:grid;grid-template-columns:340px minmax(0,1fr);gap:${GRID_GAP.dashRowGrid}px;align-items:start}
 .nt-stack{display:flex;flex-direction:column;gap:${GRID_GAP.dashRowGrid}px;min-width:0}
@@ -26,9 +51,14 @@ export const NT_CSS = `
 .nt-runs-split{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:${GRID_GAP.dashRowGrid}px;align-items:start}
 .nt-node-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:${NT_GAP.md}px}
 
-.nt-overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:${NT_Z_MODAL};display:flex;align-items:center;justify-content:center;padding:${GRID_GAP.coursesGrid}px;box-sizing:border-box}
-.nt-modal{display:flex;flex-direction:column;width:100%;max-height:calc(100vh - ${GRID_GAP.coursesGrid * 2}px);box-sizing:border-box}
-.nt-modal-body{overflow-y:auto;min-height:0}
+.nt-overlay{position:fixed;top:var(--nt-top,0px);right:0;bottom:0;left:0;z-index:${NT_Z_MODAL};display:flex;align-items:stretch;justify-content:flex-end;box-sizing:border-box}
+.nt-modal{position:relative;display:flex;flex-direction:column;width:var(--nt-width,560px);max-width:100vw;height:100%;box-sizing:border-box;overflow:hidden;animation:nt-slide-in .18s ease-out;container-type:inline-size}
+.nt-modal--dragging{animation:none}
+.nt-overlay--docked{pointer-events:none}
+.nt-overlay--docked .nt-modal{pointer-events:auto}
+.nt-modal-body{overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 auto}
+@keyframes nt-slide-in{from{transform:translateX(24px);opacity:0}to{transform:translateX(0);opacity:1}}
+@container (max-width:520px){.nt-form-row,.nt-node-grid{grid-template-columns:1fr}}
 
 .nt-input:focus-visible,.nt-focus:focus-visible,.nt-modal button:focus-visible,.nt-modal a:focus-visible,.ws-content select:focus-visible,.ws-content textarea:focus-visible{outline:2px solid ${CLAUDE_ACCENT};outline-offset:2px}
 
@@ -41,8 +71,9 @@ export const NT_CSS = `
 @media (max-width:${BREAKPOINTS.mobile}px){
   .nt-composer-row{flex-direction:column;align-items:stretch}
   .nt-card-grid{grid-template-columns:1fr}
-  .nt-overlay{padding:${NT_GAP.sm}px}
-  .nt-modal{max-height:calc(100vh - ${NT_GAP.sm * 2}px)}
+  .nt-overlay{align-items:flex-end;justify-content:center}
+  .nt-modal{width:100% !important;height:auto;max-height:92vh;max-height:92dvh;border-left:0 !important;border-radius:14px 14px 0 0;animation:none}
+  .nt-modal > .wm-resize-handle{display:none}
   .nt-filter{min-width:100%}
 }
 @keyframes nt-pulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -53,7 +84,8 @@ export const NT_CSS = `
 .nt-dot:nth-child(3){animation-delay:.4s}
 @keyframes nt-spin{to{transform:rotate(360deg)}}
 .nt-spin{animation:nt-spin 1s linear infinite}
-@media (prefers-reduced-motion:reduce){.nt-skel,.nt-dot,.nt-spin{animation:none}}
+@media (prefers-reduced-motion:reduce){.nt-skel,.nt-dot,.nt-spin,.nt-modal{animation:none}}
+${PURPLE_BTN_CSS}
 `;
 
 export default NT_CSS;

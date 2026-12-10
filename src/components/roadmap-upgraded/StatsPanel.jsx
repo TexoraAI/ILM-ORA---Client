@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Building2, Route, GraduationCap, Presentation, AlertCircle, Loader2 } from "lucide-react";
 import roadmapService from "../../services/roadmapService";
-import { formatPathType } from "./RoadmapUpgradedDashboard";
+import { formatPathType, clampPct } from "./constants";
+import StatCard from "./StatCard";
 
 /**
  * Renders GET /admin/stats (role="admin") or GET /super-admin/stats
- * (role="superadmin"). Both return usage numbers only — this is visibility,
- * not a gatekeeping/approval UI (there is no approve/reject endpoint on the
- * backend at all).
+ * (role="superadmin"). Visibility only — no approval controls.
  */
 export default function StatsPanel({ role }) {
   const [stats, setStats] = useState(null);
@@ -16,36 +16,49 @@ export default function StatsPanel({ role }) {
 
   useEffect(() => {
     let cancelled = false;
+    setStats(null);
+    setError("");
     const fetcher = role === "superadmin" ? roadmapService.getSuperAdminStats : roadmapService.getAdminStats;
-    fetcher()
-      .then((data) => !cancelled && setStats(data))
-      .catch((err) => !cancelled && setError(err.message || "Couldn't load usage stats."));
+    // FIX: call through the service object so `this` stays bound if the
+    // service methods use it.
+    fetcher
+      .call(roadmapService)
+      .then((data) => !cancelled && setStats(data || {}))
+      .catch((err) => !cancelled && setError(err?.message || "Couldn't load usage stats."));
     return () => {
       cancelled = true;
     };
   }, [role]);
 
-  if (error) return <div className="ru-error" style={{ marginTop: 22 }}>{error}</div>;
-  if (!stats) return <div className="ru-loading">Loading usage stats…</div>;
+  if (error)
+    return (
+      <div className="ru-error" role="alert">
+        <AlertCircle size={18} /> <span>{error}</span>
+      </div>
+    );
+  if (!stats)
+    return (
+      <div className="ru-loading">
+        <Loader2 size={18} className="ru-spin" /> Loading usage stats…
+      </div>
+    );
 
-  return role === "superadmin" ? (
-    <SuperAdminStats stats={stats} />
-  ) : (
-    <AdminStats stats={stats} />
-  );
+  return role === "superadmin" ? <SuperAdminStats stats={stats} /> : <AdminStats stats={stats} />;
 }
 
-function AdminStats({ stats }) {
-  const maxBreakdown = Math.max(1, ...Object.values(stats.pathTypeBreakdown || {}));
+function AdminStats({ stats, nested = false }) {
+  const breakdown = stats.pathTypeBreakdown || {};
+  const maxBreakdown = Math.max(1, ...Object.values(breakdown).map((v) => Number(v) || 0));
   return (
-    <div>
-      <div className="ru-stat-row" style={{ marginTop: 34 }}>
-        <div className="ru-stat-box"><div className="ru-num">{stats.totalRoadmapsInOrg ?? 0}</div><div className="ru-lbl">Org-wide roadmaps</div></div>
-        <div className="ru-stat-box"><div className="ru-num">{stats.totalStudentsInOrg ?? 0}</div><div className="ru-lbl">Students generating</div></div>
-        <div className="ru-stat-box"><div className="ru-num">{stats.totalTrainersInOrg ?? 0}</div><div className="ru-lbl">Trainers generating</div></div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {!nested && <h2 className="ru-section-title">Organization usage</h2>}
+      <div className="ru-stat-row">
+        <StatCard icon={Route} tone="purple" value={stats.totalRoadmapsInOrg ?? 0} label="Org-wide roadmaps" />
+        <StatCard icon={GraduationCap} tone="blue" value={stats.totalStudentsInOrg ?? 0} label="Students generating" />
+        <StatCard icon={Presentation} tone="orange" value={stats.totalTrainersInOrg ?? 0} label="Trainers generating" />
       </div>
       <div className="ru-admin-panel-row">
-        <PathTypeBreakdownCard breakdown={stats.pathTypeBreakdown} maxVal={maxBreakdown} />
+        <PathTypeBreakdownCard breakdown={breakdown} maxVal={maxBreakdown} />
         <UsageTableCard title="Top students by usage" rows={stats.topStudentsByUsage} />
         <UsageTableCard title="Top trainers by usage" rows={stats.topTrainersByUsage} />
       </div>
@@ -54,11 +67,13 @@ function AdminStats({ stats }) {
 }
 
 function SuperAdminStats({ stats }) {
+  const orgs = stats.perOrgBreakdown || [];
   return (
-    <div>
-      <div className="ru-stat-row" style={{ marginTop: 34 }}>
-        <div className="ru-stat-box"><div className="ru-num">{stats.totalOrganizations ?? 0}</div><div className="ru-lbl">Organizations</div></div>
-        <div className="ru-stat-box"><div className="ru-num">{stats.totalRoadmapsPlatformWide ?? 0}</div><div className="ru-lbl">Roadmaps platform-wide</div></div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <h2 className="ru-section-title">Platform usage</h2>
+      <div className="ru-stat-row">
+        <StatCard icon={Building2} tone="teal" value={stats.totalOrganizations ?? 0} label="Organizations" />
+        <StatCard icon={Route} tone="purple" value={stats.totalRoadmapsPlatformWide ?? 0} label="Roadmaps platform-wide" />
       </div>
 
       <div className="ru-admin-panel-row">
@@ -67,18 +82,21 @@ function SuperAdminStats({ stats }) {
         <UsageTableCard title="Top trainers (no org)" rows={stats.nullOrgTrainers} />
       </div>
 
-      <h3 style={{ marginTop: 34, marginBottom: 6, fontSize: "1.1rem" }}>Per-organization breakdown</h3>
-      {(stats.perOrgBreakdown || []).length === 0 && (
-        <div className="ru-empty-state">No organizations with roadmap activity yet.</div>
-      )}
-      {(stats.perOrgBreakdown || []).map((org) => (
-        <div key={org.organizationId} className="ru-panel" style={{ marginTop: 16 }}>
-          <h3 style={{ fontSize: "1rem" }}>{org.organizationId}</h3>
-          <div className="ru-sub" style={{ marginBottom: 12 }}>
-            {org.totalRoadmapsInOrg ?? 0} roadmaps · {org.totalStudentsInOrg ?? 0} students · {org.totalTrainersInOrg ?? 0} trainers
+      <h2 className="ru-section-title">Per-organization breakdown</h2>
+      {orgs.length === 0 && <div className="ru-empty-state">No organizations with roadmap activity yet.</div>}
+      {orgs.map((org, i) => (
+        <section key={org.organizationId ?? i} className="ru-card ru-org-card">
+          <div className="ru-org-head">
+            <span className="ru-tile sm ru-tone-teal"><Building2 size={17} /></span>
+            <div style={{ minWidth: 0 }}>
+              <h3>{org.organizationId ?? "Unknown organization"}</h3>
+              <div className="ru-mh-sub">
+                {org.totalRoadmapsInOrg ?? 0} roadmaps · {org.totalStudentsInOrg ?? 0} students · {org.totalTrainersInOrg ?? 0} trainers
+              </div>
+            </div>
           </div>
-          <AdminStats stats={org} />
-        </div>
+          <AdminStats stats={org} nested />
+        </section>
       ))}
     </div>
   );
@@ -92,8 +110,10 @@ function PathTypeBreakdownCard({ breakdown, maxVal }) {
       {entries.length === 0 && <div className="ru-mh-sub">No data yet.</div>}
       {entries.map(([pathType, count]) => (
         <div className="ru-bar-row" key={pathType}>
-          <div className="ru-bar-label">{formatPathType(pathType)}</div>
-          <div className="ru-bar-track"><div className="ru-bar-fill" style={{ width: `${(count / maxVal) * 100}%` }} /></div>
+          <div className="ru-bar-label" title={formatPathType(pathType)}>{formatPathType(pathType)}</div>
+          <div className="ru-bar-track">
+            <div className="ru-bar-fill" style={{ width: `${clampPct(((Number(count) || 0) / maxVal) * 100)}%` }} />
+          </div>
           <div className="ru-bar-val">{count}</div>
         </div>
       ))}
@@ -102,34 +122,39 @@ function PathTypeBreakdownCard({ breakdown, maxVal }) {
 }
 
 function UsageTableCard({ title, rows, showOrg = false }) {
+  const list = Array.isArray(rows) ? rows : [];
   return (
     <div className="ru-admin-stat">
       <h4>{title}</h4>
-      {(!rows || rows.length === 0) ? (
+      {list.length === 0 ? (
         <div className="ru-mh-sub">No data yet.</div>
       ) : (
-        <table className="ru-usage-table">
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Role</th>
-              {showOrg && <th>Org</th>}
-              <th>Roadmaps</th>
-              <th>Avg %</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((u) => (
-              <tr key={u.userId}>
-                <td>{u.userName || `#${u.userId}`}</td>
-                <td>{u.role}</td>
-                {showOrg && <td>{u.organizationId || "—"}</td>}
-                <td>{u.roadmapsGenerated}</td>
-                <td>{Math.round(u.avgCompletionPercent || 0)}%</td>
+        <div className="ru-table-wrap">
+          <table className="ru-usage-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                {showOrg && <th>Org</th>}
+                <th className="ru-num-cell">Roadmaps</th>
+                <th className="ru-num-cell">Avg %</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {list.map((u, i) => (
+                // FIX: key falls back to index — the same user can appear
+                // twice in platform-wide lists (one row per role/org).
+                <tr key={`${u.userId ?? "u"}-${u.role ?? ""}-${u.organizationId ?? ""}-${i}`}>
+                  <td title={u.userName || `#${u.userId}`}>{u.userName || `#${u.userId}`}</td>
+                  <td>{u.role || "—"}</td>
+                  {showOrg && <td>{u.organizationId || "—"}</td>}
+                  <td className="ru-num-cell">{u.roadmapsGenerated ?? 0}</td>
+                  <td className="ru-num-cell">{Math.round(u.avgCompletionPercent || 0)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

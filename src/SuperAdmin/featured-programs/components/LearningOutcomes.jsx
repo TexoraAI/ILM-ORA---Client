@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  Target, Wrench, Lightbulb, GripVertical, Check, Pencil, Trash2, Plus, X,
+  Target, Wrench, Lightbulb, GripVertical, Pencil, Trash2, Plus, X,
 } from "lucide-react";
 import TagInput from "./TagInput";
 import ImageUploadField from "./ImageUploadField";
@@ -25,7 +25,7 @@ const EXAMPLES = [
   "Stakeholder Management", "Go-to-Market Strategy",
 ];
 
-const ProjectCard = ({ project, onUpdate, onDelete }) => {
+const ProjectCard = ({ project, index, onUpdate, onDelete }) => {
   const [touched, setTouched] = useState(false);
   const set = (field, val) => onUpdate({ ...project, [field]: val });
   const titleErr = touched
@@ -36,6 +36,7 @@ const ProjectCard = ({ project, onUpdate, onDelete }) => {
     : "";
   return (
     <div className="border border-gray-200 rounded-xl p-3 bg-white space-y-2.5" onBlur={() => setTouched(true)}>
+      <div className="text-[11px] font-bold text-indigo-600 uppercase tracking-wide">Project #{index + 1}</div>
       <div className="flex gap-3">
         <div className="w-24 flex-shrink-0">
           <ImageUploadField label="Project Image" fieldName="project-image" value={project.image} onChange={(val) => set("image", val)} aspect="aspect-square" />
@@ -201,7 +202,7 @@ export default function LearningOutcomes({ data, onChange }) {
               className={`flex items-center gap-3 p-2.5 bg-gray-50 hover:bg-indigo-50/50 rounded-xl border border-gray-200 group transition-all ${over === idx && dragging !== idx ? "border-t-2 border-indigo-400" : ""}`}
             >
               <GripVertical size={14} className="text-gray-300 group-hover:text-gray-400 flex-shrink-0 cursor-grab" />
-              <div className="w-5 h-5 bg-emerald-500 text-white rounded-full flex items-center justify-center flex-shrink-0"><Check size={12} strokeWidth={3} /></div>
+              <div className="w-5 h-5 bg-emerald-500 text-white rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold" title={`Learning point #${idx + 1}`}>{idx + 1}</div>
               {editingId === item.id ? (
                 <div className="flex-1 min-w-0">
                   <div className="flex gap-2">
@@ -245,7 +246,7 @@ export default function LearningOutcomes({ data, onChange }) {
         <p className="text-xs text-gray-500 mb-2">Technologies and skills students will practice</p>
         <TagInput
           value={skills} onChange={setSkills} placeholder="e.g. React"
-          suggestions={SKILL_EXAMPLES} maxLength={SKILL_MAX}
+          suggestions={SKILL_EXAMPLES} maxLength={SKILL_MAX} numbered
           colorClass="bg-violet-50 text-violet-700 border-violet-200"
           validate={(t) => checkText(t, { label: "Skill", min: 2, max: SKILL_MAX })}
         />
@@ -267,8 +268,8 @@ export default function LearningOutcomes({ data, onChange }) {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {projects.map((project) => (
-              <ProjectCard key={project.id} project={project} onUpdate={(p) => updateProject(project.id, p)} onDelete={() => setDeleteTarget({ type: "project", id: project.id })} />
+            {projects.map((project, pIdx) => (
+              <ProjectCard key={project.id} index={pIdx} project={project} onUpdate={(p) => updateProject(project.id, p)} onDelete={() => setDeleteTarget({ type: "project", id: project.id })} />
             ))}
           </div>
         )}

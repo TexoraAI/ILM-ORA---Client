@@ -258,15 +258,15 @@ function MetricPanel({ panel }) {
 
   const axes = (
     <>
-      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+      <CartesianGrid strokeDasharray="3 3" stroke="var(--am-grid)" vertical={false} />
       <XAxis
         dataKey="time"
-        tick={{ fontSize: 11, fill: "#64748B" }}
+        tick={{ fontSize: 11, fill: "var(--am-axis)" }}
         axisLine={false}
         tickLine={false}
       />
       <YAxis
-        tick={{ fontSize: 11, fill: "#64748B" }}
+        tick={{ fontSize: 11, fill: "var(--am-axis)" }}
         axisLine={false}
         tickLine={false}
         tickFormatter={fmt}
@@ -437,7 +437,7 @@ function ConnectModal({ onClose, onSave }) {
       >
         <div
           className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5"
-          style={{ background: "linear-gradient(135deg,#FFF7ED,#FFEDD5)" }}
+          style={{ background: "linear-gradient(135deg,rgba(249,115,22,0.08),rgba(249,115,22,0.12))" }}
         >
           <div>
             <h2
@@ -543,7 +543,7 @@ function ConnectModal({ onClose, onSave }) {
           <button
             onClick={submit}
             className="h-10 rounded-xl px-5 text-sm font-bold text-white shadow-md transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-orange-300"
-            style={{ background: "linear-gradient(135deg,#F97316,#EA580C)" }}
+            style={{ background: "linear-gradient(135deg,#8b5cf6,#6366f1)" }}
           >
             Save &amp; Connect
           </button>
@@ -564,7 +564,7 @@ export default function GrafanaMetricsPage({ embedded = false } = {}) {
 
   return (
     <div
-      className={`relative bg-white text-slate-900 ${embedded ? "" : "min-h-screen"}`}
+      className={`relative ${embedded ? "" : "min-h-screen bg-white text-slate-900"}`}
       style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
     >
       {!embedded && (
@@ -580,10 +580,10 @@ export default function GrafanaMetricsPage({ embedded = false } = {}) {
         </>
       )}
 
-      <main className="space-y-5 px-4 py-6 pl-6 sm:px-8">
+      <main className={`space-y-4 ${embedded ? "" : "px-4 py-6 sm:px-8"}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="am-h1">
               Grafana Metrics
             </h1>
             <p className="mt-1 text-sm text-slate-500">
@@ -593,7 +593,7 @@ export default function GrafanaMetricsPage({ embedded = false } = {}) {
           <button
             onClick={() => setModalOpen(true)}
             className="flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold text-white shadow-md transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-orange-300"
-            style={{ background: "linear-gradient(135deg,#F97316,#EA580C)" }}
+            style={{ background: "linear-gradient(135deg,#8b5cf6,#6366f1)" }}
           >
             <Plug size={16} /> Connect Grafana
           </button>

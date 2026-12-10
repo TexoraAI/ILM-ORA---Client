@@ -160,20 +160,20 @@ const HISTORY = [
 const SEVERITY_STYLES = {
   critical: {
     border: "#EF4444",
-    iconBg: "#FEE2E2",
-    iconColor: "#DC2626",
+    iconBg: "rgba(239,68,68,0.12)",
+    iconColor: "var(--am-red)",
     Icon: AlertTriangle,
   },
   warning: {
     border: "#EAB308",
-    iconBg: "#FEF9C3",
-    iconColor: "#A16207",
+    iconBg: "rgba(234,179,8,0.12)",
+    iconColor: "var(--am-amber)",
     Icon: AlertCircle,
   },
   info: {
     border: "#3B82F6",
-    iconBg: "#DBEAFE",
-    iconColor: "#2563EB",
+    iconBg: "rgba(59,130,246,0.12)",
+    iconColor: "var(--am-blue)",
     Icon: Info,
   },
 };
@@ -315,7 +315,7 @@ function AlertCard({ alert, onViewLogs, onDismiss }) {
                 onClick={() => onViewLogs(alert)}
                 className="h-8 rounded-lg px-3.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-orange-300"
                 style={{
-                  background: "linear-gradient(135deg,#F97316,#EA580C)",
+                  background: "linear-gradient(135deg,#8b5cf6,#6366f1)",
                 }}
               >
                 View Logs
@@ -377,7 +377,7 @@ export default function AlertsPage({ onViewLogs, embedded = false } = {}) {
 
   return (
     <div
-      className={`relative bg-white text-slate-900 ${embedded ? "" : "min-h-screen"}`}
+      className={`relative ${embedded ? "" : "min-h-screen bg-white text-slate-900"}`}
       style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
     >
       {!embedded && (
@@ -410,9 +410,9 @@ export default function AlertsPage({ onViewLogs, embedded = false } = {}) {
         </div>
       )}
 
-      <main className="space-y-6 px-4 py-6 pl-6 sm:px-8">
+      <main className={`space-y-4 ${embedded ? "" : "px-4 py-6 sm:px-8"}`}>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="am-h1">
             Alerts
           </h1>
           <p className="mt-1 text-sm text-slate-500">

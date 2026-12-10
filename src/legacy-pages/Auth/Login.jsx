@@ -157,8 +157,10 @@ const TexoraLogin = () => {
         if (status === 403 && message === "Sign in is not available here") {
           setWrongAddress(true);
         } else if (status === 403) {
+          // Closed organization etc.: show the backend message when there is one
           alert(
-            "Sign in is not available here. Use your organization's own sign-in address.",
+            message ||
+              "Sign in is not available here. Use your organization's own sign-in address.",
           );
         } else if (status === 429) {
           alert("Too many attempts, please wait a moment and try again");

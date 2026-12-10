@@ -53,13 +53,11 @@ export const STATUS_BADGE = {
 
 // Per-role look, copy and permissions. Every role page imports its slice of
 // this object instead of duplicating the dashboard/wizard/detail components.
-// Every role now shares one monochrome black/neutral accent (matches the
-// shared design-system BUTTON_DARK / pillBg tokens — see roadmapUpgraded.css)
-// instead of a per-role green/orange/purple color. Copy, permissions and
-// basePath are unchanged.
-const MONO_ACCENT = "#2B2926";
-const MONO_ACCENT_SOFT = "#F0EEE8";
-const MONO_ACCENT_GLOW = "rgba(31,30,27,.06)";
+// Every role shares the Dashboard's purple accent (see roadmapUpgraded.css).
+// Only colors changed here — copy, permissions and basePath are unchanged.
+const MONO_ACCENT = "#7c3aed";
+const MONO_ACCENT_SOFT = "#f3effe";
+const MONO_ACCENT_GLOW = "rgba(124,58,237,.14)";
 
 export const ROLE_CONFIG = {
   student: {
@@ -119,3 +117,28 @@ export const ROLE_CONFIG = {
     basePath: "/superadmin/roadmap-upgraded",
   },
 };
+
+// Moved here from RoadmapUpgradedDashboard.jsx so StatsPanel / Detail no
+// longer import from the Dashboard (that created a circular import:
+// Dashboard -> StatsPanel -> Dashboard). Dashboard still re-exports it.
+export function formatPathType(pathType) {
+  if (!pathType) return "Roadmap";
+  return String(pathType)
+    .toLowerCase()
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+// Safe lookup: an unknown/missing role used to crash every screen
+// (cfg.basePath on undefined). Falls back to the student config.
+export function getRoleConfig(role) {
+  return ROLE_CONFIG[role] || ROLE_CONFIG.student;
+}
+
+// Clamp any percent coming from the API into 0–100 for progress bars.
+export function clampPct(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}

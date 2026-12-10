@@ -266,6 +266,7 @@ export default function ProgramFaqs({ data, onChange }) {
               onChange={(val) => onChange({ ...data, metaKeywords: val })}
               placeholder="e.g. product management course"
               colorClass="bg-blue-50 text-blue-700 border-blue-200"
+              numbered
               validate={(t) => checkText(t, { label: "Keyword", min: 2, max: 50 })}
             />
           </div>

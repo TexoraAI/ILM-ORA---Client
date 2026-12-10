@@ -11,9 +11,9 @@ import {
   MicOff,
   AlertTriangle,
   FileText,
-  X,
 } from "lucide-react";
 import PageHead from "../../components/PageHead";
+import WorkspaceModal from "../../components/modals/WorkspaceModal";
 import { useToast } from "../../components/Toast";
 import PlanCheckPanel from "./PlanCheckPanel";
 import {
@@ -310,43 +310,32 @@ function TranscriptModal({ sessionId, person, onClose }) {
   }, [load]);
 
   return (
-    <div className="mr-modal-scrim" onMouseDown={onClose}>
-      <div className="mr-modal" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="mr-modal-head">
-          <h3>Transcript — {person.displayName}</h3>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
+    <WorkspaceModal
+      title={`Transcript — ${person.displayName}`}
+      onClose={onClose}
+      width={720}
+    >
+      {items.map((s) => (
+        <div className="mr-seg" key={s.id}>
+          <span className="mr-seg-time">{s.timeIst}</span>
+          <span className="mr-seg-text">{s.text}</span>
         </div>
-        <div className="mr-modal-body">
-          {items.map((s) => (
-            <div className="mr-seg" key={s.id}>
-              <span className="mr-seg-time">{s.timeIst}</span>
-              <span className="mr-seg-text">{s.text}</span>
-            </div>
-          ))}
-          {!loading && !error && items.length === 0 && (
-            <p className="mr-muted">No transcript text.</p>
-          )}
-          {error && <p className="mr-error-text">{error}</p>}
-          {loading && <p className="mr-muted">Loading…</p>}
-          {!loading && page + 1 < totalPages && (
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={() => load(page + 1)}
-            >
-              Load more
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+      ))}
+      {!loading && !error && items.length === 0 && (
+        <p className="mr-muted">No transcript text.</p>
+      )}
+      {error && <p className="mr-error-text">{error}</p>}
+      {loading && <p className="mr-muted">Loading…</p>}
+      {!loading && page + 1 < totalPages && (
+        <button
+          type="button"
+          className="btn-ghost btn-sm"
+          onClick={() => load(page + 1)}
+        >
+          Load more
+        </button>
+      )}
+    </WorkspaceModal>
   );
 }
 

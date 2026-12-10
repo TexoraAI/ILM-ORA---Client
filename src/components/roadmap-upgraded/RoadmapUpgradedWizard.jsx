@@ -2,44 +2,45 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
-import roadmapService from "../../services/roadmapService";
 import {
-  DOMAINS,
-  CONTENT_SOURCES,
-  pathTypesForRole,
-  ROLE_CONFIG,
-} from "./constants";
-import { ruAccentStyle, useRuToast } from "./RuToast";
-// FIX: these two were never imported here, even though both already exist
-// and already understand this exact backend error. planErrorHandler.js's
-// ERROR_CODE_META already has a ROADMAP_LIMIT_EXCEEDED entry
-// (planType: "individual", the right message) — it was just never called
-// from this file's generate() catch block, so the 429 from
-// RoadmapUsageLimitExceededException fell through to the plain
-// setError(...) path below instead of opening the upgrade popup.
-// ADJUST PATH: point these at wherever they actually live in your tree
-// (same place other gated features import them from).
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  Sparkles,
+  Loader2,
+  AlertCircle,
+  PlayCircle,
+  FileText,
+  BookOpen,
+  ListChecks,
+  Wand2,
+} from "lucide-react";
+import roadmapService from "../../services/roadmapService";
+import { DOMAINS, CONTENT_SOURCES, pathTypesForRole, getRoleConfig } from "./constants";
+import { ruAccentStyle, useRuToast, useRuDarkRef } from "./RuToast";
+// ADJUST PATH if needed (same place other gated features import them from).
 import { parsePlanError } from "../../services/planErrorHandler";
 import UpgradeModal from "../plan/UpgradeModal";
 import "./roadmapUpgraded.css";
 
-const BUILD_STAGES = [
-  "Modules planned",
-  "Sources ranked",
-  "Quality check",
-  "Finalizing",
-];
+const BUILD_STAGES = ["Modules planned", "Sources ranked", "Quality check", "Finalizing"];
+const TARGET_MAX = 150;
+const POLL_MS = 3000;
+const MAX_POLL_ATTEMPTS = 100; // ~5 minutes
 
-// Best-effort read of the current user id out of the stored JWT, purely as
-// a default for <UpgradeModal userId={...}/> below.
-// TODO: replace with your app's real current-user id source (an auth
-// context / useCurrentUser() hook, etc.) if one exists elsewhere in this
-// codebase — this is only a fallback so the modal has *something* to pass.
+const SOURCE_ICON = { VIDEO: PlayCircle, ARTICLE: FileText, PDF: BookOpen, QUIZ: ListChecks };
+
+// Best-effort read of the current user id from the stored JWT, only as a
+// default for <UpgradeModal userId={...}/>. Replace with your auth hook.
 function getUserIdFromToken() {
   try {
     const token = localStorage.getItem("lms_token");
     if (!token) return null;
-    const payload = JSON.parse(atob(token.split(".")[1]));
+    const part = token.split(".")[1];
+    if (!part) return null;
+    // FIX: JWTs are base64url — atob() throws on "-" / "_" without this.
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(b64));
     return payload.userId ?? payload.id ?? payload.sub ?? null;
   } catch {
     return null;
@@ -47,49 +48,48 @@ function getUserIdFromToken() {
 }
 
 /**
- * Generate flow: pick domain -> path type -> target role + content sources,
- * then POST /generate. The backend call is a single synchronous request (no
- * job id / polling endpoint exists), so the "building" screen below is a
- * cosmetic progress animation that runs while the real request is in
- * flight, and completes the moment the response actually comes back.
- *
- * FIX: generate() now runs a failed request through parsePlanError() and,
- * if the backend rejected it with 429 ROADMAP_LIMIT_EXCEEDED (monthly quota
- * hit — see RoadmapUsageService.checkAndIncrement), opens <UpgradeModal>
- * instead of just printing a plain inline error. usage.tier (fetched once
- * on mount from GET /usage) feeds the modal's currentPlan so it can offer
- * the right upgrade targets.
+ * Generate flow: domain -> path type -> target + content sources, then
+ * POST /generate. If the shell comes back GENERATING, polls GET /{id} until
+ * READY / FAILED. The progress animation is cosmetic.
  *
  * Props:
- *   role - "student" | "trainer" | "admin" | "superadmin"
+ *   role   - "student" | "trainer" | "admin" | "superadmin"
+ *   isDark - optional boolean from the app theme; omit to auto-detect
  */
-export default function RoadmapUpgradedWizard({ role }) {
-  const cfg = ROLE_CONFIG[role];
+export default function RoadmapUpgradedWizard({ role, isDark }) {
+  const cfg = getRoleConfig(role);
+  const scopeRef = useRuDarkRef(isDark);
   const pathTypes = pathTypesForRole(role);
   const navigate = useNavigate();
-  const { showToast, ToastEl } = useRuToast();
+  const { ToastEl } = useRuToast();
 
   const [step, setStep] = useState("form"); // "form" | "building"
   const [domain, setDomain] = useState(DOMAINS[0]);
   const [pathType, setPathType] = useState(pathTypes[0].value);
   const [targetRole, setTargetRole] = useState("");
-  const [sources, setSources] = useState(() =>
-    CONTENT_SOURCES.map((s) => s.value),
-  );
+  const [sources, setSources] = useState(() => CONTENT_SOURCES.map((s) => s.value));
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({}); // { target?, sources? }
 
   const [pct, setPct] = useState(0);
   const [stageIdx, setStageIdx] = useState(-1);
   const [resultId, setResultId] = useState(null);
   const [requestDone, setRequestDone] = useState(false);
   const timerRef = useRef(null);
+  // FIX: poll timeout was never cleared — leaving the page mid-build kept
+  // polling and calling setState on an unmounted component.
+  const pollRef = useRef(null);
+  const mountedRef = useRef(true);
+  // FIX: guards against a double-click firing two /generate requests
+  // (each one counts against the monthly quota).
+  const submittingRef = useRef(false);
+  const targetInputRef = useRef(null);
 
-  // FIX: usage (for currentPlan) + upgradeModalConfig (set from
-  // parsePlanError when the quota is hit).
   const [usage, setUsage] = useState(null);
   const [upgradeModalConfig, setUpgradeModalConfig] = useState(null);
 
   useEffect(() => {
+    mountedRef.current = true;
     let cancelled = false;
     roadmapService
       .getUsageStatus()
@@ -97,21 +97,48 @@ export default function RoadmapUpgradedWizard({ role }) {
       .catch(() => {});
     return () => {
       cancelled = true;
+      mountedRef.current = false;
+      clearInterval(timerRef.current);
+      clearTimeout(pollRef.current);
     };
   }, []);
 
   function toggleSource(value) {
-    setSources((prev) =>
-      prev.includes(value) ? prev.filter((s) => s !== value) : [...prev, value],
-    );
+    setSources((prev) => (prev.includes(value) ? prev.filter((s) => s !== value) : [...prev, value]));
+    setFieldErrors((fe) => ({ ...fe, sources: undefined }));
+  }
+
+  function stopAnimation() {
+    clearInterval(timerRef.current);
+    clearTimeout(pollRef.current);
+  }
+
+  function backToForm(message) {
+    stopAnimation();
+    submittingRef.current = false;
+    if (!mountedRef.current) return;
+    if (message) setError(message);
+    setStep("form");
+  }
+
+  function validate() {
+    const fe = {};
+    const t = targetRole.trim();
+    if (!t) fe.target = "Tell us your target role, skill, task or certification first.";
+    else if (t.length < 2) fe.target = "Target is too short — use at least 2 characters.";
+    else if (t.length > TARGET_MAX) fe.target = `Keep the target under ${TARGET_MAX} characters.`;
+    if (sources.length === 0) fe.sources = "Pick at least one content source.";
+    setFieldErrors(fe);
+    if (fe.target) targetInputRef.current?.focus();
+    return Object.keys(fe).length === 0;
   }
 
   async function generate() {
-    if (!targetRole.trim()) {
-      setError("Tell us your target role, skill, task or certification first.");
-      return;
-    }
+    if (submittingRef.current) return;
     setError("");
+    if (!validate()) return;
+    submittingRef.current = true;
+
     setStep("building");
     setPct(0);
     setStageIdx(0);
@@ -122,19 +149,12 @@ export default function RoadmapUpgradedWizard({ role }) {
     timerRef.current = setInterval(() => {
       setPct((p) => {
         const next = Math.min(p + 4, 90);
-        setStageIdx(
-          Math.min(
-            BUILD_STAGES.length - 1,
-            Math.floor((next / 100) * BUILD_STAGES.length),
-          ),
-        );
+        setStageIdx(Math.min(BUILD_STAGES.length - 1, Math.floor((next / 100) * BUILD_STAGES.length)));
         return next;
       });
     }, 220);
 
     try {
-      // Returns almost instantly now: READY (library fast-path) or
-      // GENERATING (real generation kicked off in the background).
       const shell = await roadmapService.generateRoadmap({
         domain,
         pathType,
@@ -143,32 +163,33 @@ export default function RoadmapUpgradedWizard({ role }) {
         contentSources: sources,
         fromLibrary: false,
       });
-
+      if (!mountedRef.current) return;
+      if (!shell || shell.id == null) {
+        backToForm("Couldn't generate that roadmap — try again.");
+        return;
+      }
       if (shell.status === "READY") {
         finishBuilding(shell.id);
         return;
       }
-
+      if (shell.status === "FAILED") {
+        backToForm("Something went wrong generating this roadmap — try again.");
+        return;
+      }
       pollUntilReady(shell.id);
     } catch (err) {
-      clearInterval(timerRef.current);
-      setStep("form");
-
-      // FIX: check for the quota-exceeded shape before falling back to a
-      // plain error string. This is the exact check the Events/Meetings
-      // page already does for MEETING_LIMIT_EXCEEDED — roadmaps just never
-      // had it.
+      backToForm();
+      if (!mountedRef.current) return;
       const planError = parsePlanError(err);
-      if (planError) {
-        setUpgradeModalConfig(planError);
-      } else {
-        setError(err.message || "Couldn't generate that roadmap — try again.");
-      }
+      if (planError) setUpgradeModalConfig(planError);
+      else setError(err?.message || "Couldn't generate that roadmap — try again.");
     }
   }
 
   function finishBuilding(id) {
-    clearInterval(timerRef.current);
+    stopAnimation();
+    submittingRef.current = false;
+    if (!mountedRef.current) return;
     setPct(100);
     setStageIdx(BUILD_STAGES.length);
     setResultId(id);
@@ -176,59 +197,46 @@ export default function RoadmapUpgradedWizard({ role }) {
   }
 
   function pollUntilReady(id, attempt = 0) {
-    const MAX_ATTEMPTS = 100; // ~5 minutes at 3s intervals
-    if (attempt >= MAX_ATTEMPTS) {
-      clearInterval(timerRef.current);
-      setError(
-        "This is taking longer than usual — check 'My roadmaps' shortly, it should be ready.",
-      );
-      setStep("form");
+    if (attempt >= MAX_POLL_ATTEMPTS) {
+      backToForm("This is taking longer than usual — check 'My roadmaps' shortly, it should be ready.");
       return;
     }
-    setTimeout(async () => {
+    clearTimeout(pollRef.current);
+    pollRef.current = setTimeout(async () => {
+      if (!mountedRef.current) return;
       try {
         const roadmap = await roadmapService.getRoadmapById(id);
-        if (roadmap.status === "READY") {
-          finishBuilding(id);
-        } else if (roadmap.status === "FAILED") {
-          clearInterval(timerRef.current);
-          setError("Something went wrong generating this roadmap — try again.");
-          setStep("form");
-        } else {
-          pollUntilReady(id, attempt + 1);
-        }
+        if (!mountedRef.current) return;
+        if (roadmap?.status === "READY") finishBuilding(id);
+        else if (roadmap?.status === "FAILED") backToForm("Something went wrong generating this roadmap — try again.");
+        else pollUntilReady(id, attempt + 1);
       } catch (err) {
-        clearInterval(timerRef.current);
-        setError(err.message || "Couldn't check roadmap status — try again.");
-        setStep("form");
+        backToForm(err?.message || "Couldn't check roadmap status — try again.");
       }
-    }, 3000);
+    }, POLL_MS);
   }
-
-  useEffect(() => () => clearInterval(timerRef.current), []);
 
   if (step === "building") {
     return (
-      <div className="ru-scope" style={ruAccentStyle(cfg)}>
+      <div className="ru-scope" ref={scopeRef} style={ruAccentStyle(cfg)}>
         <div className="ru-stage">
-          <div className="ru-eyebrow">GENERATING</div>
-          <h1>Building: {targetRole || "New roadmap"}</h1>
-          <p className="ru-lede">
-            Ranking sources, checking difficulty and duration, removing
-            duplicates, sequencing prerequisites.
-          </p>
+          <section className="ru-hero">
+            <div className="ru-hero-main">
+              <span className="ru-eyebrow"><Wand2 size={13} /> Generating</span>
+              <h1>Building: {targetRole.trim() || "New roadmap"}</h1>
+              <p className="ru-lede">
+                Ranking sources, checking difficulty and duration, removing duplicates, sequencing prerequisites.
+              </p>
+            </div>
+          </section>
 
-          <div
-            className="ru-panel"
-            style={{ textAlign: "center", padding: "48px 30px" }}
-          >
-            <div style={{ fontSize: "2.1rem", marginBottom: 16 }}>⟳</div>
-            <h3>Engine is assembling your path</h3>
+          <div className="ru-panel" style={{ textAlign: "center", padding: "40px 20px" }} aria-live="polite">
+            <span className="ru-tile ru-tone-purple" style={{ width: 52, height: 52, borderRadius: 14, marginBottom: 14 }}>
+              {requestDone ? <Check size={24} /> : <Loader2 size={24} className="ru-spin" />}
+            </span>
+            <h3>{requestDone ? "Your roadmap is ready" : "Engine is assembling your path"}</h3>
 
-            <div
-              className="ru-rail"
-              style={{ maxWidth: 560, margin: "28px auto 0" }}
-            >
+            <div className="ru-rail">
               {BUILD_STAGES.map((label, i) => (
                 <RailStep
                   key={label}
@@ -239,21 +247,35 @@ export default function RoadmapUpgradedWizard({ role }) {
               ))}
             </div>
 
-            <div id="ru-buildBar">
-              <div id="ru-buildBarFill" style={{ width: `${pct}%` }} />
+            <div
+              className="ru-build-bar"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              aria-label="Roadmap generation progress"
+            >
+              <div className="ru-build-bar-fill" style={{ width: `${pct}%` }} />
             </div>
-            <p className="ru-build-pct">
-              {pct < 100 ? `Processing… ${pct}%` : "Done"}
-            </p>
+            <p className="ru-build-pct">{pct < 100 ? `Processing… ${pct}%` : "Done"}</p>
           </div>
 
           <div className="ru-btn-row" style={{ justifyContent: "center" }}>
             <button
+              type="button"
               className="ru-btn ru-btn-primary"
-              disabled={!requestDone}
+              disabled={!requestDone || resultId == null}
               onClick={() => navigate(`${cfg.basePath}/${resultId}`)}
             >
-              {requestDone ? "✓ Ready — view your roadmap →" : "Generating…"}
+              {requestDone ? (
+                <>
+                  <Check size={16} /> View your roadmap <ArrowRight size={16} />
+                </>
+              ) : (
+                <>
+                  <Loader2 size={16} className="ru-spin" /> Generating…
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -262,98 +284,140 @@ export default function RoadmapUpgradedWizard({ role }) {
     );
   }
 
-  return (
-    <div className="ru-scope" style={ruAccentStyle(cfg)}>
-      <div className="ru-stage">
-        <div className="ru-eyebrow">STEP-BY-STEP GENERATOR</div>
-        <h1>Build your roadmap</h1>
-        <p className="ru-lede">
-          Three quick choices. The engine pulls from video, articles, PDFs and
-          practice sets — not just one source.
-        </p>
+  const trimmedLen = targetRole.trim().length;
 
-        <div className="ru-panel">
-          <h3>Step 1 — Pick a domain</h3>
-          <div className="ru-sub">
-            Which world should the roadmap draw from?
+  return (
+    <div className="ru-scope" ref={scopeRef} style={ruAccentStyle(cfg)}>
+      <div className="ru-stage">
+        <section className="ru-hero">
+          <div className="ru-hero-main">
+            <span className="ru-eyebrow"><Sparkles size={13} /> Step-by-step generator</span>
+            <h1>Build your roadmap</h1>
+            <p className="ru-lede">
+              Three quick choices. The engine pulls from video, articles, PDFs and practice sets — not just one source.
+            </p>
           </div>
-          <div className="ru-grid-cards">
+        </section>
+
+        <section className="ru-panel">
+          <StepHead n={1} title="Pick a domain" sub="Which world should the roadmap draw from?" />
+          <div className="ru-grid-cards" role="radiogroup" aria-label="Domain">
             {DOMAINS.map((d) => (
-              <div
+              <button
+                type="button"
                 key={d}
+                role="radio"
+                aria-checked={domain === d}
                 className={`ru-opt-card${domain === d ? " selected" : ""}`}
                 onClick={() => setDomain(d)}
               >
+                <span className="ru-check"><Check size={12} /></span>
                 <div className="ru-oc-title">{d}</div>
-              </div>
+              </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="ru-panel">
-          <h3>Step 2 — Choose your path type</h3>
-          <div className="ru-sub">
-            {role === "student"
-              ? "Job Profile, Skill, Task or Certification — pick based on how deep you want to go."
-              : "Same four types as everyone, plus Course/Batch for cohort-style teaching."}
-          </div>
-          <div className="ru-grid-cards">
+        <section className="ru-panel">
+          <StepHead
+            n={2}
+            title="Choose your path type"
+            sub={
+              role === "student"
+                ? "Job Profile, Skill, Task or Certification — pick based on how deep you want to go."
+                : "Same four types as everyone, plus Course/Batch for cohort-style teaching."
+            }
+          />
+          <div className="ru-grid-cards" role="radiogroup" aria-label="Path type">
             {pathTypes.map((t) => (
-              <div
+              <button
+                type="button"
                 key={t.value}
+                role="radio"
+                aria-checked={pathType === t.value}
                 className={`ru-opt-card${pathType === t.value ? " selected" : ""}`}
                 onClick={() => setPathType(t.value)}
               >
+                <span className="ru-check"><Check size={12} /></span>
                 <div className="ru-oc-title">
                   {t.label} <span className="ru-oc-tag">{t.tag}</span>
                 </div>
                 <div className="ru-oc-desc">{t.desc}</div>
-              </div>
+              </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="ru-panel">
-          <h3>Step 3 — Tell us your target</h3>
-          <div className="ru-sub">
-            Type a role, skill, task or certification.
-          </div>
+        <section className="ru-panel">
+          <StepHead n={3} title="Tell us your target" sub="Type a role, skill, task or certification." />
+          <label className="ru-field-label" htmlFor="ru-target" style={{ marginTop: 0 }}>
+            Target
+          </label>
           <input
+            id="ru-target"
+            ref={targetInputRef}
             type="text"
-            className="ru-input"
+            className={`ru-input${fieldErrors.target ? " invalid" : ""}`}
             placeholder="e.g. Full-stack Developer"
             value={targetRole}
-            onChange={(e) => setTargetRole(e.target.value)}
+            maxLength={TARGET_MAX + 20}
+            autoComplete="off"
+            enterKeyHint="go"
+            aria-invalid={!!fieldErrors.target}
+            aria-describedby="ru-target-meta"
+            onChange={(e) => {
+              setTargetRole(e.target.value);
+              if (fieldErrors.target) setFieldErrors((fe) => ({ ...fe, target: undefined }));
+              if (error) setError("");
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                generate();
+              }
+            }}
           />
-
-          <div className="ru-sub" style={{ marginTop: 22, marginBottom: 8 }}>
-            Content sources — this is where we go further than a single-platform
-            curator
+          <div className="ru-field-meta" id="ru-target-meta">
+            <span className="ru-field-error" style={{ marginTop: 0 }}>{fieldErrors.target || ""}</span>
+            <span style={{ color: trimmedLen > TARGET_MAX ? "var(--ru-red)" : undefined }}>
+              {trimmedLen}/{TARGET_MAX}
+            </span>
           </div>
-          <div className="ru-chip-row">
-            {CONTENT_SOURCES.map((s) => (
-              <div
-                key={s.value}
-                className={`ru-chip${sources.includes(s.value) ? " selected" : ""}`}
-                onClick={() => toggleSource(s.value)}
-              >
-                {s.icon} {s.label}
-              </div>
-            ))}
-          </div>
-        </div>
 
-        {error && <div className="ru-error">{error}</div>}
+          <span className="ru-field-label">Content sources</span>
+          <div className="ru-card-sub">This is where we go further than a single-platform curator.</div>
+          <div className="ru-chip-row" role="group" aria-label="Content sources">
+            {CONTENT_SOURCES.map((s) => {
+              const on = sources.includes(s.value);
+              const Icon = SOURCE_ICON[s.value];
+              return (
+                <button
+                  type="button"
+                  key={s.value}
+                  aria-pressed={on}
+                  className={`ru-chip${on ? " selected" : ""}`}
+                  onClick={() => toggleSource(s.value)}
+                >
+                  {on ? <Check size={14} /> : Icon ? <Icon size={14} /> : s.icon} {s.label}
+                </button>
+              );
+            })}
+          </div>
+          {fieldErrors.sources && <div className="ru-field-error">{fieldErrors.sources}</div>}
+        </section>
+
+        {error && (
+          <div className="ru-error" role="alert">
+            <AlertCircle size={18} /> <span>{error}</span>
+          </div>
+        )}
 
         <div className="ru-btn-row">
-          <button
-            className="ru-btn ru-btn-ghost"
-            onClick={() => navigate(cfg.basePath)}
-          >
-            ← Back
+          <button type="button" className="ru-btn ru-btn-ghost" onClick={() => navigate(cfg.basePath)}>
+            <ArrowLeft size={16} /> Back
           </button>
-          <button className="ru-btn ru-btn-primary" onClick={generate}>
-            Generate roadmap →
+          <button type="button" className="ru-btn ru-btn-primary" onClick={generate}>
+            Generate roadmap <ArrowRight size={16} />
           </button>
         </div>
       </div>
@@ -365,17 +429,13 @@ export default function RoadmapUpgradedWizard({ role }) {
           planType={upgradeModalConfig.planType}
           userId={getUserIdFromToken()}
           currentPlan={usage?.tier || "free"}
-          availableTargetPlans={["pro", "premium"].filter(
-            (p) => p !== usage?.tier,
-          )}
+          availableTargetPlans={["pro", "premium"].filter((p) => p !== usage?.tier)}
           featureLabel={upgradeModalConfig.message}
           onSuccess={() => {
             setUpgradeModalConfig(null);
-            // Re-check quota so the badge/limit reflect the new plan
-            // immediately if the person comes back to this wizard.
             roadmapService
               .getUsageStatus()
-              .then(setUsage)
+              .then((d) => mountedRef.current && setUsage(d))
               .catch(() => {});
           }}
         />
@@ -386,18 +446,26 @@ export default function RoadmapUpgradedWizard({ role }) {
   );
 }
 
+function StepHead({ n, title, sub }) {
+  return (
+    <div className="ru-step-head">
+      <span className="ru-step-num">{n}</span>
+      <div style={{ minWidth: 0 }}>
+        <h3>{title}</h3>
+        <div className="ru-sub">{sub}</div>
+      </div>
+    </div>
+  );
+}
+
 function RailStep({ label, state, last }) {
   return (
     <>
       <div className="ru-rail-step">
-        <div className={`ru-rail-node ${state}`}>
-          {state === "done" ? "✓" : ""}
-        </div>
+        <div className={`ru-rail-node ${state}`}>{state === "done" ? <Check size={14} /> : ""}</div>
         <span className="ru-rail-label">{label}</span>
       </div>
-      {!last && (
-        <div className={`ru-rail-track ${state === "done" ? "done" : ""}`} />
-      )}
+      {!last && <div className={`ru-rail-track ${state === "done" ? "done" : ""}`} />}
     </>
   );
 }

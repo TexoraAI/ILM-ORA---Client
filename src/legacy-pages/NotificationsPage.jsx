@@ -10,6 +10,7 @@ import {
   connectWebSocket,
   disconnectWebSocket,
 } from "../services/notificationService";
+import SuperAdminNotifications from "../SuperAdmin/components/layout/SuperAdminNotifications";
 
 // ── Responsive hook ──────────────────────────────────────────
 const useWindowWidth = () => {
@@ -209,6 +210,16 @@ const groupByDay = (notifications) => {
 
 // ── Role config ──────────────────────────────────────────────
 const ROLE_CONFIG = {
+  superadmin: {
+    badge: "Super Admin",
+    heading: "Notifications",
+    subtext: "Onboarding requests, audit alerts & platform activity",
+    accentColor: "#7c3aed",
+    accentLight: "#f5f3ff",
+    gradFrom: "#7c3aed",
+    gradTo: "#6366f1",
+    gradMid: "#a855f7",
+  },
   student: {
     heading: "Notifications",
     subtext: "Your learning updates, quizzes, assignments & more",
@@ -518,7 +529,9 @@ const NotificationsPage = () => {
   const [hidden, setHidden] = useState(false);
   const toastRef = useRef(null);
 
-  const role = pathname.startsWith("/student")
+    const role = pathname.startsWith("/superadmin")
+    ? "superadmin"
+    : pathname.startsWith("/student")
     ? "student"
     : pathname.startsWith("/trainer")
       ? "trainer"
@@ -528,9 +541,7 @@ const NotificationsPage = () => {
           ? "business"
           : "student";
 
-  const cfg = ROLE_CONFIG[role];
-  const userEmail = localStorage.getItem("email");
-  const userRole = role.toUpperCase();
+   const cfg = ROLE_CONFIG[role];
 
   useEffect(() => {
     setLoading(true);
@@ -568,19 +579,37 @@ const NotificationsPage = () => {
   };
 
   const handleMarkRead = async (id) => {
-    await markOneRead(id);
+    try {
+      await markOneRead(id);
+    } catch (e) {
+      console.error(e);
+      showToast("Could not mark as read. Please try again.");
+      return;
+    }
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   const handleMarkAllRead = async () => {
-    await markAllReadAPI();
+    try {
+      await markAllReadAPI();
+    } catch (e) {
+      console.error(e);
+      showToast("Could not mark all as read. Please try again.");
+      return;
+    }
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     showToast("All notifications marked as read");
   };
 
   const handleClearAll = async () => {
     setShowConfirm(false);
-    await clearAllNotificationsAPI();
+    try {
+      await clearAllNotificationsAPI();
+    } catch (e) {
+      console.error(e);
+      showToast("Could not clear notifications. Please try again.");
+      return;
+    }
     setNotifications([]);
     showToast("All notifications cleared");
   };
@@ -596,7 +625,25 @@ const NotificationsPage = () => {
   const actionBtnPadding = isMobile ? "5px 8px" : "6px 12px";
   const actionBtnFontSize= isMobile ? 10 : 11;
   const statPadding      = isMobile ? "6px 10px" : "8px 16px";
-  const statNumSize      = isMobile ? 16 : 18;
+    const statNumSize      = isMobile ? 16 : 18;
+
+  // SuperAdmin gets its own notifications UI; other roles are untouched
+  if (role === "superadmin") {
+    return (
+      <SuperAdminNotifications
+        notifications={notifications}
+        loading={loading}
+        filter={filter}
+        setFilter={setFilter}
+        hidden={hidden}
+        setHidden={setHidden}
+        onRead={handleMarkRead}
+        onMarkAll={handleMarkAllRead}
+        onClearAll={handleClearAll}
+        toastMsg={toastMsg}
+      />
+    );
+  }
 
   return (
     <>
@@ -727,7 +774,7 @@ const NotificationsPage = () => {
                       fontFamily: "'Sora', sans-serif",
                     }}
                   >
-                    {role.charAt(0).toUpperCase() + role.slice(1)} Notifications
+                  {cfg.badge || role.charAt(0).toUpperCase() + role.slice(1)} Notifications
                   </span>
                 </div>
 

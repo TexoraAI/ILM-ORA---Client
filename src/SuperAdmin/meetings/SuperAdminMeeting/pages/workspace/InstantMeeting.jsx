@@ -325,6 +325,9 @@ export default function InstantMeeting() {
             style={{
               width: "100%",
               maxWidth: 460,
+              maxHeight: "calc(100dvh - 32px)",
+              overflowY: "auto",
+              boxSizing: "border-box",
               background: "#fff",
               borderRadius: 16,
               padding: "22px 22px 18px",

@@ -33,6 +33,8 @@ import WorkspaceSettings from "./workspace/WorkspaceSettings";
 export default function WorkspaceApp() {
   const [tab, setTab] = useState("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Desktop: inner Workspace sidebar collapsed to an icon rail (page area takes the freed width)
+  const [sbCollapsed, setSbCollapsed] = useState(false);
   // Session handed from Note Tracker > Meetings to Note Tracker > Ask
   const [ntSession, setNtSession] = useState(null);
   // Note handed from Ask / Workflows ("Open in Notes", "Open note") to Note Tracker > Notes
@@ -193,7 +195,9 @@ export default function WorkspaceApp() {
 
   return (
     <WorkspaceModalProvider>
-      <div className={`workspace-shell${isDark ? " dark" : ""}`}>
+      <div
+        className={`workspace-shell${isDark ? " dark" : ""}${sbCollapsed ? " ws-sb-collapsed" : ""}`}
+      >
         <button
           type="button"
           className="ws-mobile-toggle"
@@ -208,6 +212,8 @@ export default function WorkspaceApp() {
           onSelect={handleNavigate}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
+          collapsed={sbCollapsed}
+          onToggleCollapse={() => setSbCollapsed((p) => !p)}
         />
         {sidebarOpen && (
           <div

@@ -304,14 +304,14 @@ const STATUS_STYLES = {
   UP: {
     badge: "bg-green-100 text-green-700",
     dot: "#22C55E",
-    border: "#E2E8F0",
+    border: "var(--am-border)",
   },
   DEGRADED: {
     badge: "bg-yellow-100 text-yellow-800",
     dot: "#EAB308",
-    border: "#FDE68A",
+    border: "rgba(234,179,8,0.3)",
   },
-  DOWN: { badge: "bg-red-100 text-red-700", dot: "#EF4444", border: "#FECACA" },
+  DOWN: { badge: "bg-red-100 text-red-700", dot: "#EF4444", border: "rgba(239,68,68,0.28)" },
 };
 
 /* ------------------------------------------------------------------ */
@@ -567,7 +567,7 @@ export default function ServiceHealthPage({ embedded = false } = {}) {
 
   return (
     <div
-      className={`relative bg-white text-slate-900 ${embedded ? "" : "min-h-screen"}`}
+      className={`relative ${embedded ? "" : "min-h-screen bg-white text-slate-900"}`}
       style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
     >
       {!embedded && (
@@ -583,9 +583,9 @@ export default function ServiceHealthPage({ embedded = false } = {}) {
         </>
       )}
 
-      <main className="space-y-6 px-4 py-6 pl-6 sm:px-8">
+      <main className={`space-y-4 ${embedded ? "" : "px-4 py-6 sm:px-8"}`}>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="am-h1">
             Service Health
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -598,25 +598,25 @@ export default function ServiceHealthPage({ embedded = false } = {}) {
           <SummaryPill
             count={healthy}
             label="healthy"
-            bg="linear-gradient(135deg,#F0FDF4,#DCFCE7)"
-            border="#BBF7D0"
-            color="#15803D"
+            bg="linear-gradient(135deg,rgba(34,197,94,0.08),rgba(34,197,94,0.12))"
+            border="rgba(34,197,94,0.28)"
+            color="var(--am-green)"
             dot="#22C55E"
           />
           <SummaryPill
             count={degraded}
             label="degraded"
-            bg="linear-gradient(135deg,#FEF2F2,#FEE2E2)"
-            border="#FECACA"
-            color="#B91C1C"
+            bg="linear-gradient(135deg,rgba(239,68,68,0.08),rgba(239,68,68,0.12))"
+            border="rgba(239,68,68,0.28)"
+            color="var(--am-red)"
             dot="#EF4444"
           />
           <SummaryPill
             count={offline}
             label="offline"
-            bg="linear-gradient(135deg,#F8FAFC,#F1F5F9)"
-            border="#E2E8F0"
-            color="#475569"
+            bg="linear-gradient(135deg,var(--am-inner),var(--am-hover))"
+            border="var(--am-border)"
+            color="var(--am-text2)"
             dot="#94A3B8"
           />
           <div className="ml-auto flex items-center gap-3">

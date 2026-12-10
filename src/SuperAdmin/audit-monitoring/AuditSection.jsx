@@ -1,7 +1,10 @@
 "use client";
 
+// src/SuperAdmin/audit-monitoring/AuditSection.jsx
 import React, { useState, useEffect } from "react";
 import { RefreshCw } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
+import { AM_CSS, amVars, getTokens } from "./amTheme";
 
 import AuditOverviewPage from "./AuditOverviewPage";
 import AuditLogsPage from "./AuditLogsPage";
@@ -23,19 +26,22 @@ function timeAgo(seconds) {
   return `${m} min ago`;
 }
 
-// Renders below the main super admin nav when "Audit & Monitoring" is active.
+// Rendered inside SuperAdminLayout's <main> when "Audit & Monitoring" is active.
 export default function AuditSection() {
+  const { dark } = useTheme();
+  const t = getTokens(dark);
+
   const [activeTab, setActiveTab] = useState("overview");
   const [logFilter, setLogFilter] = useState(null); // filter handed over from an alert
-  const [updatedAt, setUpdatedAt] = useState(Date.now());
-  const [now, setNow] = useState(Date.now());
+  const [updatedAt, setUpdatedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [spinning, setSpinning] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); // remounts the page so it "reloads"
 
   // Keep the "Last updated" label ticking
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 15000);
-    return () => clearInterval(t);
+    const id = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(id);
   }, []);
 
   const refresh = () => {
@@ -87,61 +93,84 @@ export default function AuditSection() {
   };
 
   return (
-    <div
-      className="bg-white text-slate-900"
-      style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
-    >
-      {/* Sub-navigation */}
-      <div className="border-b border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 pl-6 sm:px-8">
-          <div className="hidden py-3 text-sm font-bold text-slate-900 lg:block">
-            Audit &amp; Monitoring
+    <>
+      <style>{AM_CSS}</style>
+
+      <div
+        className={`am-root ${dark ? "am-dark" : "am-light"}`}
+        style={{ ...amVars(dark), "--am-shadow": t.cardShadow }}
+      >
+        {/* ── Hero (same as Analytics / SuperAdmin dashboards) ── */}
+        <div
+          className="am-hero"
+          style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            gap: 12, flexWrap: "wrap", padding: "16px 20px", borderRadius: 14,
+            background: t.heroBg, border: t.heroBorder,
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <h1
+              style={{
+                fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 400, margin: 0,
+                letterSpacing: "-0.01em", lineHeight: 1.25, color: t.textPrimary,
+              }}
+            >
+              Audit &amp; Monitoring
+            </h1>
+            <p style={{ fontSize: "clamp(11px, 1.3vw, 13px)", margin: "4px 0 0", color: t.textSecond }}>
+              Audit trail, service health and alerts across the platform
+            </p>
           </div>
 
-          <nav
-            className="-mb-px flex flex-1 gap-1 overflow-x-auto"
-            aria-label="Audit & Monitoring sections"
-          >
-            {TABS.map((tab) => {
-              const isActive = tab.id === activeTab;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => selectTab(tab.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:bg-orange-50 ${
-                    isActive
-                      ? "border-orange-500 text-orange-600"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {tab.label}
-                  {tab.badge && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2 py-2 text-xs text-slate-500">
-            <span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, color: t.textSecond }}>
+            <span style={{ fontSize: 11 }}>
               Last updated: {timeAgo(Math.floor((now - updatedAt) / 1000))}
             </span>
             <button
               onClick={refresh}
               aria-label="Refresh data"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-200"
+              style={{
+                display: "flex", alignItems: "center", justifyContent: "center",
+                width: 30, height: 30, borderRadius: 8, cursor: "pointer",
+                background: t.innerCardBg, border: t.innerBorder, color: t.textSecond,
+              }}
             >
-              <RefreshCw size={15} className={spinning ? "animate-spin" : ""} />
+              <RefreshCw size={14} className={spinning ? "animate-spin" : ""} />
             </button>
           </div>
         </div>
-      </div>
 
-      {renderPage()}
-    </div>
+        {/* ── Tabs (same pill switcher as the 7d/30d/90d/1y control) ── */}
+        <nav className="am-tabs" aria-label="Audit & Monitoring sections">
+          {TABS.map((tab) => {
+            const isActive = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => selectTab(tab.id)}
+                aria-current={isActive ? "page" : undefined}
+                className={`am-tab ${isActive ? "is-active" : ""}`}
+              >
+                {tab.label}
+                {tab.badge && (
+                  <span
+                    style={{
+                      display: "inline-flex", alignItems: "center", justifyContent: "center",
+                      minWidth: 16, height: 16, padding: "0 5px", borderRadius: 999,
+                      fontSize: 10, fontWeight: 400, color: "#fff", background: "#ef4444",
+                    }}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {renderPage()}
+      </div>
+    </>
   );
 }

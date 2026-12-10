@@ -9,12 +9,16 @@ import {
   FONT_FAMILY,
   FONT_SIZE,
   FONT_WEIGHT,
-  RADIUS,
   SHADOW_DROPDOWN,
 } from "@/design-system";
 import { NT_GAP } from "./ntUtils";
+import useDrawerResize from "../../../components/modals/useDrawerResize";
 
 // Requires the page to render <style>{NT_CSS}</style> (nt-overlay / nt-modal classes).
+//
+// Opens as the same right-docked, drag-to-resize drawer as every other Workspace
+// form (see components/modals/WorkspaceModal + useDrawerResize); on phones it
+// becomes a full-width bottom sheet.
 //
 // Rendered through a portal into <body>: .ws-content is a CSS container
 // (container-type: inline-size), which would otherwise trap position:fixed overlays
@@ -34,7 +38,7 @@ let modalSeq = 0;
  * @param {"light"|"dark"} mode
  * @param {() => void} onClose
  * @param {React.ReactNode} [footer]   right-aligned action row
- * @param {number} [width=560]         max width in px
+ * @param {number} [width=560]         default drawer width in px (user can drag to resize)
  * @param {boolean} [busy]             while true the dialog can not be closed
  */
 export default function NtModal({
@@ -50,24 +54,34 @@ export default function NtModal({
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const busyRef = useRef(busy);
+  const dockedRef = useRef(false);
   const [titleId] = useState(() => `nt-modal-title-${++modalSeq}`);
+  const {
+    width: drawerWidth,
+    isDragging,
+    handleProps,
+    docked,
+    top: topOffset,
+  } = useDrawerResize(width);
 
   useEffect(() => {
     onCloseRef.current = onClose;
     busyRef.current = busy;
+    dockedRef.current = docked;
   });
 
   useEffect(() => {
     const prevFocus = document.activeElement;
     const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Docked: the page beside the drawer stays scrollable and usable.
+    if (!dockedRef.current) document.body.style.overflow = "hidden";
     const el = dialogRef.current;
     if (el) {
       const auto = el.querySelector("[data-autofocus]");
       (auto || el).focus();
     }
     return () => {
-      document.body.style.overflow = prevOverflow;
+      if (!dockedRef.current) document.body.style.overflow = prevOverflow;
       if (prevFocus && typeof prevFocus.focus === "function") prevFocus.focus();
     };
   }, []);
@@ -106,10 +120,13 @@ export default function NtModal({
 
   return createPortal(
     <div
-      className="nt-overlay"
-      style={{ background: t.overlayBg }}
+      className={`nt-overlay${docked ? " nt-overlay--docked" : ""}`}
+      style={{
+        background: docked ? "transparent" : t.overlayBg,
+        "--nt-top": `${topOffset}px`,
+      }}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !busyRef.current) {
+        if (!docked && e.target === e.currentTarget && !busyRef.current) {
           onCloseRef.current?.();
         }
       }}
@@ -120,26 +137,31 @@ export default function NtModal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="nt-modal"
+        className={`nt-modal${isDragging ? " nt-modal--dragging" : ""}`}
         onKeyDown={handleKeyDown}
         style={{
-          maxWidth: width,
+          "--nt-width": `${drawerWidth}px`,
           background: t.cardBg,
           color: t.text,
-          border: `1px solid ${t.border}`,
-          borderRadius: RADIUS.standardCard,
+          borderLeft: `1px solid ${t.border}`,
           boxShadow: SHADOW_DROPDOWN[mode] || SHADOW_DROPDOWN.light,
           fontFamily: FONT_FAMILY,
           outline: "none",
         }}
       >
+        <div className="wm-resize-handle" {...handleProps}>
+          <span className="wm-resize-grip" />
+        </div>
+
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             gap: NT_GAP.md,
-            padding: `${NT_GAP.md + NT_GAP.sm}px ${NT_GAP.md + NT_GAP.sm}px ${NT_GAP.md}px`,
+            flexShrink: 0,
+            padding: `${NT_GAP.md}px ${NT_GAP.md + NT_GAP.sm}px`,
+            borderBottom: `1px solid ${t.border}`,
           }}
         >
           <h2
@@ -170,7 +192,7 @@ export default function NtModal({
         <div
           className="nt-modal-body"
           style={{
-            padding: `0 ${NT_GAP.md + NT_GAP.sm}px ${NT_GAP.md + NT_GAP.sm}px`,
+            padding: `${NT_GAP.md}px ${NT_GAP.md + NT_GAP.sm}px`,
           }}
         >
           {children}
@@ -180,6 +202,7 @@ export default function NtModal({
           <div
             style={{
               display: "flex",
+              flexShrink: 0,
               flexWrap: "wrap",
               justifyContent: "flex-end",
               gap: NT_GAP.sm,
