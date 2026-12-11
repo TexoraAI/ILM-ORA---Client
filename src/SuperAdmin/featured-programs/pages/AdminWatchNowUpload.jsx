@@ -29,6 +29,11 @@ import {
   ExternalLink,
   Heart,
   RefreshCw,
+  Crop,
+  Check,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import videoService from "../../../services/videoService";
 // ⚠️ Adjust this import path to match where ThemeContext actually lives
@@ -199,6 +204,76 @@ const saveCustomOptions = (key, arr) => {
 
 const ADD_NEW_VALUE = "__add_new__";
 
+/* ============================================================
+   VALIDATION / LIMITS / SMALL HELPERS
+   ============================================================ */
+const FIELD_RULES = {
+  quote: { label: "Quote", min: 10, max: 300, kind: "text", words: 3 },
+  personName: { label: "Person name", min: 2, max: 50, kind: "name" },
+  personRole: { label: "Person role", min: 2, max: 80, kind: "text" },
+  title: { label: "Video title", min: 3, max: 100, kind: "text" },
+};
+const DURATION_MAX = 8;
+const DURATION_RE = /^\d{1,2}(:[0-5]\d){1,2}$/;
+// Keep in sync with the backend multipart limit (spring.servlet.multipart.max-file-size)
+const MAX_VIDEO_MB = 500;
+const MAX_THUMB_MB = 5;
+
+const looksRandom = (v) => {
+  const t = v.toLowerCase().replace(/\s+/g, "");
+  if (/(.)\1{3,}/.test(t)) return true; // qqqq, aaaaa
+  if (/(qwert|asdfg|zxcvb|12345|qazws)/.test(t)) return true; // keyboard mash
+  return v
+    .toLowerCase()
+    .split(/\s+/)
+    .some((w) => /^[a-z]{5,}$/.test(w) && !/[aeiouy]/.test(w));
+};
+
+/* Returns "" when valid, otherwise the message to show. */
+const fieldProblem = (key, raw, { required = true } = {}) => {
+  const { label, min, max, kind, words } = FIELD_RULES[key];
+  const v = (raw || "").trim();
+  if (!v) return required ? `${label} is required` : "";
+  if (v.length < min) return `${label} must be at least ${min} characters`;
+  if (v.length > max) return `${label} must be at most ${max} characters`;
+  if (kind === "name") {
+    if (!/^[\p{L}][\p{L}\s.'’-]*$/u.test(v))
+      return `${label} can only contain letters, spaces and . ' -`;
+  } else if (!/\p{L}/u.test(v)) {
+    return `${label} must contain letters`;
+  }
+  if (looksRandom(v)) return `Please enter a valid ${label.toLowerCase()}`;
+  if (words && v.split(/\s+/).length < words)
+    return `${label} must be at least ${words} words`;
+  return "";
+};
+
+const formatSize = (bytes) => {
+  if (!bytes && bytes !== 0) return "";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+};
+
+const youTubeId = (rawUrl) => {
+  if (!rawUrl) return null;
+  const m = rawUrl
+    .trim()
+    .match(
+      /(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([\w-]{11})/,
+    );
+  return m ? m[1] : null;
+};
+
+const isHttpUrl = (v) => {
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
 function StatusBadge({ status, dark }) {
   const isPublished = status === "published";
   const cfg = isPublished
@@ -299,11 +374,13 @@ function StatsBar({
     <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
       {cards.map((c) => {
         const isActive = !c.nonFilter && statusFilter === c.key && c.key !== "";
+        const dim = !c.nonFilter && statusFilter !== "" && !isActive;
         return (
           <button
             key={c.label}
             type="button"
             disabled={c.nonFilter}
+            aria-pressed={isActive}
             onClick={() =>
               !c.nonFilter &&
               setStatusFilter(statusFilter === c.key ? "" : c.key)
@@ -316,8 +393,11 @@ function StatsBar({
               border: "none",
               cursor: c.nonFilter ? "default" : "pointer",
               boxShadow: isActive
-                ? "0 0 0 3px rgba(255,255,255,0.55), 0 10px 24px rgba(0,0,0,0.18)"
+                ? `0 0 0 3px ${t.pageBg}, 0 0 0 6px ${t.accent}, 0 12px 28px rgba(0,0,0,0.25)`
                 : "0 6px 18px rgba(0,0,0,0.12)",
+              transform: isActive ? "translateY(-2px) scale(1.03)" : "none",
+              opacity: dim ? 0.55 : 1,
+              transition: "all .18s ease",
               fontFamily: "Inter,sans-serif",
               flex: "1 1 150px",
               minWidth: 150,
@@ -330,6 +410,26 @@ function StatsBar({
               color="rgba(255,255,255,0.12)"
               style={{ position: "absolute", right: -10, top: -10 }}
             />
+            {isActive && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: 10,
+                  right: 10,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: 10,
+                  fontWeight: 800,
+                  padding: "3px 8px",
+                  borderRadius: 999,
+                  background: "#fff",
+                  color: "#111827",
+                }}
+              >
+                <Check size={10} /> Filtered
+              </span>
+            )}
             <div
               style={{
                 width: 32,
@@ -373,18 +473,371 @@ function StatsBar({
 }
 
 /* ============================================================
-   VIDEO SOURCE FIELD — toggle between Upload File / Paste URL
+   CROPPER — drag to move, slider to zoom (used for thumbnails)
+   ============================================================ */
+function RectCropper({
+  t,
+  src,
+  viewW = 320,
+  viewH = 180,
+  outW = 1280,
+  outH = 720,
+  title = "Crop image",
+  onCancel,
+  onApply,
+}) {
+  const [nat, setNat] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [err, setErr] = useState("");
+  const imgRef = useRef(null);
+  const drag = useRef(null);
+
+  const base = nat ? Math.max(viewW / nat.w, viewH / nat.h) : 1;
+  const scale = base * zoom;
+
+  const clamp = (p, sc) => {
+    if (!nat) return p;
+    const mx = Math.max(0, (nat.w * sc - viewW) / 2);
+    const my = Math.max(0, (nat.h * sc - viewH) / 2);
+    return {
+      x: Math.min(mx, Math.max(-mx, p.x)),
+      y: Math.min(my, Math.max(-my, p.y)),
+    };
+  };
+
+  const down = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, p: pos };
+  };
+  const move = (e) => {
+    if (!drag.current) return;
+    setPos(
+      clamp(
+        {
+          x: drag.current.p.x + (e.clientX - drag.current.x),
+          y: drag.current.p.y + (e.clientY - drag.current.y),
+        },
+        scale,
+      ),
+    );
+  };
+  const up = () => {
+    drag.current = null;
+  };
+
+  const apply = () => {
+    if (!nat || !imgRef.current) return;
+    try {
+      const w = nat.w * scale;
+      const h = nat.h * scale;
+      const left = viewW / 2 + pos.x - w / 2;
+      const top = viewH / 2 + pos.y - h / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      canvas
+        .getContext("2d")
+        .drawImage(
+          imgRef.current,
+          -left / scale,
+          -top / scale,
+          viewW / scale,
+          viewH / scale,
+          0,
+          0,
+          outW,
+          outH,
+        );
+      canvas.toBlob(
+        (blob) => {
+          if (blob)
+            onApply(new File([blob], "thumbnail.jpg", { type: "image/jpeg" }));
+          else setErr("Could not crop this image. Please upload a new one.");
+        },
+        "image/jpeg",
+        0.9,
+      );
+    } catch {
+      setErr(
+        "This image can't be cropped here (blocked by the browser). Please upload a new thumbnail.",
+      );
+    }
+  };
+
+  const left = nat ? viewW / 2 + pos.x - (nat.w * scale) / 2 : 0;
+  const top = nat ? viewH / 2 + pos.y - (nat.h * scale) / 2 : 0;
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 1100,
+        background: "rgba(0,0,0,0.6)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      }}
+    >
+      <div
+        style={{
+          width: "min(400px, 100%)",
+          background: t.surface,
+          border: t.surfaceBorder,
+          borderRadius: 14,
+          padding: 20,
+          boxShadow: t.shadowLg,
+          fontFamily: "Inter,sans-serif",
+        }}
+      >
+        <h3 style={{ margin: "0 0 4px", fontSize: 15, color: t.textPrimary }}>
+          {title}
+        </h3>
+        <p style={{ margin: "0 0 14px", fontSize: 12, color: t.textMuted }}>
+          Drag to reposition, use the slider to zoom.
+        </p>
+        <div
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          style={{
+            position: "relative",
+            width: viewW,
+            maxWidth: "100%",
+            height: viewH,
+            margin: "0 auto",
+            overflow: "hidden",
+            background: "#000",
+            cursor: "move",
+            touchAction: "none",
+            userSelect: "none",
+            borderRadius: 8,
+          }}
+        >
+          <img
+            ref={imgRef}
+            src={src}
+            alt="Crop"
+            draggable={false}
+            crossOrigin={src.startsWith("http") ? "anonymous" : undefined}
+            onLoad={(e) =>
+              setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })
+            }
+            onError={() =>
+              setErr(
+                "This image can't be loaded for cropping. Please upload a new thumbnail.",
+              )
+            }
+            style={{
+              position: "absolute",
+              maxWidth: "none",
+              left,
+              top,
+              width: nat ? nat.w * scale : "auto",
+              height: nat ? nat.h * scale : "auto",
+              visibility: nat ? "visible" : "hidden",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              border: "2px solid rgba(255,255,255,0.9)",
+              pointerEvents: "none",
+              borderRadius: 8,
+            }}
+          />
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14 }}>
+          <span style={{ fontSize: 12, color: t.textMuted }}>Zoom</span>
+          <input
+            type="range"
+            min="1"
+            max="3"
+            step="0.01"
+            value={zoom}
+            aria-label="Zoom"
+            onChange={(e) => {
+              const z = Number(e.target.value);
+              setZoom(z);
+              setPos((p) => clamp(p, base * z));
+            }}
+            style={{ flex: 1 }}
+          />
+        </div>
+        {err && (
+          <p style={{ fontSize: 12, color: "#dc2626", margin: "10px 0 0" }}>{err}</p>
+        )}
+        <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+          <button
+            type="button"
+            onClick={onCancel}
+            style={{
+              flex: 1,
+              padding: "9px 12px",
+              borderRadius: 8,
+              border: t.inputBorder,
+              background: t.inputBg,
+              color: t.textSecondary,
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={apply}
+            disabled={!nat}
+            style={{
+              flex: 1,
+              padding: "9px 12px",
+              borderRadius: 8,
+              border: "none",
+              background: "linear-gradient(135deg,#7c3aed,#6d28d9)",
+              color: "#fff",
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: nat ? "pointer" : "default",
+              opacity: nat ? 1 : 0.6,
+            }}
+          >
+            Apply
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   CONFIRM MODAL — used for delete
+   ============================================================ */
+function ConfirmModal({ t, title, message, confirmLabel, busy, onConfirm, onCancel }) {
+  return (
+    <div
+      onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 1000,
+        background: "rgba(0,0,0,0.55)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      }}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        style={{
+          width: "min(380px, 100%)",
+          background: t.surface,
+          border: t.surfaceBorder,
+          borderRadius: 14,
+          padding: 22,
+          boxShadow: t.shadowLg,
+          fontFamily: "Inter,sans-serif",
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: "50%",
+            background: "rgba(239,68,68,0.12)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: 12,
+          }}
+        >
+          <AlertTriangle size={20} color="#dc2626" />
+        </div>
+        <h3 style={{ margin: "0 0 6px", fontSize: 15, color: t.textPrimary }}>{title}</h3>
+        <p style={{ margin: "0 0 18px", fontSize: 12.5, color: t.textMuted, lineHeight: 1.5 }}>
+          {message}
+        </p>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            style={{
+              flex: 1,
+              padding: "9px 12px",
+              borderRadius: 8,
+              border: t.inputBorder,
+              background: t.inputBg,
+              color: t.textSecondary,
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            style={{
+              flex: 1,
+              padding: "9px 12px",
+              borderRadius: 8,
+              border: "none",
+              background: "#dc2626",
+              color: "#fff",
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: "pointer",
+              opacity: busy ? 0.7 : 1,
+            }}
+          >
+            {busy ? "Deleting…" : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   VIDEO SOURCE FIELD — Upload File / Paste URL (modes are isolated)
    ============================================================ */
 function VideoSourceField({
   mode,
-  setMode,
+  onModeChange,
   videoFile,
-  setVideoFile,
+  onPickFile,
+  onClearFile,
+  existingVideoName,
   externalUrl,
-  setExternalUrl,
+  onUrlChange,
+  hasError,
+  disabled,
   t,
 }) {
   const inputRef = useRef(null);
+  const errBorder = hasError ? "1px solid #dc2626" : t.inputBorder;
+  const smallBtn = {
+    padding: "4px 10px",
+    borderRadius: 6,
+    border: t.inputBorder,
+    background: t.inputBg,
+    color: t.textSecondary,
+    fontSize: 11.5,
+    fontWeight: 600,
+    cursor: "pointer",
+    fontFamily: "Inter,sans-serif",
+    whiteSpace: "nowrap",
+  };
   return (
     <div>
       <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -392,7 +845,8 @@ function VideoSourceField({
           <button
             key={m}
             type="button"
-            onClick={() => setMode(m)}
+            disabled={disabled}
+            onClick={() => onModeChange(m)}
             style={{
               flex: 1,
               display: "flex",
@@ -423,55 +877,153 @@ function VideoSourceField({
             type="file"
             accept="video/*"
             style={{ display: "none" }}
-            onChange={(e) => setVideoFile(e.target.files[0] || null)}
-          />
-          <div
-            onClick={() => inputRef.current?.click()}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "9px 12px",
-              borderRadius: 8,
-              cursor: "pointer",
-              border: t.inputBorder,
-              background: t.inputBg,
+            onChange={(e) => {
+              onPickFile(e.target.files[0] || null);
+              e.target.value = "";
             }}
-          >
-            <Upload size={14} color={t.textMuted} />
-            <span
+          />
+          {videoFile || existingVideoName ? (
+            <div
               style={{
-                fontSize: 12,
-                color: videoFile ? t.textPrimary : t.textFaint,
-                fontFamily: "Inter,sans-serif",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: errBorder,
+                background: t.inputBg,
               }}
             >
-              {videoFile?.name || "Upload video file (MP4, WebM, MOV)"}
-            </span>
-          </div>
+              <FileVideo size={15} color={t.accent} style={{ flexShrink: 0 }} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 12,
+                    color: t.textPrimary,
+                    fontFamily: "Inter,sans-serif",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                  title={videoFile?.name || existingVideoName}
+                >
+                  {videoFile?.name || existingVideoName}
+                </p>
+                <p style={{ margin: "1px 0 0", fontSize: 11, color: t.textMuted }}>
+                  {videoFile ? formatSize(videoFile.size) : "Current video (upload a new file to replace it)"}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => inputRef.current?.click()}
+                style={smallBtn}
+              >
+                Change
+              </button>
+              {videoFile && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={onClearFile}
+                  style={{ ...smallBtn, color: "#dc2626", borderColor: "#fecaca" }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ) : (
+            <div
+              onClick={() => inputRef.current?.click()}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "9px 12px",
+                borderRadius: 8,
+                cursor: "pointer",
+                border: errBorder,
+                background: t.inputBg,
+              }}
+            >
+              <Upload size={14} color={t.textMuted} />
+              <span
+                style={{
+                  fontSize: 12,
+                  color: t.textFaint,
+                  fontFamily: "Inter,sans-serif",
+                }}
+              >
+                Upload video file (MP4, WebM, MOV)
+              </span>
+            </div>
+          )}
+          <p style={{ margin: "5px 0 0", fontSize: 11, color: t.textFaint }}>
+            Maximum file size: {MAX_VIDEO_MB} MB
+          </p>
         </>
       ) : (
-        <input
-          type="text"
-          value={externalUrl}
-          onChange={(e) => setExternalUrl(e.target.value)}
-          placeholder="https://youtube.com/watch?v=… or https://vimeo.com/…"
-          style={getInputStyle(t)}
-        />
+        <div style={{ position: "relative" }}>
+          <input
+            type="text"
+            value={externalUrl}
+            onChange={(e) => onUrlChange(e.target.value)}
+            placeholder="https://youtube.com/watch?v=… or https://vimeo.com/…"
+            maxLength={500}
+            style={{
+              ...getInputStyle(t),
+              border: errBorder,
+              paddingRight: externalUrl ? 34 : 12,
+            }}
+          />
+          {externalUrl && (
+            <button
+              type="button"
+              onClick={() => onUrlChange("")}
+              title="Clear URL"
+              style={{
+                position: "absolute",
+                right: 8,
+                top: "50%",
+                transform: "translateY(-50%)",
+                width: 20,
+                height: 20,
+                borderRadius: "50%",
+                border: "none",
+                background: "transparent",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <X size={13} color={t.textMuted} />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-function ThumbnailField({ preview, onChange, t }) {
+function ThumbnailField({ preview, onChange, onCrop, hasError, t }) {
   const inputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
   const handleFile = (file) => {
-    if (!file || !file.type?.startsWith("image/")) return;
-    onChange(file);
+    if (file) onChange(file);
+  };
+  const overlayBtn = {
+    width: 24,
+    height: 24,
+    borderRadius: "50%",
+    border: "none",
+    background: "rgba(0,0,0,0.65)",
+    color: "#fff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
   };
   return (
     <div>
@@ -480,10 +1032,13 @@ function ThumbnailField({ preview, onChange, t }) {
         type="file"
         accept="image/*"
         style={{ display: "none" }}
-        onChange={(e) => handleFile(e.target.files[0])}
+        onChange={(e) => {
+          handleFile(e.target.files[0]);
+          e.target.value = "";
+        }}
       />
       <div
-        onClick={() => inputRef.current?.click()}
+        onClick={() => !preview && inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -498,8 +1053,8 @@ function ThumbnailField({ preview, onChange, t }) {
           position: "relative",
           aspectRatio: "16 / 9",
           borderRadius: 10,
-          cursor: "pointer",
-          border: `1.5px dashed ${dragOver ? "#7c3aed" : t.dashedBorder}`,
+          cursor: preview ? "default" : "pointer",
+          border: `1.5px dashed ${hasError ? "#dc2626" : dragOver ? "#7c3aed" : t.dashedBorder}`,
           background: dragOver ? t.dragActiveBg : t.innerBg,
           display: "flex",
           alignItems: "center",
@@ -514,30 +1069,49 @@ function ThumbnailField({ preview, onChange, t }) {
               alt=""
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange(null);
-              }}
+            <div
               style={{
                 position: "absolute",
                 top: 6,
                 right: 6,
-                width: 22,
-                height: 22,
-                borderRadius: "50%",
-                border: "none",
-                background: "rgba(0,0,0,0.6)",
-                color: "#fff",
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
+                gap: 6,
               }}
             >
-              <X size={12} />
-            </button>
+              <button
+                type="button"
+                title="Change thumbnail"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  inputRef.current?.click();
+                }}
+                style={overlayBtn}
+              >
+                <Upload size={12} />
+              </button>
+              <button
+                type="button"
+                title="Crop thumbnail"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCrop();
+                }}
+                style={overlayBtn}
+              >
+                <Crop size={12} />
+              </button>
+              <button
+                type="button"
+                title="Remove thumbnail"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange(null);
+                }}
+                style={overlayBtn}
+              >
+                <X size={12} />
+              </button>
+            </div>
           </>
         ) : (
           <div style={{ textAlign: "center", padding: 12 }}>
@@ -563,7 +1137,7 @@ function ThumbnailField({ preview, onChange, t }) {
   );
 }
 
-function Field({ label, required, children, t }) {
+function Field({ label, required, children, t, error, counter }) {
   return (
     <div>
       <label
@@ -581,6 +1155,32 @@ function Field({ label, required, children, t }) {
         {label} {required && <span style={{ color: "#7c3aed" }}>*</span>}
       </label>
       {children}
+      {(error || counter) && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 8,
+            marginTop: 4,
+          }}
+        >
+          <span style={{ fontSize: 11.5, color: "#dc2626", fontFamily: "Inter,sans-serif" }}>
+            {error || ""}
+          </span>
+          {counter && (
+            <span
+              style={{
+                fontSize: 11,
+                color: t.textFaint,
+                fontFamily: "Inter,sans-serif",
+                flexShrink: 0,
+              }}
+            >
+              {counter}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -592,21 +1192,26 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
   const isEdit = !!initial?.id;
   const [quote, setQuote] = useState(initial?.quote || "");
   const [personName, setPersonName] = useState(initial?.personName || "");
-    const [personRole, setPersonRole] = useState(initial?.personRole || "");
+  const [personRole, setPersonRole] = useState(initial?.personRole || "");
   const [title, setTitle] = useState(initial?.title || "");
   const [category, setCategory] = useState(initial?.category || "");
   const [audience, setAudience] = useState(initial?.audience || "");
-   const [duration, setDuration] = useState(initial?.duration || "");
+  const [duration, setDuration] = useState(initial?.duration || "");
   // "" = Auto (decided by duration), "LONG", "SHORT"
   const [videoType, setVideoType] = useState(initial?.videoType || "");
   const [mode, setMode] = useState(initial?.externalVideoUrl ? "url" : "file");
   const [videoFile, setVideoFile] = useState(null);
-  const [externalUrl, setExternalUrl] = useState(
-    initial?.externalVideoUrl || "",
-  );
-   const [thumbnailFile, setThumbnailFile] = useState(null);
+  const [externalUrl, setExternalUrl] = useState(initial?.externalVideoUrl || "");
+  const [thumbnailFile, setThumbnailFile] = useState(null);
   const [thumbnailPreview, setThumbnailPreview] = useState(null);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState(null); // 0-100 | null (unknown)
+  const [cropSrc, setCropSrc] = useState("");
+  const [ytFailed, setYtFailed] = useState(false);
+
+  const clearErr = (k) => setErrors((p) => (p[k] ? { ...p, [k]: "" } : p));
 
   // Custom (admin-added) dropdown options
   const [customCategories, setCustomCategories] = useState(() =>
@@ -620,7 +1225,6 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
 
   const categoryOptions = useMemo(() => {
     const all = [...DEFAULT_CATEGORY_OPTIONS, ...customCategories];
-    // make sure an edited story's existing value always shows up
     if (category && !all.includes(category)) all.push(category);
     return all;
   }, [customCategories, category]);
@@ -633,7 +1237,11 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
 
   const confirmAddOption = () => {
     const val = newOptionText.trim();
-    if (!val) return;
+    if (!val || val.length > 40 || !/\p{L}/u.test(val) || looksRandom(val)) {
+      setErrors((p) => ({ ...p, newOption: "Enter a valid name (max 40 characters)." }));
+      return;
+    }
+    clearErr("newOption");
     if (addingField === "category") {
       if (!categoryOptions.includes(val)) {
         const next = [...customCategories, val];
@@ -656,22 +1264,66 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
   const cancelAddOption = () => {
     setAddingField(null);
     setNewOptionText("");
+    clearErr("newOption");
   };
 
-  // Resolve the initial (edit-mode) thumbnail asynchronously — it may be
-  // a plain filename that needs a presigned-URL lookup, or an absolute
-  // YouTube URL that resolves instantly.
+  // Resolve the initial (edit-mode) thumbnail asynchronously.
   useEffect(() => {
     if (!initial?.thumbnail) return;
     let active = true;
-    getThumbnailDisplayUrl(initial.thumbnail).then((url) => {
-      if (active) setThumbnailPreview(url);
-    });
+    getThumbnailDisplayUrl(initial.thumbnail)
+      .then((url) => {
+        if (active) setThumbnailPreview(url);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, [initial?.thumbnail]);
-  const [saving, setSaving] = useState(false);
+
+  // Warn before a refresh / tab close while a save or upload is running.
+  useEffect(() => {
+    if (!saving) return;
+    const h = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [saving]);
+
+  const ytId = mode === "url" ? youTubeId(externalUrl) : null;
+  const isYouTube = !!ytId;
+  const ytThumb = ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null;
+  useEffect(() => {
+    setYtFailed(false);
+  }, [ytId]);
+
+  const changeMode = (m) => {
+    if (m === mode) return;
+    setMode(m);
+    // the two sources are isolated: switching never carries the other one along
+    if (m === "url") setVideoFile(null);
+    else setExternalUrl("");
+    clearErr("video");
+  };
+
+  const pickVideo = (file) => {
+    if (!file) return;
+    if (!file.type?.startsWith("video/")) {
+      setErrors((p) => ({ ...p, video: "Please choose a valid video file (MP4, WebM or MOV)." }));
+      return;
+    }
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+      setErrors((p) => ({
+        ...p,
+        video: `This video is ${formatSize(file.size)}. The maximum allowed size is ${MAX_VIDEO_MB} MB.`,
+      }));
+      return;
+    }
+    setVideoFile(file);
+    clearErr("video");
+  };
 
   const handleThumbnailChange = (file) => {
     if (!file) {
@@ -679,6 +1331,15 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
       setThumbnailPreview(null);
       return;
     }
+    if (!file.type?.startsWith("image/")) {
+      setErrors((p) => ({ ...p, thumbnail: "Please choose an image file (JPG, PNG or WebP)." }));
+      return;
+    }
+    if (file.size > MAX_THUMB_MB * 1024 * 1024) {
+      setErrors((p) => ({ ...p, thumbnail: `Thumbnail must be under ${MAX_THUMB_MB} MB.` }));
+      return;
+    }
+    clearErr("thumbnail");
     setThumbnailFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => setThumbnailPreview(ev.target.result);
@@ -687,16 +1348,16 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
 
   const buildFormData = (status) => {
     const fd = new FormData();
-    fd.append("quote", quote);
-    fd.append("personName", personName);
-    fd.append("personRole", personRole);
+    fd.append("quote", quote.trim());
+    fd.append("personName", personName.trim());
+    fd.append("personRole", personRole.trim());
     fd.append("status", status);
-        fd.append("sortOrder", initial?.sortOrder ?? 0);
+    fd.append("sortOrder", initial?.sortOrder ?? 0);
     // empty string = clear the field (backend applyMeta handles it)
     fd.append("title", title.trim());
     fd.append("category", category);
     fd.append("audience", audience);
-        fd.append("duration", duration.trim());
+    fd.append("duration", duration.trim());
     // empty string = clear (Auto), same as other meta fields
     fd.append("videoType", videoType);
     if (mode === "url") {
@@ -708,56 +1369,66 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
     return fd;
   };
 
-  // const validate = () => {
-  //   if (!quote.trim()) return "Quote is required.";
-  //   if (!personName.trim()) return "Person name is required.";
-  //   if (!personRole.trim()) return "Person role is required.";
-  //   if (!isEdit && !thumbnailFile) return "Thumbnail is required.";
-  //   if (mode === "url" && !externalUrl.trim())
-  //     return "Paste a video URL, or switch to Upload Video File.";
-  //   if (mode === "file" && !isEdit && !videoFile)
-  //     return "Upload a video file, or switch to Paste Video URL.";
-  //   return "";
-  // };
-  const isYouTube = mode === "url" && isYouTubeUrl(externalUrl);
-
   const validate = () => {
-    if (!quote.trim()) return "Quote is required.";
-    if (!personName.trim()) return "Person name is required.";
-    if (!personRole.trim()) return "Person role is required.";
-    if (!isYouTube && !isEdit && !thumbnailFile)
-      return "Thumbnail is required.";
-    if (mode === "url" && !externalUrl.trim())
-      return "Paste a video URL, or switch to Upload Video File.";
-    if (mode === "file" && !isEdit && !videoFile)
-      return "Upload a video file, or switch to Paste Video URL.";
-    return "";
+    const e = {};
+    const q = fieldProblem("quote", quote);
+    if (q) e.quote = q;
+    const pn = fieldProblem("personName", personName);
+    if (pn) e.personName = pn;
+    const pr = fieldProblem("personRole", personRole);
+    if (pr) e.personRole = pr;
+    const ti = fieldProblem("title", title, { required: false });
+    if (ti) e.title = ti;
+    if (duration.trim() && !DURATION_RE.test(duration.trim()))
+      e.duration = "Use mm:ss or h:mm:ss (e.g. 4:32)";
+
+    if (mode === "url") {
+      if (!externalUrl.trim()) e.video = "Paste a video URL, or switch to Upload Video File.";
+      else if (!isHttpUrl(externalUrl))
+        e.video = "Enter a valid URL starting with http:// or https://";
+    } else if (!isEdit && !videoFile) {
+      e.video = "Upload a video file, or switch to Paste Video URL.";
+    } else if (isEdit && !videoFile && !initial?.videoFileName && !initial?.externalVideoUrl) {
+      e.video = "Upload a video file, or switch to Paste Video URL.";
+    }
+    if (!isYouTube && !thumbnailPreview && !thumbnailFile)
+      e.thumbnail = "Thumbnail is required.";
+    return e;
   };
 
   const submit = async (status) => {
-    const err = validate();
-    if (err) {
-      setError(err);
+    const found = validate();
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) {
+      setServerError("");
       return;
     }
-    setError("");
+    setServerError("");
+    setProgress(null);
     setSaving(status === "published" ? "publish" : "draft");
+    // videoService already converts axios progress to a 0-100 number
+    const cfg = (pct) => setProgress(Math.min(100, pct));
     try {
       const fd = buildFormData(status);
       if (isEdit) {
-        await videoService.updateWatchNow(initial.id, fd);
+        await videoService.updateWatchNow(initial.id, fd, cfg);
       } else {
-        await videoService.uploadWatchNow(fd);
+        await videoService.uploadWatchNow(fd, cfg);
       }
       onSaved();
     } catch (e) {
-      setError(
+      setServerError(
         e?.response?.data?.message || "Something went wrong saving this story.",
       );
     } finally {
       setSaving(false);
     }
   };
+
+  const uploadingVideo = !!saving && mode === "file" && !!videoFile;
+  const showBar = !!saving;
+  const barPct = uploadingVideo ? progress : null;
+  const inputErr = (k) => (errors[k] ? { border: "1px solid #dc2626" } : null);
 
   return (
     <div
@@ -790,11 +1461,13 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
             fontFamily: "Inter,sans-serif",
           }}
         >
-          <Quote size={15} color="#7c3aed" />{" "}
-          {isEdit ? "Edit Story" : "New Story"}
+          <Quote size={15} color="#7c3aed" /> {isEdit ? "Edit Story" : "New Story"}
         </h3>
         <button
+          type="button"
           onClick={onCancel}
+          disabled={!!saving}
+          title={saving ? "Please wait until the upload finishes" : "Close"}
           style={{
             width: 26,
             height: 26,
@@ -804,7 +1477,8 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            cursor: "pointer",
+            cursor: saving ? "not-allowed" : "pointer",
+            opacity: saving ? 0.5 : 1,
           }}
         >
           <X size={13} color={t.textMuted} />
@@ -813,52 +1487,88 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <Field label="Quote" required t={t}>
+          <Field
+            label="Quote"
+            required
+            t={t}
+            error={errors.quote}
+            counter={`${quote.length}/${FIELD_RULES.quote.max}`}
+          >
             <textarea
               value={quote}
-              onChange={(e) => setQuote(e.target.value)}
+              maxLength={FIELD_RULES.quote.max}
+              onChange={(e) => {
+                setQuote(e.target.value);
+                clearErr("quote");
+              }}
               placeholder="What did they say about their experience?"
               rows={4}
               style={{
                 ...getInputStyle(t),
+                ...inputErr("quote"),
                 resize: "vertical",
                 fontFamily: "Inter,sans-serif",
               }}
             />
           </Field>
-          <div
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
-          >
-            <Field label="Person Name" required t={t}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <Field
+              label="Person Name"
+              required
+              t={t}
+              error={errors.personName}
+              counter={`${personName.length}/${FIELD_RULES.personName.max}`}
+            >
               <input
                 value={personName}
-                onChange={(e) => setPersonName(e.target.value)}
+                maxLength={FIELD_RULES.personName.max}
+                onChange={(e) => {
+                  setPersonName(e.target.value);
+                  clearErr("personName");
+                }}
                 placeholder="e.g. Priya Nair"
-                style={getInputStyle(t)}
+                style={{ ...getInputStyle(t), ...inputErr("personName") }}
               />
             </Field>
-            <Field label="Person Role" required t={t}>
+            <Field
+              label="Person Role"
+              required
+              t={t}
+              error={errors.personRole}
+              counter={`${personRole.length}/${FIELD_RULES.personRole.max}`}
+            >
               <input
                 value={personRole}
-                onChange={(e) => setPersonRole(e.target.value)}
-                                placeholder="e.g. Software Engineer @ Acme"
-                style={getInputStyle(t)}
+                maxLength={FIELD_RULES.personRole.max}
+                onChange={(e) => {
+                  setPersonRole(e.target.value);
+                  clearErr("personRole");
+                }}
+                placeholder="e.g. Software Engineer @ Acme"
+                style={{ ...getInputStyle(t), ...inputErr("personRole") }}
               />
             </Field>
           </div>
 
-          <Field label="Video Title" t={t}>
+          <Field
+            label="Video Title"
+            t={t}
+            error={errors.title}
+            counter={`${title.length}/${FIELD_RULES.title.max}`}
+          >
             <input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              maxLength={FIELD_RULES.title.max}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                clearErr("title");
+              }}
               placeholder="e.g. My Journey at Texora AI"
-              style={getInputStyle(t)}
+              style={{ ...getInputStyle(t), ...inputErr("title") }}
             />
           </Field>
-          <div
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
-          >
-                        <Field label="Category" t={t}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <Field label="Category" t={t}>
               <select
                 value={category}
                 onChange={(e) => {
@@ -903,81 +1613,99 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
               </select>
             </Field>
           </div>
-                    {addingField && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: 10,
-                borderRadius: 10,
-                border: `1px solid ${t.accent}`,
-                background: t.accentSoft,
-              }}
-            >
-              <input
-                autoFocus
-                value={newOptionText}
-                onChange={(e) => setNewOptionText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    confirmAddOption();
+          {addingField && (
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: 10,
+                  borderRadius: 10,
+                  border: `1px solid ${t.accent}`,
+                  background: t.accentSoft,
+                }}
+              >
+                <input
+                  autoFocus
+                  value={newOptionText}
+                  maxLength={40}
+                  onChange={(e) => {
+                    setNewOptionText(e.target.value);
+                    clearErr("newOption");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      confirmAddOption();
+                    }
+                    if (e.key === "Escape") cancelAddOption();
+                  }}
+                  placeholder={
+                    addingField === "category"
+                      ? "Type new category name"
+                      : "Type new audience name"
                   }
-                  if (e.key === "Escape") cancelAddOption();
-                }}
-                placeholder={
-                  addingField === "category"
-                    ? "Type new category name"
-                    : "Type new audience name"
-                }
-                style={{ ...getInputStyle(t), flex: 1 }}
-              />
-              <button
-                type="button"
-                onClick={confirmAddOption}
-                style={{
-                  padding: "9px 14px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: t.accent,
-                  color: "#fff",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  fontFamily: "Inter,sans-serif",
-                }}
-              >
-                Add
-              </button>
-              <button
-                type="button"
-                onClick={cancelAddOption}
-                style={{
-                  padding: "9px 12px",
-                  borderRadius: 8,
-                  border: t.inputBorder,
-                  background: t.inputBg,
-                  color: t.textSecondary,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  fontFamily: "Inter,sans-serif",
-                }}
-              >
-                Cancel
-              </button>
+                  style={{ ...getInputStyle(t), flex: 1 }}
+                />
+                <button
+                  type="button"
+                  onClick={confirmAddOption}
+                  style={{
+                    padding: "9px 14px",
+                    borderRadius: 8,
+                    border: "none",
+                    background: t.accent,
+                    color: "#fff",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    fontFamily: "Inter,sans-serif",
+                  }}
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelAddOption}
+                  style={{
+                    padding: "9px 12px",
+                    borderRadius: 8,
+                    border: t.inputBorder,
+                    background: t.inputBg,
+                    color: t.textSecondary,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    fontFamily: "Inter,sans-serif",
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+              {errors.newOption && (
+                <p style={{ fontSize: 11.5, color: "#dc2626", margin: "4px 0 0" }}>
+                  {errors.newOption}
+                </p>
+              )}
             </div>
           )}
-                    <div
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
-          >
-            <Field label="Duration" t={t}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <Field
+              label="Duration"
+              t={t}
+              error={errors.duration}
+              counter={`${duration.length}/${DURATION_MAX}`}
+            >
               <input
                 value={duration}
-                onChange={(e) => setDuration(e.target.value)}
+                maxLength={DURATION_MAX}
+                onChange={(e) => {
+                  setDuration(e.target.value);
+                  clearErr("duration");
+                }}
                 placeholder="e.g. 4:32"
-                style={getInputStyle(t)}
+                style={{ ...getInputStyle(t), ...inputErr("duration") }}
               />
             </Field>
             <Field label="Video Type" t={t}>
@@ -995,14 +1723,22 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <Field label="Video Source" required t={t}>
+          <Field label="Video Source" required t={t} error={errors.video}>
             <VideoSourceField
               mode={mode}
-              setMode={setMode}
+              onModeChange={changeMode}
               videoFile={videoFile}
-              setVideoFile={setVideoFile}
+              onPickFile={pickVideo}
+              onClearFile={() => setVideoFile(null)}
+              existingVideoName={mode === "file" ? initial?.videoFileName : null}
               externalUrl={externalUrl}
-              setExternalUrl={setExternalUrl}
+              onUrlChange={(v) => {
+                setExternalUrl(v);
+                clearErr("video");
+                clearErr("thumbnail");
+              }}
+              hasError={!!errors.video}
+              disabled={!!saving}
               t={t}
             />
           </Field>
@@ -1010,6 +1746,7 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
             <Field label="Thumbnail" t={t}>
               <div
                 style={{
+                  position: "relative",
                   aspectRatio: "16 / 9",
                   borderRadius: 10,
                   border: t.inputBorder,
@@ -1017,27 +1754,58 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  padding: 12,
+                  overflow: "hidden",
                 }}
               >
-                <p
-                  style={{
-                    fontSize: 11.5,
-                    color: t.textMuted,
-                    margin: 0,
-                    textAlign: "center",
-                    fontFamily: "Inter,sans-serif",
-                  }}
-                >
-                  Thumbnail will be fetched automatically from YouTube
-                </p>
+                {!ytFailed ? (
+                  <>
+                    <img
+                      src={ytThumb}
+                      alt="YouTube thumbnail"
+                      onError={() => setYtFailed(true)}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                    <span
+                      style={{
+                        position: "absolute",
+                        left: 8,
+                        bottom: 8,
+                        fontSize: 10.5,
+                        fontWeight: 600,
+                        padding: "3px 8px",
+                        borderRadius: 999,
+                        background: "rgba(0,0,0,0.65)",
+                        color: "#fff",
+                        fontFamily: "Inter,sans-serif",
+                      }}
+                    >
+                      Auto-fetched from YouTube
+                    </span>
+                  </>
+                ) : (
+                  <p
+                    style={{
+                      fontSize: 11.5,
+                      color: "#dc2626",
+                      margin: 0,
+                      textAlign: "center",
+                      padding: 12,
+                      fontFamily: "Inter,sans-serif",
+                    }}
+                  >
+                    Could not load the YouTube thumbnail. Check that the video URL is correct and
+                    public.
+                  </p>
+                )}
               </div>
             </Field>
           ) : (
-            <Field label="Thumbnail" required t={t}>
+            <Field label="Thumbnail" required t={t} error={errors.thumbnail}>
               <ThumbnailField
                 preview={thumbnailPreview}
                 onChange={handleThumbnailChange}
+                onCrop={() => thumbnailPreview && setCropSrc(thumbnailPreview)}
+                hasError={!!errors.thumbnail}
                 t={t}
               />
             </Field>
@@ -1045,7 +1813,56 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
         </div>
       </div>
 
-      {error && (
+      {showBar && (
+        <div style={{ marginTop: 16 }} role="status" aria-live="polite">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontSize: 12,
+              color: t.textSecondary,
+              fontFamily: "Inter,sans-serif",
+              marginBottom: 5,
+            }}
+          >
+            <span>
+              {uploadingVideo
+                ? barPct === 100
+                  ? "Processing video…"
+                  : "Uploading video…"
+                : saving === "publish"
+                  ? "Publishing…"
+                  : "Saving…"}
+            </span>
+            {uploadingVideo && barPct !== null && <strong>{barPct}%</strong>}
+          </div>
+          <div
+            style={{
+              height: 8,
+              borderRadius: 999,
+              background: t.innerBg,
+              border: t.innerBorder,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                width: barPct === null ? "40%" : `${barPct}%`,
+                borderRadius: 999,
+                background: "linear-gradient(90deg,#7c3aed,#a78bfa)",
+                transition: "width .2s ease",
+                animation: barPct === null ? "wnIndeterminate 1.2s ease-in-out infinite" : "none",
+              }}
+            />
+          </div>
+          <p style={{ margin: "6px 0 0", fontSize: 11, color: t.textFaint }}>
+            Please keep this page open until the upload finishes.
+          </p>
+        </div>
+      )}
+
+      {serverError && (
         <p
           style={{
             fontSize: 12,
@@ -1054,7 +1871,19 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
             fontFamily: "Inter,sans-serif",
           }}
         >
-          {error}
+          {serverError}
+        </p>
+      )}
+      {Object.values(errors).some(Boolean) && !serverError && (
+        <p
+          style={{
+            fontSize: 12,
+            color: "#dc2626",
+            marginTop: 14,
+            fontFamily: "Inter,sans-serif",
+          }}
+        >
+          Please fix the highlighted fields above.
         </p>
       )}
 
@@ -1077,10 +1906,10 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
             cursor: saving ? "default" : "pointer",
             opacity: saving ? 0.7 : 1,
             fontFamily: "Inter,sans-serif",
+            whiteSpace: "nowrap",
           }}
         >
-          <FileEdit size={13} />{" "}
-          {saving === "draft" ? "Saving…" : "Save as Draft"}
+          <FileEdit size={13} /> {saving === "draft" ? "Saving…" : "Save as Draft"}
         </button>
         <button
           type="button"
@@ -1100,12 +1929,25 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
             cursor: saving ? "default" : "pointer",
             opacity: saving ? 0.7 : 1,
             fontFamily: "Inter,sans-serif",
+            whiteSpace: "nowrap",
           }}
         >
-          <Rocket size={13} />{" "}
-          {saving === "publish" ? "Publishing…" : "Publish"}
+          <Rocket size={13} /> {saving === "publish" ? "Publishing…" : "Publish"}
         </button>
       </div>
+
+      {cropSrc && (
+        <RectCropper
+          t={t}
+          src={cropSrc}
+          title="Crop thumbnail"
+          onCancel={() => setCropSrc("")}
+          onApply={(file) => {
+            setCropSrc("");
+            handleThumbnailChange(file);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -1139,6 +1981,20 @@ function PreviewModal({ t, item, onClose }) {
       ? { type: "video", url: rawUrl }
       : parseVideoUrl(rawUrl);
 
+  const rows = [
+    ["Title", item.title],
+    ["Person Name", item.personName],
+    ["Person Role", item.personRole],
+    ["Category", item.category],
+    ["Audience", item.audience],
+    ["Duration", item.duration],
+    [
+      "Video Type",
+      item.videoType === "LONG" ? "Long Video" : item.videoType === "SHORT" ? "Short" : "Auto",
+    ],
+    ["Status", item.status === "published" ? "Published" : "Draft"],
+  ];
+
   return (
     <div
       onClick={(e) => e.target === e.currentTarget && onClose()}
@@ -1156,9 +2012,11 @@ function PreviewModal({ t, item, onClose }) {
       <div
         style={{
           width: "min(640px, 100%)",
+          maxHeight: "94vh",
+          overflowY: "auto",
           background: t.surface,
           borderRadius: 16,
-          overflow: "hidden",
+          overflowX: "hidden",
           boxShadow: t.shadowLg,
         }}
       >
@@ -1191,45 +2049,71 @@ function PreviewModal({ t, item, onClose }) {
         <div style={{ padding: 18 }}>
           <p
             style={{
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              color: t.textFaint,
+              margin: "0 0 4px",
+              fontFamily: "Inter,sans-serif",
+            }}
+          >
+            Quote
+          </p>
+          <p
+            style={{
               fontSize: 13,
               color: t.textSecondary,
               fontStyle: "italic",
-              margin: "0 0 10px",
+              margin: "0 0 14px",
               fontFamily: "Inter,sans-serif",
+              overflowWrap: "anywhere",
             }}
           >
             "{item.quote}"
           </p>
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+              gap: "10px 16px",
+              padding: 12,
+              borderRadius: 10,
+              border: t.innerBorder,
+              background: t.innerBg,
             }}
           >
-            <div>
-              <p
-                style={{
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: t.textPrimary,
-                  margin: 0,
-                  fontFamily: "Inter,sans-serif",
-                }}
-              >
-                {item.personName}
-              </p>
-              <p
-                style={{
-                  fontSize: 11.5,
-                  color: t.textMuted,
-                  margin: "2px 0 0",
-                  fontFamily: "Inter,sans-serif",
-                }}
-              >
-                {item.personRole}
-              </p>
-            </div>
+            {rows.map(([label, value]) => (
+              <div key={label} style={{ minWidth: 0 }}>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                    color: t.textFaint,
+                    fontFamily: "Inter,sans-serif",
+                  }}
+                >
+                  {label}
+                </p>
+                <p
+                  style={{
+                    margin: "2px 0 0",
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    color: value ? t.textPrimary : t.textFaint,
+                    fontFamily: "Inter,sans-serif",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {value || "—"}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
             <button
               onClick={onClose}
               style={{
@@ -1253,6 +2137,23 @@ function PreviewModal({ t, item, onClose }) {
   );
 }
 
+const pageBtn = (t, active, disabled) => ({
+  minWidth: 30,
+  height: 30,
+  padding: "0 8px",
+  borderRadius: 7,
+  border: active ? "none" : t.inputBorder,
+  background: active ? t.accent : t.inputBg,
+  color: active ? "#fff" : t.textSecondary,
+  fontSize: 12,
+  fontWeight: 700,
+  cursor: disabled ? "not-allowed" : "pointer",
+  opacity: disabled ? 0.45 : 1,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+});
+
 /* ============================================================
    MAIN
    ============================================================ */
@@ -1272,11 +2173,35 @@ export default function AdminWatchNowManagement() {
   const [statsLoading, setStatsLoading] = useState(true);
   const [editing, setEditing] = useState(null); // null = closed, {} = new, {...} = edit
   const [previewItem, setPreviewItem] = useState(null);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState(null); // { msg, type } | null
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState({ source: "", type: "", category: "" });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const filterRef = useRef(null);
+  const toastTimer = useRef(null);
 
   const dragIndexRef = useRef(null);
+
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
+  };
+
+  useEffect(() => {
+    const h = (e) => {
+      if (filterRef.current && !filterRef.current.contains(e.target))
+        setFiltersOpen(false);
+    };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, []);
 
   // real totals from the backend counters (views / likes per story)
   const totals = useMemo(
@@ -1301,8 +2226,10 @@ export default function AdminWatchNowManagement() {
           : [],
       );
       setStats(statsData || stats);
+      setLoadError(false);
     } catch (e) {
       console.error("Failed to load WatchNow stories", e);
+      setLoadError(true);
     } finally {
       setLoading(false);
       setStatsLoading(false);
@@ -1324,18 +2251,59 @@ export default function AdminWatchNowManagement() {
         v.title?.toLowerCase().includes(q) ||
         v.category?.toLowerCase().includes(q);
       const matchesStatus = !statusFilter || v.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      const matchesSource =
+        !filters.source ||
+        (filters.source === "uploaded" ? !!v.videoFileName : !v.videoFileName);
+      const matchesType = !filters.type || v.videoType === filters.type;
+      const matchesCategory = !filters.category || v.category === filters.category;
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesSource &&
+        matchesType &&
+        matchesCategory
+      );
     });
-  }, [items, search, statusFilter]);
+  }, [items, search, statusFilter, filters]);
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this story? This cannot be undone.")) return;
+  const categoriesInUse = useMemo(
+    () => [...new Set(items.map((v) => v.category).filter(Boolean))].sort(),
+    [items],
+  );
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+
+  // ── pagination (client-side over the filtered list) ──
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageOffset = (safePage - 1) * pageSize;
+  const paged = filtered.slice(pageOffset, pageOffset + pageSize);
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, filters, pageSize]);
+
+  const pageNumbers = useMemo(() => {
+    const out = [];
+    const start = Math.max(1, Math.min(safePage - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+    for (let i = start; i <= end; i++) out.push(i);
+    return out;
+  }, [safePage, totalPages]);
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await videoService.deleteWatchNow(id);
-      setItems((prev) => prev.filter((v) => v.id !== id));
+      await videoService.deleteWatchNow(deleteTarget.id);
+      setItems((prev) => prev.filter((v) => v.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      showToast("Story deleted successfully.");
       loadAll();
     } catch (e) {
       console.error("Delete failed", e);
+      setDeleteTarget(null);
+      showToast("Could not delete the story. Please try again.", "error");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1367,8 +2335,7 @@ export default function AdminWatchNowManagement() {
 
   const handleSaved = () => {
     setEditing(null);
-    setToast("Story saved.");
-    setTimeout(() => setToast(""), 2500);
+    showToast("Story saved successfully.");
     loadAll();
   };
 
@@ -1450,32 +2417,13 @@ export default function AdminWatchNowManagement() {
           <StatsBar
             t={t}
             stats={stats}
-            loading={statsLoading}
+            loading={statsLoading || loadError}
             statusFilter={statusFilter}
             setStatusFilter={setStatusFilter}
             totalViews={totals.views}
             totalLikes={totals.likes}
           />
         </div>
-
-        {toast && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              marginBottom: 14,
-              fontSize: 12,
-              color: "#16a34a",
-              background: dark ? "rgba(34,197,94,0.1)" : "#f0fdf4",
-              border: `1px solid ${dark ? "rgba(74,222,128,0.3)" : "#bbf7d0"}`,
-              borderRadius: 8,
-              padding: "8px 12px",
-            }}
-          >
-            <CheckCircle size={14} /> {toast}
-          </div>
-        )}
 
         {editing && (
           <StoryEditor
@@ -1516,20 +2464,162 @@ export default function AdminWatchNowManagement() {
               style={{ ...getInputStyle(t), paddingLeft: 34, height: 38 }}
             />
           </div>
-          <div
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 8,
-              border: t.inputBorder,
-              background: t.inputBg,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <SlidersHorizontal size={14} color={t.textMuted} />
+          <div ref={filterRef} style={{ position: "relative", flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-haspopup="dialog"
+              aria-expanded={filtersOpen}
+              title="Filter stories"
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 8,
+                border: activeFilterCount ? `1px solid ${t.accent}` : t.inputBorder,
+                background: activeFilterCount ? t.accentSoft : t.inputBg,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                position: "relative",
+              }}
+            >
+              <SlidersHorizontal size={14} color={activeFilterCount ? t.accent : t.textMuted} />
+              {activeFilterCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -6,
+                    right: -6,
+                    minWidth: 16,
+                    height: 16,
+                    padding: "0 4px",
+                    borderRadius: 999,
+                    background: t.accent,
+                    color: "#fff",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+            {filtersOpen && (
+              <div
+                role="dialog"
+                aria-label="Filter stories"
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 8px)",
+                  left: 0,
+                  zIndex: 60,
+                  width: 260,
+                  padding: 14,
+                  background: t.surface,
+                  border: t.surfaceBorder,
+                  borderRadius: 12,
+                  boxShadow: t.shadowLg,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 12,
+                }}
+              >
+                {[
+                  {
+                    key: "source",
+                    label: "Video Source",
+                    options: [
+                      ["", "All sources"],
+                      ["uploaded", "Uploaded file"],
+                      ["external", "External link"],
+                    ],
+                  },
+                  {
+                    key: "type",
+                    label: "Video Type",
+                    options: [
+                      ["", "All types"],
+                      ["LONG", "Long Video"],
+                      ["SHORT", "Short"],
+                    ],
+                  },
+                  {
+                    key: "category",
+                    label: "Category",
+                    options: [["", "All categories"], ...categoriesInUse.map((c) => [c, c])],
+                  },
+                ].map((f) => (
+                  <div key={f.key}>
+                    <label
+                      style={{
+                        display: "block",
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        letterSpacing: "0.06em",
+                        textTransform: "uppercase",
+                        color: t.textMuted,
+                        marginBottom: 5,
+                      }}
+                    >
+                      {f.label}
+                    </label>
+                    <select
+                      value={filters[f.key]}
+                      onChange={(e) => setFilters((p) => ({ ...p, [f.key]: e.target.value }))}
+                      style={{ ...getInputStyle(t), cursor: "pointer" }}
+                    >
+                      {f.options.map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    type="button"
+                    disabled={!activeFilterCount}
+                    onClick={() => setFilters({ source: "", type: "", category: "" })}
+                    style={{
+                      flex: 1,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      border: t.inputBorder,
+                      background: t.inputBg,
+                      color: t.textSecondary,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: activeFilterCount ? "pointer" : "default",
+                      opacity: activeFilterCount ? 1 : 0.5,
+                    }}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFiltersOpen(false)}
+                    style={{
+                      flex: 1,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      border: "none",
+                      background: t.accent,
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
           <select
             value={statusFilter}
@@ -1596,6 +2686,32 @@ export default function AdminWatchNowManagement() {
                 style={{ animation: "spin 1s linear infinite" }}
               />
             </div>
+          ) : loadError ? (
+            <div style={{ textAlign: "center", padding: "50px 16px" }}>
+              <AlertTriangle size={22} color="#dc2626" style={{ margin: "0 auto 10px" }} />
+              <p style={{ fontSize: 13, fontWeight: 700, color: t.textPrimary, margin: "0 0 3px" }}>
+                Couldn't load stories
+              </p>
+              <p style={{ fontSize: 12, color: t.textMuted, margin: "0 0 14px" }}>
+                Your stories are safe. Check your connection or sign in again, then retry.
+              </p>
+              <button
+                type="button"
+                onClick={loadAll}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: t.accent,
+                  color: "#fff",
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Retry
+              </button>
+            </div>
           ) : filtered.length === 0 ? (
             <div style={{ textAlign: "center", padding: "50px 16px" }}>
               <Quote
@@ -1627,7 +2743,7 @@ export default function AdminWatchNowManagement() {
                 style={{
                   display: "grid",
                   gridTemplateColumns:
-                    "28px 64px 2fr 1.2fr 100px 72px 72px 90px 140px 100px",
+                    "28px 44px 64px 2fr 1.2fr 100px 72px 72px 90px 140px 100px",
                   gap: 12,
                   padding: "10px 16px",
                   borderBottom: t.surfaceBorder,
@@ -1636,6 +2752,7 @@ export default function AdminWatchNowManagement() {
               >
                 {[
                   "",
+                  "S.NO",
                   "THUMB",
                   "QUOTE",
                   "PERSON",
@@ -1660,26 +2777,31 @@ export default function AdminWatchNowManagement() {
                   </span>
                 ))}
               </div>
-              {filtered.map((item, idx) => (
+              {paged.map((item, idx) => (
                 <div
                   key={item.id}
                   draggable
-                  onDragStart={() => (dragIndexRef.current = idx)}
+                  onDragStart={() => (dragIndexRef.current = pageOffset + idx)}
                   onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => handleDrop(idx)}
+                  onDrop={() => handleDrop(pageOffset + idx)}
                   style={{
                     display: "grid",
                     gridTemplateColumns:
-                      "28px 64px 2fr 1.2fr 100px 72px 72px 90px 140px 100px",
+                      "28px 44px 64px 2fr 1.2fr 100px 72px 72px 90px 140px 100px",
                     gap: 12,
                     alignItems: "center",
                     padding: "10px 16px",
                     borderBottom:
-                      idx < filtered.length - 1 ? t.surfaceBorder : "none",
+                      idx < paged.length - 1 ? t.surfaceBorder : "none",
                     cursor: "grab",
                   }}
                 >
                   <GripVertical size={14} color={t.textFaint} />
+                  <span
+                    style={{ fontSize: 12.5, fontWeight: 600, color: t.textMuted }}
+                  >
+                    {pageOffset + idx + 1}
+                  </span>
                   <AdminThumb
                     thumbnail={item.thumbnail}
                                         style={{
@@ -1813,7 +2935,7 @@ export default function AdminWatchNowManagement() {
                       <Edit2 size={12} color={t.textMuted} />
                     </button>
                     <button
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => setDeleteTarget(item)}
                       style={{
                         width: 26,
                         height: 26,
@@ -1833,10 +2955,127 @@ export default function AdminWatchNowManagement() {
                   </div>
                 </div>
               ))}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  padding: "10px 16px",
+                  borderTop: t.surfaceBorder,
+                  background: t.innerBg,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 12, color: t.textMuted }}>
+                    Showing{" "}
+                    <strong style={{ color: t.textSecondary }}>
+                      {pageOffset + 1}–{Math.min(pageOffset + pageSize, filtered.length)}
+                    </strong>{" "}
+                    of <strong style={{ color: t.textSecondary }}>{filtered.length}</strong>
+                  </span>
+                  <label style={{ fontSize: 12, color: t.textMuted, display: "flex", alignItems: "center", gap: 6 }}>
+                    Rows per page
+                    <select
+                      value={pageSize}
+                      onChange={(e) => setPageSize(Number(e.target.value))}
+                      style={{ ...getInputStyle(t), width: 70, padding: "5px 8px", cursor: "pointer" }}
+                    >
+                      {[10, 20, 50].map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {totalPages > 1 && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <button
+                      type="button"
+                      onClick={() => setPage(safePage - 1)}
+                      disabled={safePage === 1}
+                      aria-label="Previous page"
+                      style={pageBtn(t, false, safePage === 1)}
+                    >
+                      <ChevronLeft size={14} />
+                    </button>
+                    {pageNumbers.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setPage(p)}
+                        aria-current={p === safePage ? "page" : undefined}
+                        style={pageBtn(t, p === safePage, false)}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setPage(safePage + 1)}
+                      disabled={safePage === totalPages}
+                      aria-label="Next page"
+                      style={pageBtn(t, false, safePage === totalPages)}
+                    >
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
             </>
           )}
         </div>
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            right: 20,
+            bottom: 20,
+            zIndex: 1200,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "11px 16px",
+            borderRadius: 12,
+            color: "#fff",
+            background: toast.type === "error" ? "#dc2626" : "#16a34a",
+            boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
+            fontSize: 13,
+            fontWeight: 600,
+            fontFamily: "Inter,sans-serif",
+            maxWidth: "calc(100vw - 40px)",
+          }}
+        >
+          {toast.type === "error" ? <AlertTriangle size={15} /> : <CheckCircle size={15} />}
+          {toast.msg}
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss"
+            style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", display: "flex", opacity: 0.8 }}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <ConfirmModal
+          t={t}
+          title="Delete this story?"
+          message={`"${deleteTarget.personName || "This story"}" will be removed from the WatchNow page. This cannot be undone.`}
+          confirmLabel="Yes, Delete"
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
 
       {previewItem && (
         <PreviewModal
@@ -1846,7 +3085,7 @@ export default function AdminWatchNowManagement() {
         />
       )}
 
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } @keyframes wnIndeterminate { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }`}</style>
     </div>
   );
 }

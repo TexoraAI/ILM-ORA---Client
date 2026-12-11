@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   Users,
   CheckCircle,
@@ -23,7 +23,7 @@ import { courseService } from "../../services/courseService"; // adjust path to 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 // ─── Stat Card ────────────────────────────────────────────────────────────────
-const StatCard = ({ icon: Icon, label, value, dark, accent }) => {
+const StatCard = ({ icon: Icon, label, value, dark, accent, onClick, active, title }) => {
   const accentMap = {
     blue: {
       iconBg: dark ? "bg-blue-300/20" : "bg-white/40",
@@ -78,22 +78,30 @@ const StatCard = ({ icon: Icon, label, value, dark, accent }) => {
   };
   const a = accentMap[accent] || accentMap.blue;
   return (
-    <div
-      className="rounded-xl border p-4 flex items-center gap-3 transition-all hover:scale-[1.02] hover:shadow-lg"
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={!!active}
+      title={title}
+      className={`w-full min-w-0 text-left rounded-xl border p-3 flex items-center gap-2.5 transition-all hover:scale-[1.02] hover:shadow-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+        active ? "ring-2 ring-violet-500 ring-offset-1" : ""
+      }`}
       style={{ background: a.gradient, borderColor: a.border }}
     >
       <div
-        className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm ${a.iconBg}`}
+        className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm ${a.iconBg}`}
       >
-        <Icon size={20} className={a.iconColor} />
+        <Icon size={18} className={a.iconColor} />
       </div>
-      <div>
-        <div className={`text-2xl font-bold leading-none mb-0.5 ${a.val}`}>
+      <div className="min-w-0 flex-1">
+        <div className={`text-xl font-bold leading-none mb-0.5 ${a.val}`}>
           {value}
         </div>
-        <div className={`text-xs font-medium ${a.sub}`}>{label}</div>
+        <div className={`text-xs font-medium leading-tight break-words ${a.sub}`}>
+          {label}
+        </div>
       </div>
-    </div>
+    </button>
   );
 };
 
@@ -384,6 +392,8 @@ const MentorsManagement = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [ratingFilter, setRatingFilter] = useState("all");
+  const [featuredFilter, setFeaturedFilter] = useState(false);
+  const ratingSelectRef = useRef(null);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -432,6 +442,7 @@ const MentorsManagement = () => {
         search: search || undefined,
         status: statusFilter,
         rating: ratingFilter !== "all" ? ratingFilter : undefined,
+        featured: featuredFilter ? true : undefined,
         page: currentPage,
         size: pageSize,
       });
@@ -467,13 +478,13 @@ const MentorsManagement = () => {
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, statusFilter, ratingFilter]);
+  }, [search, statusFilter, ratingFilter, featuredFilter]);
 
   // Re-fetch whenever filters / pagination change
   useEffect(() => {
     fetchMentors();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, statusFilter, ratingFilter, currentPage, pageSize]);
+  }, [search, statusFilter, ratingFilter, featuredFilter, currentPage, pageSize]);
 
   // Fetch stats once on mount
   useEffect(() => {
@@ -569,10 +580,29 @@ const MentorsManagement = () => {
     setSearch("");
     setStatusFilter("all");
     setRatingFilter("all");
+    setFeaturedFilter(false);
   };
 
   const hasActiveFilters =
-    search || statusFilter !== "all" || ratingFilter !== "all";
+    search || statusFilter !== "all" || ratingFilter !== "all" || featuredFilter;
+
+  // Summary cards act as quick filters. Clicking the active card again clears it.
+  const applyCard = (kind) => {
+    setSearch("");
+    setRatingFilter("all");
+    if (kind === "total") {
+      setStatusFilter("all");
+      setFeaturedFilter(false);
+    } else if (kind === "featured") {
+      setStatusFilter("all");
+      setFeaturedFilter((v) => !v);
+    } else {
+      setFeaturedFilter(false);
+      setStatusFilter((v) => (v === kind ? "all" : kind));
+    }
+  };
+  const noFilter =
+    !search && statusFilter === "all" && ratingFilter === "all" && !featuredFilter;
 
   return (
     <div className={`min-h-screen flex ${pageBg}`}>
@@ -600,13 +630,19 @@ const MentorsManagement = () => {
 
         <div className="px-5 py-5 md:px-8 space-y-5 overflow-auto">
           {/* Stats — 5 cards (added Featured) */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div
+            className="grid gap-3"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}
+          >
             <StatCard
               dark={dark}
               accent="blue"
               icon={Users}
               value={stats.total}
               label="Total Feedbacks"
+              active={noFilter}
+              onClick={() => applyCard("total")}
+              title="Show all feedbacks"
             />
             <StatCard
               dark={dark}
@@ -614,6 +650,9 @@ const MentorsManagement = () => {
               icon={CheckCircle}
               value={stats.active}
               label="Active"
+              active={statusFilter === "active" && !featuredFilter}
+              onClick={() => applyCard("active")}
+              title="Show active feedbacks"
             />
             <StatCard
               dark={dark}
@@ -621,6 +660,9 @@ const MentorsManagement = () => {
               icon={XCircle}
               value={stats.inactive}
               label="Inactive"
+              active={statusFilter === "inactive" && !featuredFilter}
+              onClick={() => applyCard("inactive")}
+              title="Show inactive feedbacks"
             />
             <StatCard
               dark={dark}
@@ -628,6 +670,9 @@ const MentorsManagement = () => {
               icon={Star}
               value={stats.featured}
               label="Featured"
+              active={featuredFilter}
+              onClick={() => applyCard("featured")}
+              title="Show featured feedbacks"
             />
             <StatCard
               dark={dark}
@@ -635,6 +680,8 @@ const MentorsManagement = () => {
               icon={Star}
               value={`${stats.avg}★`}
               label="Avg Rating"
+              onClick={() => ratingSelectRef.current?.focus()}
+              title="Filter by rating"
             />
           </div>
 
@@ -668,6 +715,7 @@ const MentorsManagement = () => {
               </select>
 
               <select
+                ref={ratingSelectRef}
                 value={ratingFilter}
                 onChange={(e) => setRatingFilter(e.target.value)}
                 className={`px-2.5 py-2 text-sm border rounded-lg outline-none transition-colors ${selectCls}`}
