@@ -229,18 +229,18 @@ export const staffModules = [
     ],
   },
   {
-    key: "academics",
-    label: "Trainers & Batches",
+    key: "trainer-review",
+    label: "Trainer Review",
     icon: GraduationCap,
-    sections: [
-      { title: "Main", keys: ["trainer-applications", "batch-templates", "waitlist-demand"] },
-    ],
+    sections: [{ title: "Main", keys: ["trainer-applications"] }],
   },
   {
-    key: "catalog",
-    label: "Catalog",
+    key: "content-manager",
+    label: "Content Manager",
     icon: Library,
-    sections: [{ title: "Main", keys: ["catalog", "trash"] }],
+    sections: [
+      { title: "Main", keys: ["batch-templates", "waitlist-demand", "catalog", "trash"] },
+    ],
   },
   {
     key: "superadmin",
