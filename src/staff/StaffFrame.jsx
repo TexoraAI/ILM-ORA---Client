@@ -2,7 +2,8 @@
 
 // Picks the frame for the /staff pages.
 //  - Super admin: the pages open INSIDE the Super admin panel (its sidebar + top bar), with a
-//    "Sales CRM" sub sidebar on the left of the content, exactly like Workspace / Workshops.
+//    "Staff" sub sidebar on the left of the content (Sales CRM, Trainer Review, Content Manager,
+//    Super admin modules), exactly like Workspace / Workshops.
 //  - Any other staff user: the normal staff shell (StaffShell), unchanged.
 // UI only. Which items are visible still comes from menu.js (permissions are untouched).
 import { useEffect, useState } from "react";
@@ -17,7 +18,7 @@ import { SaasProvider } from "@/SuperAdmin/context/SaasContext";
 import { useTheme } from "@/SuperAdmin/context/ThemeContext";
 import { useStaff } from "./StaffContext";
 import StaffShell from "./StaffShell";
-import { getVisibleMenu, getItemLabel, isItemActive } from "./menu";
+import { getVisibleModules, getItemLabel, isItemActive } from "./menu";
 import styles from "./staff.module.css";
 
 const SUBNAV_KEY = "staff_subnav_collapsed";
@@ -106,12 +107,24 @@ function SalesSubNav({ staff, dark }) {
     setCollapsed(readFlag(SUBNAV_KEY));
   }, []);
 
+  // Modules (Overview, Sales CRM, Trainer Review, Content Manager, Super admin) from menu.js.
+  // Each section becomes one block; the first block of a module is titled with the module name.
+  const blocks = [];
+  getVisibleModules(staff).forEach((mod) => {
+    mod.sections.forEach((section, i) => {
+      let title = null;
+      if (mod.key !== "overview") {
+        title = i === 0 ? mod.label : `${mod.label} · ${section.title || "Main"}`;
+      }
+      blocks.push({ key: `${mod.key}-${i}`, title, items: section.items });
+    });
+  });
+
   // Best matching item (longest href) is the active one, so /staff/leads/12 marks "Leads" only.
-  const groups = getVisibleMenu(staff);
   let activeKey = null;
   let activeLen = -1;
-  groups.forEach((g) =>
-    g.items.forEach((item) => {
+  blocks.forEach((b) =>
+    b.items.forEach((item) => {
       if (isItemActive(item, pathname) && item.href.length > activeLen) {
         activeKey = item.key;
         activeLen = item.href.length;
@@ -120,12 +133,12 @@ function SalesSubNav({ staff, dark }) {
   );
 
   return (
-    <nav className={`${styles.sxNav} ${dark ? styles.sxDark : ""} ${collapsed ? styles.sxNavCollapsed : ""}`} aria-label="Sales CRM navigation">
+    <nav className={`${styles.sxNav} ${dark ? styles.sxDark : ""} ${collapsed ? styles.sxNavCollapsed : ""}`} aria-label="Staff navigation">
       <div className={styles.sxHead}>
         <span className={styles.sxHeadIcon} aria-hidden="true">
           <Briefcase size={16} />
         </span>
-        <span className={styles.sxHeadTitle}>Sales CRM</span>
+        <span className={styles.sxHeadTitle}>Staff</span>
         <button
           type="button"
           className={styles.sxToggle}
@@ -141,11 +154,11 @@ function SalesSubNav({ staff, dark }) {
         </button>
       </div>
 
-      {groups.map((group) => (
-        <div key={group.key} className={styles.sxGroup}>
-          <div className={styles.sxGroupTitle}>{group.title || "Main"}</div>
+      {blocks.map((block) => (
+        <div key={block.key} className={styles.sxGroup}>
+          {block.title && <div className={styles.sxGroupTitle}>{block.title}</div>}
           <ul className={styles.list}>
-            {group.items.map((item) => {
+            {block.items.map((item) => {
               const Icon = item.icon;
               const label = getItemLabel(item, staff);
               if (!item.ready) {
