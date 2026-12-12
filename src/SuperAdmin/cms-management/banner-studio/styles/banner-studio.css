@@ -610,3 +610,77 @@ html.dark .banner-studio-page .growth-chip,[data-theme="dark"] .banner-studio-pa
   .banner-studio-page .upload-grid{grid-template-columns:1fr 1fr 1fr;gap:6px;}
   .banner-studio-page .bs-panel-body{padding:16px;}
 }
+
+/* ===== Banner Studio – batch fixes (#00495–#00515) ===== */
+/* required marker, errors, counters */
+.banner-studio-page .req{color:#DC2626;font-weight:800;margin-left:2px;}
+.banner-studio-page .bs-field-error{color:#DC2626;font-size:11.5px;margin-top:5px;display:block;line-height:1.35;}
+.banner-studio-page .bs-counter-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.banner-studio-page .bs-counter{font-size:11px;color:var(--bs-muted);margin-top:5px;margin-left:auto;white-space:nowrap;display:block;}
+.banner-studio-page .bs-counter.max{color:#DC2626;font-weight:700;}
+.banner-studio-page .field.has-error input,.banner-studio-page .field.has-error select,.banner-studio-page .field.has-error textarea{border-color:#DC2626;}
+.banner-studio-page .bs-section-label{font-size:12.5px;font-weight:700;margin:14px 0 8px;display:flex;flex-direction:column;gap:2px;}
+.banner-studio-page .bs-section-label small{font-weight:500;color:var(--bs-muted);font-size:11px;}
+
+/* #00495 clickable stat cards */
+.banner-studio-page button.stat-card-btn{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;transition:transform .15s,box-shadow .15s,outline-color .15s;outline:2px solid transparent;outline-offset:2px;}
+.banner-studio-page button.stat-card-btn:hover{transform:translateY(-2px);}
+.banner-studio-page button.stat-card-btn:focus-visible{outline-color:var(--orange);}
+.banner-studio-page button.stat-card-btn.is-active{outline-color:var(--bs-ink,#0F172A);box-shadow:0 10px 24px -10px rgba(15,23,42,.45);}
+
+/* #00496 / empty state: icon sits in a proper rounded tile instead of floating bare */
+.banner-studio-page .empty-state .empty-icon{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;background:var(--orange-50);color:var(--orange-700);}
+
+/* #00497 search next to tabs + studio tabs */
+.banner-studio-page .bs-search-inline{min-width:200px;flex:1;max-width:320px;margin-left:auto;}
+.banner-studio-page .bs-studio-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:5px;background:var(--bs-line-soft);border-radius:14px;width:fit-content;max-width:100%;}
+.banner-studio-page .bs-studio-tab{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:700;color:var(--bs-muted);transition:background .2s,color .2s;}
+.banner-studio-page .bs-studio-tab:hover{color:var(--orange-700);}
+.banner-studio-page .bs-studio-tab.active{background:var(--bs-surface);color:var(--bs-ink);box-shadow:var(--bs-shadow-md);}
+.banner-studio-page .bs-studio-tabs-wrap{margin-bottom:0;}
+
+/* #00508 dropdown chevron (appearance:none had removed it) */
+.banner-studio-page .field select,.banner-studio-page .select-mini{appearance:none;-webkit-appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px;cursor:pointer;}
+.banner-studio-page .ai-form-grid .field input.mt-2{margin-top:8px;}
+
+/* #00501 dropzones */
+.banner-studio-page .dropzone{background:var(--bs-line-soft);}
+.banner-studio-page .dropzone .dz-icon{width:38px;height:38px;border-radius:50%;background:var(--bs-surface);display:flex;align-items:center;justify-content:center;border:1px solid var(--bs-line);}
+.banner-studio-page .dropzone .dz-change{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.65);color:#fff;font-size:9.5px;padding:4px;z-index:1;opacity:0;transition:opacity .2s;}
+.banner-studio-page .dropzone:hover .dz-change{opacity:1;}
+
+/* Builder */
+.banner-studio-page .builder-empty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--bs-muted);padding:8px 12px;border:1px dashed var(--bs-line);border-radius:var(--bs-radius-sm);}
+.banner-studio-page .builder-or{font-size:12px;color:var(--bs-muted);}
+.banner-studio-page .builder-name-input{width:180px;}
+.banner-studio-page .tool-panel{background:var(--bs-surface);border:1px solid var(--bs-line);border-radius:var(--bs-radius-md);padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px;}
+.banner-studio-page .tool-panel-title{font-size:12.5px;font-weight:800;}
+.banner-studio-page .tool-panel-body{display:flex;flex-direction:column;gap:10px;}
+.banner-studio-page .tool-field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;}
+.banner-studio-page .tool-field em{font-style:normal;font-weight:500;color:var(--bs-muted);float:right;}
+.banner-studio-page .tool-field input{padding:8px 10px;border:1px solid var(--bs-line);border-radius:var(--bs-radius-sm);background:var(--bs-surface);font-size:12.5px;}
+.banner-studio-page .tool-hint{font-size:11px;color:var(--bs-muted);line-height:1.4;}
+.banner-studio-page .tool-check{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:600;}
+.banner-studio-page .icon-pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.banner-studio-page .icon-pick{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--bs-line);border-radius:var(--bs-radius-sm);color:var(--bs-ink);}
+.banner-studio-page .icon-pick:hover{background:var(--orange-50);color:var(--orange-700);border-color:var(--orange);}
+.banner-studio-page .tool-upload{cursor:pointer;}
+.banner-studio-page .extras-list .extra-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:4px 0;}
+.banner-studio-page .extra-del{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bs-line-soft);}
+.banner-studio-page .layer-icon{color:#fff;display:flex;}
+.banner-studio-page .layer-img{max-width:90px;max-height:90px;border-radius:8px;display:block;pointer-events:none;}
+/* #00512 keep subtitle block compact so title/CTA never overlap */
+.banner-studio-page .layer-title{overflow-wrap:anywhere;}
+.banner-studio-page .layer-subtitle{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+
+/* #00515 calendar range filter */
+.banner-studio-page .cal-filter{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--bs-line-soft);}
+.banner-studio-page .cal-presets,.banner-studio-page .cal-custom{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;}
+.banner-studio-page .cal-chip{padding:7px 13px;border-radius:20px;border:1px solid var(--bs-line);font-size:12px;font-weight:700;background:var(--bs-surface);color:var(--bs-ink);}
+.banner-studio-page .cal-chip:hover:not(:disabled){border-color:var(--orange);color:var(--orange-700);}
+.banner-studio-page .cal-chip.active{background:var(--orange);border-color:var(--orange);color:#fff;}
+.banner-studio-page .cal-chip:disabled{opacity:.5;cursor:not-allowed;}
+.banner-studio-page .cal-custom label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:var(--bs-muted);}
+.banner-studio-page .cal-custom input[type=date]{padding:6px 9px;border:1px solid var(--bs-line);border-radius:var(--bs-radius-sm);background:var(--bs-surface);font-size:12.5px;color:var(--bs-ink);}
+.banner-studio-page .cal-range-note{font-size:11.5px;color:var(--bs-muted);}
+.banner-studio-page .cal-cell.in-range{background:var(--orange-50);}

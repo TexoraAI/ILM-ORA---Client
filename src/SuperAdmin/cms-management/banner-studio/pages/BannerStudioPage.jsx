@@ -48,11 +48,20 @@ function ensureArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+const STUDIO_TABS = [
+  { key: "ai", label: "AI Studio", icon: <Icon.Sparkles size={15} /> },
+  { key: "builder", label: "Builder", icon: <Icon.Palette size={15} /> },
+  { key: "responsive", label: "Responsive Check", icon: <Icon.Monitor size={15} /> },
+  { key: "planning", label: "Planning", icon: <Icon.Calendar size={15} /> },
+];
+
 export default function BannerStudioPage() {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [allBanners, setAllBanners] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [studioTab, setStudioTab] = useState("ai");
   const [searchTerm, setSearchTerm] = useState("");
 
   const [panelOpen, setPanelOpen] = useState(false);
@@ -65,20 +74,24 @@ export default function BannerStudioPage() {
     setLoadError(null);
     try {
       // courseService returns the raw axios response, so unwrap .data here.
-      const { data } = await courseService.getAllBanners(filter, searchTerm);
+      // Always fetch "all" (+ search) and apply the status filter locally, so
+      // the stat cards keep showing true totals while a card/tab is selected.
+      const { data } = await courseService.getAllBanners("all", searchTerm);
       // Defensive: guarantee an array reaches state no matter what shape
       // the backend returned (array directly, or { banners: [...] }, etc.)
-      const list = Array.isArray(data) ? data : (data?.banners ?? []);
-      setBanners(ensureArray(list));
+      const list = ensureArray(Array.isArray(data) ? data : (data?.banners ?? []));
+      setAllBanners(list);
+      setBanners(list);
     } catch (err) {
       console.error(err);
       setBanners([]); // never leave banners in a non-array/stale state
+      setAllBanners([]);
       setLoadError("Failed to load banners from server");
       showToast("Failed to load banners from server", "info");
     } finally {
       setLoading(false);
     }
-  }, [filter, searchTerm]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [searchTerm]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const timer = setTimeout(loadBanners, 300);
@@ -215,6 +228,30 @@ export default function BannerStudioPage() {
     }
   };
 
+  // Builder -> "Save as new draft": creates a brand-new draft banner from the
+  // canvas design, so the Builder works even when no banner exists yet.
+  const handleCreateFromBuilder = async (designData) => {
+    try {
+      const name = (designData.name || "Untitled design").slice(0, 60);
+      await courseService.createBanner({
+        name,
+        emoji: "🎯",
+        gradient: "linear-gradient(135deg,#F97316,#16A34A)",
+        ...designData,
+        name,
+        status: "draft",
+        active: false,
+      });
+      showToast("Design saved as a new draft banner");
+      loadBanners();
+      return true;
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to save design", "info");
+      return false;
+    }
+  };
+
   const handleSchedule = async (id, date, time) => {
     try {
       await courseService.scheduleBanner(id, date, time);
@@ -228,7 +265,14 @@ export default function BannerStudioPage() {
 
   // Always compute a guaranteed-array value right before render/pass-down,
   // so every child can never receive anything but an array.
-  const safeBanners = ensureArray(banners);
+  const safeBanners = ensureArray(allBanners);
+  const visibleBanners = useMemo(
+    () =>
+      filter === "all"
+        ? ensureArray(banners)
+        : ensureArray(banners).filter((b) => b.status === filter),
+    [banners, filter],
+  );
 
   // Surface the most recently touched draft as a quick "ready to ship" nudge.
   const latestDraft = useMemo(() => {
@@ -253,15 +297,6 @@ export default function BannerStudioPage() {
           <p>Create, schedule and publish banners across ILM ORA.</p>
         </div>
         <div className="bs-head-actions">
-          <div className="bs-search-pill">
-            <Icon.Search size={16} />
-            <input
-              type="text"
-              placeholder="Search banners…"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
           <button className="bs-btn bs-btn-primary" onClick={handleCreate}>
             <Icon.Plus size={16} /> New Banner
           </button>
@@ -281,9 +316,15 @@ export default function BannerStudioPage() {
           right. Both are visible simultaneously — no popup, ever. */}
       <div className="bs-split-shell">
         <div className="bs-workspace">
-          <StatsBar banners={safeBanners} />
-          <BannerGrid
+          <StatsBar
             banners={safeBanners}
+            filter={filter}
+            onFilterChange={setFilter}
+          />
+          <BannerGrid
+            banners={visibleBanners}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
             loading={loading}
             filter={filter}
             onFilterChange={setFilter}
@@ -294,30 +335,52 @@ export default function BannerStudioPage() {
           />
 
           {!loading && (
+            <section className="section bs-studio-tabs-wrap">
+              <div className="bs-studio-tabs" role="tablist" aria-label="Banner Studio tools">
+                {STUDIO_TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={studioTab === t.key}
+                    className={`bs-studio-tab${studioTab === t.key ? " active" : ""}`}
+                    onClick={() => setStudioTab(t.key)}
+                  >
+                    {t.icon}
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {!loading && studioTab === "ai" && (
             <div id="bs-ai-studio-anchor">
               <AIStudioSection onUseBanner={handleUseAiBanner} />
             </div>
           )}
-          {!loading && (
+          {!loading && studioTab === "builder" && (
             <div id="bs-builder-anchor">
               <BuilderSection
                 banners={safeBanners}
                 onSaveDesign={handleSaveBuilderDesign}
+                onCreateFromDesign={handleCreateFromBuilder}
+                onCreateBanner={handleCreate}
+                onOpenAi={() => setStudioTab("ai")}
               />
             </div>
           )}
-          {!loading && <ResponsiveCheckSection />}
-
-          {!loading && <AnalyticsSection banners={safeBanners} />}
-          {!loading && (
-            <PublishCard
-              banner={latestDraft}
-              onPublish={handlePublishNow}
-              onSchedule={handleSchedule}
-            />
-          )}
-          {!loading && (
-            <CalendarSection banners={safeBanners} onEdit={handleEdit} />
+          {!loading && studioTab === "responsive" && <ResponsiveCheckSection />}
+          {!loading && studioTab === "planning" && (
+            <>
+              <AnalyticsSection banners={safeBanners} />
+              <PublishCard
+                banner={latestDraft}
+                onPublish={handlePublishNow}
+                onSchedule={handleSchedule}
+              />
+              <CalendarSection banners={safeBanners} onEdit={handleEdit} />
+            </>
           )}
         </div>
 
@@ -327,6 +390,7 @@ export default function BannerStudioPage() {
           onSave={handleSave}
           editingBanner={editingBanner}
           showToast={showToast}
+          onNavigate={setStudioTab}
         />
       </div>
 

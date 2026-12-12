@@ -9,21 +9,23 @@ import { Icon } from "./Icons.jsx";
 import { courseService } from "../../../../services/courseService";
 
 export default function AIStudioSection({ onUseBanner }) {
-  const [prompt, setPrompt] = useState(
-    "A bold promo banner announcing our new AI Engineering bootcamp, designed to drive enrollments before the cohort closes.",
-  );
+  const PROMPT_MAX = 500;
+  const PROMPT_MIN = 10;
+  const CUSTOM_MAX = 60;
+  const [prompt, setPrompt] = useState("");
+  const [attempted, setAttempted] = useState(false);
   const CUSTOM_VALUE = "__custom__";
 
-  const [audience, setAudience] = useState("Working Professionals");
+  const [audience, setAudience] = useState("");
   const [audienceCustom, setAudienceCustom] = useState("");
 
-  const [theme, setTheme] = useState("AI & Machine Learning");
+  const [theme, setTheme] = useState("");
   const [themeCustom, setThemeCustom] = useState("");
 
-  const [bannerType, setBannerType] = useState("Course Promotion");
+  const [bannerType, setBannerType] = useState("");
   const [bannerTypeCustom, setBannerTypeCustom] = useState("");
 
-  const [style, setStyle] = useState("Bold & Modern");
+  const [style, setStyle] = useState("");
   const [styleCustom, setStyleCustom] = useState("");
 
   // Resolves whichever field to what actually gets sent to the backend —
@@ -34,8 +36,27 @@ export default function AIStudioSection({ onUseBanner }) {
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
+  const fieldErrors = {
+    prompt:
+      prompt.trim().length === 0
+        ? "Please describe the banner you want."
+        : prompt.trim().length < PROMPT_MIN
+          ? `Please write at least ${PROMPT_MIN} characters.`
+          : "",
+    audience: !resolve(audience, audienceCustom) ? "Please select an audience." : "",
+    theme: !resolve(theme, themeCustom) ? "Please select a theme." : "",
+    bannerType: !resolve(bannerType, bannerTypeCustom) ? "Please select a banner type." : "",
+    style: !resolve(style, styleCustom) ? "Please select a style." : "",
+  };
+  const hasErrors = Object.values(fieldErrors).some(Boolean);
+  const err = (k) =>
+    attempted && fieldErrors[k] ? (
+      <span className="bs-field-error">{fieldErrors[k]}</span>
+    ) : null;
+
   const handleGenerate = async () => {
-    if (!prompt.trim()) return;
+    setAttempted(true);
+    if (hasErrors) return;
     setStatus("generating");
     setErrorMsg(null);
     try {
@@ -84,20 +105,28 @@ export default function AIStudioSection({ onUseBanner }) {
         <div className="ai-grid">
           <div>
             <div className="field">
-              <label>Prompt</label>
+              <label>Prompt <span className="req">*</span></label>
               <textarea
                 value={prompt}
+                maxLength={PROMPT_MAX}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="e.g. A bold promo banner announcing our new AI Engineering bootcamp with a strong call to enroll"
               />
+              <div className="bs-counter-row">
+                {err("prompt") || <span />}
+                <span className={`bs-counter${prompt.length >= PROMPT_MAX ? " max" : ""}`}>
+                  {prompt.length}/{PROMPT_MAX}
+                </span>
+              </div>
             </div>
             <div className="ai-form-grid">
               <div className="field">
-                <label>Audience</label>
+                <label>Audience <span className="req">*</span></label>
                 <select
                   value={audience}
                   onChange={(e) => setAudience(e.target.value)}
                 >
+                  <option value="" disabled>Select audience</option>
                   <option>Working Professionals</option>
                   <option>College Students</option>
                   <option>Career Switchers</option>
@@ -113,17 +142,23 @@ export default function AIStudioSection({ onUseBanner }) {
                     className="mt-2"
                     placeholder="e.g. Non-tech founders learning to code"
                     value={audienceCustom}
+                    maxLength={CUSTOM_MAX}
                     onChange={(e) => setAudienceCustom(e.target.value)}
                   />
                 )}
+                {audience === CUSTOM_VALUE && (
+                  <span className="bs-counter">{audienceCustom.length}/{CUSTOM_MAX}</span>
+                )}
+                {err("audience")}
               </div>
 
               <div className="field">
-                <label>Theme</label>
+                <label>Theme <span className="req">*</span></label>
                 <select
                   value={theme}
                   onChange={(e) => setTheme(e.target.value)}
                 >
+                  <option value="" disabled>Select theme</option>
                   <option>AI &amp; Machine Learning</option>
                   <option>Web Development</option>
                   <option>Data Science</option>
@@ -140,17 +175,23 @@ export default function AIStudioSection({ onUseBanner }) {
                     className="mt-2"
                     placeholder="e.g. Blockchain & Web3 Development"
                     value={themeCustom}
+                    maxLength={CUSTOM_MAX}
                     onChange={(e) => setThemeCustom(e.target.value)}
                   />
                 )}
+                {theme === CUSTOM_VALUE && (
+                  <span className="bs-counter">{themeCustom.length}/{CUSTOM_MAX}</span>
+                )}
+                {err("theme")}
               </div>
 
               <div className="field">
-                <label>Banner Type</label>
+                <label>Banner Type <span className="req">*</span></label>
                 <select
                   value={bannerType}
                   onChange={(e) => setBannerType(e.target.value)}
                 >
+                  <option value="" disabled>Select banner type</option>
                   <option>Course Promotion</option>
                   <option>Seasonal Sale</option>
                   <option>Webinar / Event</option>
@@ -166,17 +207,23 @@ export default function AIStudioSection({ onUseBanner }) {
                     className="mt-2"
                     placeholder="e.g. Alumni referral bonus announcement"
                     value={bannerTypeCustom}
+                    maxLength={CUSTOM_MAX}
                     onChange={(e) => setBannerTypeCustom(e.target.value)}
                   />
                 )}
+                {bannerType === CUSTOM_VALUE && (
+                  <span className="bs-counter">{bannerTypeCustom.length}/{CUSTOM_MAX}</span>
+                )}
+                {err("bannerType")}
               </div>
 
               <div className="field">
-                <label>Style</label>
+                <label>Style <span className="req">*</span></label>
                 <select
                   value={style}
                   onChange={(e) => setStyle(e.target.value)}
                 >
+                  <option value="" disabled>Select style</option>
                   <option>Bold &amp; Modern</option>
                   <option>Minimal &amp; Clean</option>
                   <option>Playful &amp; Vibrant</option>
@@ -192,9 +239,14 @@ export default function AIStudioSection({ onUseBanner }) {
                     className="mt-2"
                     placeholder="e.g. Retro 90s neon aesthetic"
                     value={styleCustom}
+                    maxLength={CUSTOM_MAX}
                     onChange={(e) => setStyleCustom(e.target.value)}
                   />
                 )}
+                {style === CUSTOM_VALUE && (
+                  <span className="bs-counter">{styleCustom.length}/{CUSTOM_MAX}</span>
+                )}
+                {err("style")}
               </div>
             </div>
             <button

@@ -9,7 +9,7 @@ function fmt(n) {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export default function StatsBar({ banners }) {
+export default function StatsBar({ banners, filter, onFilterChange }) {
   const total = banners.length;
   const activeCount = banners.filter((b) => b.status === 'active').length;
   const scheduledCount = banners.filter((b) => b.status === 'scheduled').length;
@@ -60,7 +60,14 @@ export default function StatsBar({ banners }) {
   return (
     <div className="stats-bar">
       {stats.map((s) => (
-        <div className={`stat-card stat-card-${s.tone}`} key={s.key}>
+        <button
+          type="button"
+          className={`stat-card stat-card-${s.tone} stat-card-btn${(filter === 'all' ? s.key === 'total' : filter === s.key) ? ' is-active' : ''}`}
+          key={s.key}
+          onClick={() => onFilterChange && onFilterChange(s.key === 'total' ? 'all' : s.key)}
+          aria-pressed={filter === 'all' ? s.key === 'total' : filter === s.key}
+          title={`Show ${s.label}`}
+        >
           <div className="stat-top">
             <div className={`stat-icon ${s.tone}`}>{s.icon}</div>
             {s.chip && (
@@ -74,7 +81,7 @@ export default function StatsBar({ banners }) {
             <div className="stat-num">{s.value}</div>
             <div className="stat-label">{s.label}</div>
           </div>
-        </div>
+        </button>
       ))}
     </div>
   );

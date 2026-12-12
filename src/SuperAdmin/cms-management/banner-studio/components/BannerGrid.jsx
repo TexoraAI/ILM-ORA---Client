@@ -20,6 +20,8 @@ export default function BannerGrid({
   onDuplicate,
   onDelete,
   onCreate,
+  searchTerm = '',
+  onSearchChange,
 }) {
   const tabRefs = useRef({});
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
@@ -56,6 +58,17 @@ export default function BannerGrid({
             </button>
           ))}
         </div>
+        <div className="bs-search-pill bs-search-inline">
+          <Icon.Search size={16} />
+          <input
+            type="text"
+            placeholder="Search banners…"
+            value={searchTerm}
+            maxLength={60}
+            onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
+            aria-label="Search banners"
+          />
+        </div>
         <div className="tabs-meta">
           Showing {banners.length} banner{banners.length !== 1 ? 's' : ''}
         </div>
@@ -73,14 +86,20 @@ export default function BannerGrid({
         </div>
       ) : banners.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-icon">
+          <div className="empty-icon" aria-hidden="true">
             <Icon.Layout size={30} />
           </div>
-          <h3>No banners here yet</h3>
-          <p>This is where your {filter !== 'all' ? filter : ''} banners will show up once you create one.</p>
-          <button className="btn btn-primary" onClick={onCreate}>
-            <Icon.Plus size={16} /> Create your first banner
-          </button>
+          <h3>{searchTerm ? 'No banners match your search' : 'No banners here yet'}</h3>
+          <p>
+            {searchTerm
+              ? 'Try a different keyword or clear the search.'
+              : `This is where your ${filter !== 'all' ? filter + ' ' : ''}banners will show up once you create one.`}
+          </p>
+          {!searchTerm && (
+            <button className="btn btn-primary" onClick={onCreate}>
+              <Icon.Plus size={16} /> Create your first banner
+            </button>
+          )}
         </div>
       ) : (
         <div className="banner-grid">

@@ -42,6 +42,35 @@ const MAX_WIDTH = 650;
 // bloating the request.
 const MAX_IMAGE_MB = 5;
 
+const LIMITS = { name: 60, ctaText: 25, ctaLink: 200 };
+
+function isValidUrl(v) {
+  try {
+    const u = new URL(v);
+    return (
+      (u.protocol === "http:" || u.protocol === "https:") &&
+      /^[^\s.]+(\.[^\s.]+)+$/.test(u.hostname) // needs a dot, e.g. example.com
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function validateForm(form) {
+  const e = {};
+  if (!form.name.trim()) e.name = "Banner name is required.";
+  else if (form.name.trim().length < 3) e.name = "Banner name must be at least 3 characters.";
+  if (!form.ctaText.trim()) e.ctaText = "CTA text is required.";
+  if (!form.ctaLink.trim()) e.ctaLink = "CTA link is required.";
+  else if (/\s/.test(form.ctaLink.trim()) || !isValidUrl(form.ctaLink.trim()))
+    e.ctaLink = "Enter a valid URL starting with http:// or https://";
+  if (!form.startDate) e.startDate = "Start date is required.";
+  if (!form.endDate) e.endDate = "End date is required.";
+  else if (form.startDate && form.endDate < form.startDate)
+    e.endDate = "End date can’t be earlier than the start date.";
+  return e;
+}
+
 const EMPTY_FORM = {
   name: "",
   ctaText: "",
@@ -150,13 +179,15 @@ export default function BannerSidePanel({
   onSave,
   editingBanner,
   showToast,
+  onNavigate,
 }) {
   const [opt, setOpt] = useState("upload");
   const [form, setForm] = useState(EMPTY_FORM);
   // assets[device] shape while in use:
   //   { previewUrl, key, converting, isExisting, name, error }
   const [assets, setAssets] = useState(EMPTY_ASSETS);
-  const [nameTouched, setNameTouched] = useState(false);
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [panelWidth, setPanelWidth] = useState(DEFAULT_WIDTH);
@@ -221,7 +252,8 @@ export default function BannerSidePanel({
       setAssets(EMPTY_ASSETS);
     }
     setOpt("upload");
-    setNameTouched(false);
+    setTouched({});
+    setSubmitted(false);
     setSaving(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingBanner, isOpen]);
@@ -333,6 +365,17 @@ export default function BannerSidePanel({
     });
   }, []);
 
+  const errors = useMemo(() => validateForm(form), [form]);
+  const touch = (k) => setTouched((p) => ({ ...p, [k]: true }));
+  const showErr = (k) => (submitted || touched[k]) && errors[k];
+  const errMsg = (k) =>
+    showErr(k) ? <span className="bs-field-error">{errors[k]}</span> : null;
+  const counter = (k) => (
+    <span className={`bs-counter${form[k].length >= LIMITS[k] ? " max" : ""}`}>
+      {form[k].length}/{LIMITS[k]}
+    </span>
+  );
+
   const isConverting =
     assets.desktop?.converting ||
     assets.tablet?.converting ||
@@ -340,8 +383,9 @@ export default function BannerSidePanel({
 
   const submit = useCallback(
     (status) => {
-      if (!form.name.trim()) {
-        setNameTouched(true);
+      setSubmitted(true);
+      if (Object.keys(validateForm(form)).length > 0) {
+        if (showToast) showToast("Please fix the highlighted fields", "info");
         return;
       }
 
@@ -374,6 +418,9 @@ export default function BannerSidePanel({
       Promise.resolve(
         onSave({
           ...form,
+          name: form.name.trim(),
+          ctaText: form.ctaText.trim(),
+          ctaLink: form.ctaLink.trim(),
           ...imageFields,
           status,
           active: status === "active" ? true : form.active,
@@ -392,6 +439,7 @@ export default function BannerSidePanel({
 
   const goToBuilder = useCallback(() => {
     onClose();
+    if (onNavigate) onNavigate("builder");
     setTimeout(() => {
       document
         .getElementById("bs-builder-anchor")
@@ -401,6 +449,7 @@ export default function BannerSidePanel({
 
   const goToAiStudio = useCallback(() => {
     onClose();
+    if (onNavigate) onNavigate("ai");
     setTimeout(() => {
       document
         .getElementById("bs-ai-studio-anchor")
@@ -514,30 +563,29 @@ export default function BannerSidePanel({
           {/* Upload panel */}
           {opt === "upload" && (
             <>
-              <div className="field">
-                <label>Banner Name</label>
+              <div className={`field${showErr("name") ? " has-error" : ""}`}>
+                <label>
+                  Banner Name <span className="req">*</span>
+                </label>
                 <input
                   type="text"
                   placeholder="e.g. Summer Mega Sale – 40% Off Courses"
                   value={form.name}
+                  maxLength={LIMITS.name}
                   onChange={(e) => update("name", e.target.value)}
-                  onBlur={() => setNameTouched(true)}
-                  required
+                  onBlur={() => touch("name")}
+                  aria-invalid={!!showErr("name")}
                 />
-                {nameTouched && !form.name.trim() && (
-                  <span
-                    style={{
-                      color: "#DC2626",
-                      fontSize: "11.5px",
-                      marginTop: "5px",
-                      display: "block",
-                    }}
-                  >
-                    Please fill out this field.
-                  </span>
-                )}
+                <div className="bs-counter-row">
+                  {errMsg("name") || <span />}
+                  {counter("name")}
+                </div>
               </div>
 
+              <div className="bs-section-label">
+                Banner Images
+                <small>Upload one image per device — JPG/PNG, max {MAX_IMAGE_MB}MB</small>
+              </div>
               <div className="upload-grid">
                 {DEVICE_SPECS.map((d) => {
                   const asset = assets[d.key];
@@ -561,6 +609,10 @@ export default function BannerSidePanel({
                             >
                               <span className="bs-spinner" />
                             </span>
+                          )}
+
+                          {!asset.converting && (
+                            <span className="dz-change">Click to change {d.label.toLowerCase()} image</span>
                           )}
 
                           {!asset.converting && !asset.error && (
@@ -617,14 +669,18 @@ export default function BannerSidePanel({
                         </>
                       ) : (
                         <>
-                          <div className="dz-icon">{d.icon}</div>
-                          <span>{d.label}</span>
-                          <small>{d.dims}</small>
+                          <div className="dz-icon">
+                            <Icon.Upload size={20} />
+                          </div>
+                          <span>Upload {d.label} image</span>
+                          <small>Click to browse</small>
+                          <small>Recommended {d.dims}</small>
                         </>
                       )}
                       <input
                         type="file"
                         accept="image/*"
+                        aria-label={`Upload ${d.label} banner image`}
                         onChange={(e) =>
                           handleFile(d.key, e.target.files && e.target.files[0])
                         }
@@ -635,39 +691,70 @@ export default function BannerSidePanel({
               </div>
 
               <div className="form-grid">
-                <div className="field">
-                  <label>CTA Text</label>
+                <div className={`field${showErr("ctaText") ? " has-error" : ""}`}>
+                  <label>
+                    CTA Text <span className="req">*</span>
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Enroll Now"
                     value={form.ctaText}
+                    maxLength={LIMITS.ctaText}
                     onChange={(e) => update("ctaText", e.target.value)}
+                    onBlur={() => touch("ctaText")}
+                    aria-invalid={!!showErr("ctaText")}
                   />
+                  <div className="bs-counter-row">
+                    {errMsg("ctaText") || <span />}
+                    {counter("ctaText")}
+                  </div>
                 </div>
-                <div className="field">
-                  <label>CTA Link</label>
+                <div className={`field${showErr("ctaLink") ? " has-error" : ""}`}>
+                  <label>
+                    CTA Link <span className="req">*</span>
+                  </label>
                   <input
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     placeholder="https://ilmora.com/courses/..."
                     value={form.ctaLink}
+                    maxLength={LIMITS.ctaLink}
                     onChange={(e) => update("ctaLink", e.target.value)}
+                    onBlur={() => touch("ctaLink")}
+                    aria-invalid={!!showErr("ctaLink")}
                   />
+                  <div className="bs-counter-row">
+                    {errMsg("ctaLink") || <span />}
+                    {counter("ctaLink")}
+                  </div>
                 </div>
-                <div className="field">
-                  <label>Start Date</label>
+                <div className={`field${showErr("startDate") ? " has-error" : ""}`}>
+                  <label>
+                    Start Date <span className="req">*</span>
+                  </label>
                   <input
                     type="date"
                     value={form.startDate}
+                    max={form.endDate || undefined}
                     onChange={(e) => update("startDate", e.target.value)}
+                    onBlur={() => touch("startDate")}
+                    aria-invalid={!!showErr("startDate")}
                   />
+                  {errMsg("startDate")}
                 </div>
-                <div className="field">
-                  <label>End Date</label>
+                <div className={`field${showErr("endDate") ? " has-error" : ""}`}>
+                  <label>
+                    End Date <span className="req">*</span>
+                  </label>
                   <input
                     type="date"
                     value={form.endDate}
+                    min={form.startDate || undefined}
                     onChange={(e) => update("endDate", e.target.value)}
+                    onBlur={() => touch("endDate")}
+                    aria-invalid={!!showErr("endDate")}
                   />
+                  {errMsg("endDate")}
                 </div>
               </div>
 
