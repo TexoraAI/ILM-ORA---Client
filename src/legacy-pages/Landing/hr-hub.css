@@ -526,6 +526,10 @@
 .hrx-msg{margin:0;padding:10px 14px;border-radius:10px;font-size:14px}
 .hrx-msg.ok{background:rgba(46,155,62,.12);border:1px solid #2e9b3e;color:var(--tx,#0f172a)}
 .hrx-msg.no{background:rgba(220,38,38,.1);border:1px solid #dc2626;color:var(--tx,#0f172a)}
+.hrx-ct-cta{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--bd,#e2e8f0);border-radius:16px;padding:22px 24px}
+.hrx-ct-go{display:inline-block;font:700 14px Inter,system-ui,sans-serif;padding:11px 20px;border-radius:10px;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;text-decoration:none}
+.hrx-ct-go:hover{filter:brightness(1.05)}
+.hrx-ct-go:focus-visible{outline:3px solid #f97316;outline-offset:2px}
 @media(max-width:800px){.hrx-ct-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.hrx-f2{grid-template-columns:minmax(0,1fr)}.hrx-ats-flow{gap:8px 20px}}
 

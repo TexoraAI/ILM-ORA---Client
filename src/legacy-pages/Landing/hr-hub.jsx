@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState } from "react";
 import PublicLayout, { openSignupModal } from "./components/PublicLayout";
 import mountHRHub from "./hr-hubEngine";
+import { contactHref } from "@/lib/contactSource";
 import "./hr-hub.css";
 import {
   PageMapNav, Part, PartHead, PartFoot,
@@ -239,153 +240,20 @@ function ATSSection() {
   );
 }
 
-/* ── Contact / lead form ──────────────────────────────────────────────── */
-/* Set ONE of these in your .env (Next: NEXT_PUBLIC_..., CRA: REACT_APP_...) to your real endpoint.
-   If it is empty the form shows a clear "not connected" error. It never fakes a success. */
-const CONTACT_API_URL =
-  process.env.NEXT_PUBLIC_CONTACT_API_URL || process.env.REACT_APP_CONTACT_API_URL || "";
+const HUB_PATH = "/Hr-Hub"; /* this page's route */
 
-/* TEMPORARY demo mode: until the backend URL is set, localhost (npm start) shows the success message
-   WITHOUT sending anything anywhere. Production builds still show "not connected" (unless forced via env). */
-const CONTACT_DEMO =
-  !CONTACT_API_URL &&
-  (process.env.NODE_ENV !== "production" ||
-    process.env.NEXT_PUBLIC_CONTACT_DEMO === "true" ||
-    process.env.REACT_APP_CONTACT_DEMO === "true");
-
-const CONTACT_SUBJECTS = ["HRMS demo", "ATS (recruitment)", "Pricing", "Product information", "Partnership", "General enquiry"];
-const CONTACT_EMPTY = { name: "", email: "", phone: "", subject: "", message: "", website: "" };
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-function validateContact(v) {
-  const e = {};
-  if (v.name.trim().length < 2) e.name = "Please enter your full name.";
-  if (!v.email.trim()) e.email = "Email address is required.";
-  else if (!EMAIL_RE.test(v.email.trim())) e.email = "Enter a valid email, for example name@company.com.";
-  const digits = v.phone.replace(/\D/g, "");
-  if (!v.phone.trim()) e.phone = "Phone number is required.";
-  else if (!/^\+?[0-9\s\-()]+$/.test(v.phone.trim()) || digits.length < 7 || digits.length > 15)
-    e.phone = "Enter a valid phone number (7 to 15 digits).";
-  if (!v.subject) e.subject = "Please choose a subject.";
-  if (v.message.trim().length < 10) e.message = "Please write at least 10 characters.";
-  return e;
-}
-
+/* ── Contact: no separate form on this page ─────────────────────────────
+   One central Contact Us page (/contact) handles every enquiry. This section only
+   links to it and tells it the visitor came from the HR Hub. */
 function ContactSection() {
-  const [vals, setVals] = useState(CONTACT_EMPTY);
-  const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState("idle"); /* idle | sending | ok | fail */
-  const [note, setNote] = useState("");
-  const busy = useRef(false);
-  const lastSent = useRef("");
-  const formRef = useRef(null);
-
-  const set = (k) => (ev) => {
-    setVals((p) => ({ ...p, [k]: ev.target.value }));
-    setErrors((p) => (p[k] ? { ...p, [k]: undefined } : p));
-    if (status !== "sending") setStatus("idle");
-  };
-  const blur = (k) => () => setErrors((p) => ({ ...p, [k]: validateContact(vals)[k] }));
-
-  const submit = async (ev) => {
-    ev.preventDefault();
-    if (busy.current) return; /* blocks double clicks */
-    if (vals.website) return; /* honeypot: bots only */
-    const errs = validateContact(vals);
-    setErrors(errs);
-    const bad = Object.keys(errs)[0];
-    if (bad) { formRef.current?.querySelector(`[name="${bad}"]`)?.focus(); return; }
-
-    const payload = {
-      name: vals.name.trim(), email: vals.email.trim(), phone: vals.phone.trim(),
-      subject: vals.subject, message: vals.message.trim(), source: "hr-hub",
-    };
-    const sig = JSON.stringify(payload);
-    if (sig === lastSent.current) {
-      setStatus("fail"); setNote("This enquiry was already sent. Change the details if you want to send another.");
-      return;
-    }
-    if (!CONTACT_API_URL && !CONTACT_DEMO) {
-      setStatus("fail"); setNote("The contact service is not connected yet, so your message was not sent. Please try again later.");
-      return;
-    }
-
-    busy.current = true; setStatus("sending");
-    if (CONTACT_DEMO) {
-      /* DEMO ONLY: nothing is sent. Remove this block once the backend URL is configured. */
-      console.warn("[HR Hub contact] DEMO mode: this message was NOT sent to any server.", payload);
-      await new Promise((r) => setTimeout(r, 800));
-      lastSent.current = sig;
-      setVals(CONTACT_EMPTY); setErrors({}); setStatus("ok");
-      busy.current = false;
-      return;
-    }
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
-    try {
-      const res = await fetch(CONTACT_API_URL, {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: sig, signal: ctrl.signal,
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      lastSent.current = sig;
-      setVals(CONTACT_EMPTY); setErrors({}); setStatus("ok");
-    } catch (err) {
-      setStatus("fail");
-      setNote(err && err.name === "AbortError"
-        ? "The request timed out. Please try again."
-        : "We could not send your message. Please check your connection and try again.");
-    } finally {
-      clearTimeout(timer); busy.current = false;
-    }
-  };
-
-  const field = (k, label, props = {}) => (
-    <div className={"hrx-f" + (errors[k] ? " bad" : "")}>
-      <label htmlFor={"hrx-c-" + k}>{label} <i aria-hidden="true">*</i></label>
-      {props.as === "textarea" ? (
-        <textarea id={"hrx-c-" + k} name={k} rows={4} value={vals[k]} onChange={set(k)} onBlur={blur(k)}
-          aria-invalid={!!errors[k]} aria-describedby={errors[k] ? "hrx-e-" + k : undefined} />
-      ) : props.as === "select" ? (
-        <select id={"hrx-c-" + k} name={k} value={vals[k]} onChange={set(k)} onBlur={blur(k)}
-          aria-invalid={!!errors[k]} aria-describedby={errors[k] ? "hrx-e-" + k : undefined}>
-          <option value="">Select a subject</option>
-          {CONTACT_SUBJECTS.map((x) => <option key={x} value={x}>{x}</option>)}
-        </select>
-      ) : (
-        <input id={"hrx-c-" + k} name={k} value={vals[k]} onChange={set(k)} onBlur={blur(k)}
-          aria-invalid={!!errors[k]} aria-describedby={errors[k] ? "hrx-e-" + k : undefined} {...props} />
-      )}
-      {errors[k] && <span className="hrx-err" id={"hrx-e-" + k} role="alert">{errors[k]}</span>}
-    </div>
-  );
-
   return (
     <section className="hrx-ct" id="contact" aria-labelledby="hrx-ct-title">
-      <div className="hrx-sec-head hrx-ct-grid">
+      <div className="hrx-ct-cta">
         <div>
           <h2 id="hrx-ct-title">Contact us</h2>
           <p className="hrx-sec-sub">Tell us what you need and we will get back to you by email.</p>
-          <ul className="hrx-ct-list">
-            {CONTACT_SUBJECTS.map((x) => <li key={x}>{x}</li>)}
-          </ul>
         </div>
-        <form ref={formRef} className="hrx-ct-form" onSubmit={submit} noValidate>
-          {field("name", "Full name", { type: "text", autoComplete: "name" })}
-          <div className="hrx-f2">
-            {field("email", "Email address", { type: "email", autoComplete: "email", inputMode: "email" })}
-            {field("phone", "Phone number", { type: "tel", autoComplete: "tel", inputMode: "tel" })}
-          </div>
-          {field("subject", "Subject", { as: "select" })}
-          {field("message", "Message", { as: "textarea" })}
-          <input className="hrx-hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
-            value={vals.website} onChange={set("website")} />
-          <button type="submit" className="hrx-b1" disabled={status === "sending"}>
-            {status === "sending" ? "Sending…" : "Send message"}
-          </button>
-          {status === "ok" && <p className="hrx-msg ok" role="status">Thank you. Your message has been sent and we will reply by email.</p>}
-          {status === "fail" && <p className="hrx-msg no" role="alert">{note}</p>}
-        </form>
+        <a className="hrx-ct-go" href={contactHref(HUB_PATH)}>Go to Contact Us &rarr;</a>
       </div>
     </section>
   );

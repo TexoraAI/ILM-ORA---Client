@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import D from "./hr-hubData";
 import { getHash as getRoute, setHash as setRoute, onHash as onRoute } from "./hr-hubRoute";
+import { contactHref } from "@/lib/contactSource";
 import "./hr-hubExtras.css";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -164,7 +165,10 @@ export function PageMapNav() {
     <nav className="hrx-sn hrx-pm" ref={ref} aria-label="Page sections">
       <button type="button" className={"hrx-sn-arr l" + (canL ? " show" : "")} aria-label="Scroll left" tabIndex={canL ? 0 : -1} onClick={() => nudge(-1)}>‹</button>
       <div className="hrx-sn-in" ref={boxRef} onScroll={edge}>
-        {PARTS.map((p) => (
+        {PARTS.map((p) => p.id === "contact" ? (
+          /* Contact opens the central Contact Us page instead of a section here */
+          <a key={p.id} href={contactHref("/Hr-Hub")}>{p.label}</a>
+        ) : (
           <a key={p.id} href={"#part-" + p.id} className={active === p.id ? "on" : ""}
             aria-current={active === p.id ? "true" : undefined}
             onClick={(e) => { e.preventDefault(); goPart(p.id); }}>
