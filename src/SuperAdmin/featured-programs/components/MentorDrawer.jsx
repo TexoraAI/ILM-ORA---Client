@@ -36,7 +36,7 @@ const looksRandom = (v) => {
 
 const checkField = (key, raw) => {
   const { label, min, max, kind } = LIMITS[key];
-  const v = (raw || "").trim();
+  const v = String(raw ?? "").trim();
   if (!v) return `${label} is required`;
   if (v.length < min) return `${label} must be at least ${min} characters`;
   if (v.length > max) return `${label} must be at most ${max} characters`;
@@ -62,6 +62,12 @@ const ImageCropper = ({ src, onCancel, onApply, dark }) => {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const imgRef = useRef(null);
   const drag = useRef(null);
+
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
 
   const base = nat ? Math.max(CROP_VIEW / nat.w, CROP_VIEW / nat.h) : 1;
   const scale = base * zoom;
@@ -137,19 +143,22 @@ const ImageCropper = ({ src, onCancel, onApply, dark }) => {
   const top = nat ? CROP_VIEW / 2 + pos.y - (nat.h * scale) / 2 : 0;
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Crop photo"
         className={`w-full max-w-sm rounded-2xl shadow-2xl p-5 ${
           dark ? "bg-[#0f0f1a] border border-white/10 text-white" : "bg-white text-gray-900"
         }`}
       >
-        <h3 className="font-bold text-base mb-1">Crop photo</h3>
+        <h3 className="font-semibold text-base mb-1">Crop photo</h3>
         <p className={`text-xs mb-4 ${dark ? "text-slate-400" : "text-gray-500"}`}>
           Drag to reposition, use the slider to zoom.
         </p>
         <div
-          className="relative mx-auto overflow-hidden bg-black select-none touch-none cursor-move"
-          style={{ width: CROP_VIEW, height: CROP_VIEW }}
+          className="relative mx-auto overflow-hidden bg-black select-none touch-none cursor-move rounded-xl"
+          style={{ width: CROP_VIEW, height: CROP_VIEW, maxWidth: "100%" }}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -160,9 +169,7 @@ const ImageCropper = ({ src, onCancel, onApply, dark }) => {
             src={src}
             alt="Crop"
             draggable={false}
-            onLoad={(e) =>
-              setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })
-            }
+            onLoad={(e) => setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })}
             style={{
               position: "absolute",
               maxWidth: "none",
@@ -190,7 +197,7 @@ const ImageCropper = ({ src, onCancel, onApply, dark }) => {
             step="0.01"
             value={zoom}
             onChange={(e) => onZoom(Number(e.target.value))}
-            className="flex-1"
+            className="flex-1 accent-violet-600"
             aria-label="Zoom"
           />
         </div>
@@ -198,10 +205,10 @@ const ImageCropper = ({ src, onCancel, onApply, dark }) => {
           <button
             type="button"
             onClick={onCancel}
-            className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium ${
+            className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors ${
               dark
-                ? "border border-white/10 text-slate-300 hover:bg-white/5"
-                : "border border-gray-200 text-gray-600 hover:bg-gray-100"
+                ? "border-white/10 text-slate-300 hover:bg-white/5"
+                : "border-gray-200 text-gray-700 hover:bg-gray-50"
             }`}
           >
             Cancel
@@ -210,7 +217,7 @@ const ImageCropper = ({ src, onCancel, onApply, dark }) => {
             type="button"
             onClick={apply}
             disabled={!nat}
-            className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+            className="flex-1 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
           >
             Apply
           </button>
@@ -233,12 +240,25 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
   const [errors, setErrors] = useState({});
   const [imagePreview, setImagePreview] = useState("");
   const [hoveredStar, setHoveredStar] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const [cropSrc, setCropSrc] = useState("");
   const fileRef = useRef();
+  // Bumped whenever the form is reset, so an upload that finishes late can never
+  // write its result into a different mentor's form.
+  const formEpoch = useRef(0);
+  // API values can be null — never call .length / .trim() on them directly
+  const v = (k) => form[k] ?? "";
 
   useEffect(() => {
     if (isOpen) {
+      formEpoch.current += 1;
       if (editData && (mode === "edit" || mode === "view")) {
-        setForm({ ...EMPTY_FORM, ...editData });
+        setForm({
+          ...EMPTY_FORM,
+          ...editData,
+          // option values are lower-case ("active" / "inactive")
+          status: String(editData.status ?? "").toLowerCase(),
+        });
         setImagePreview(editData.profileImage || "");
       } else {
         setForm(EMPTY_FORM);
@@ -246,6 +266,11 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
       }
       setErrors({});
       setHoveredStar(0);
+      setUploading(false);
+      setCropSrc((prev) => {
+        if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return "";
+      });
     }
   }, [isOpen, editData, mode]);
 
@@ -254,10 +279,7 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
     const onMove = (e) => {
       if (!dragRef.current.dragging) return;
       const delta = dragRef.current.startX - e.clientX;
-      const newW = Math.max(
-        MIN_WIDTH,
-        Math.min(MAX_WIDTH, dragRef.current.startW + delta),
-      );
+      const newW = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, dragRef.current.startW + delta));
       setWidth(newW);
     };
     const onUp = () => {
@@ -274,6 +296,19 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
       window.removeEventListener("mouseup", onUp);
     };
   }, []);
+
+  // Esc closes the drawer (the cropper handles its own Esc first)
+  useEffect(() => {
+    if (!isOpen || cropSrc) return;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      // let an open confirm dialog (e.g. delete) take the Esc instead of closing the drawer too
+      if (document.querySelector('[role="dialog"]')) return;
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, cropSrc, onClose]);
 
   const onDragStart = (e) => {
     e.preventDefault();
@@ -302,10 +337,6 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const [uploading, setUploading] = useState(false);
-
-  const [cropSrc, setCropSrc] = useState("");
-
   const closeCropper = () => {
     setCropSrc((prev) => {
       if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
@@ -319,17 +350,11 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setErrors((prev) => ({
-        ...prev,
-        profileImage: "Please upload a valid image file",
-      }));
+      setErrors((prev) => ({ ...prev, profileImage: "Please upload a valid image file" }));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setErrors((prev) => ({
-        ...prev,
-        profileImage: "Image size must be under 2MB",
-      }));
+      setErrors((prev) => ({ ...prev, profileImage: "Image size must be under 2MB" }));
       return;
     }
 
@@ -339,9 +364,12 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
 
   const uploadCropped = async (file) => {
     closeCropper();
+    const epoch = formEpoch.current;
+    const stale = () => epoch !== formEpoch.current;
+
     // Local preview only — never sent to backend
     const reader = new FileReader();
-    reader.onload = (ev) => setImagePreview(ev.target.result);
+    reader.onload = (ev) => !stale() && setImagePreview(ev.target.result);
     reader.readAsDataURL(file);
 
     // Real upload — this is what produces the S3 key
@@ -349,16 +377,16 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
     setErrors((prev) => ({ ...prev, profileImage: "" }));
     try {
       const { data } = await courseService.uploadMentorImage(file);
+      if (stale()) return;
+      if (!data?.key) throw new Error("Upload returned no key");
       setForm((prev) => ({ ...prev, profileImage: data.key })); // S3 key, not base64
     } catch (err) {
+      if (stale()) return;
       console.error("Image upload failed", err);
-      setErrors((prev) => ({
-        ...prev,
-        profileImage: "Upload failed. Please try again.",
-      }));
+      setErrors((prev) => ({ ...prev, profileImage: "Upload failed. Please try again." }));
       setImagePreview(""); // roll back preview since upload failed
     } finally {
-      setUploading(false);
+      if (!stale()) setUploading(false);
     }
   };
 
@@ -383,91 +411,107 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
   };
 
   const handleSubmit = () => {
+    if (uploading) return;
     const errs = validate();
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
     }
-    onSubmit({ ...form });
+    onSubmit({
+      ...form,
+      candidateName: v("candidateName").trim(),
+      designation: v("designation").trim(),
+      company: v("company").trim(),
+      feedbackMessage: v("feedbackMessage").trim(),
+    });
   };
 
   const isView = mode === "view";
   const title =
-    mode === "add"
-      ? "Add New Mentor Feedback"
-      : mode === "edit"
-        ? "Edit Mentor Feedback"
-        : "View Mentor Feedback";
+    mode === "add" ? "Add New Mentor Feedback" : mode === "edit" ? "Edit Mentor Feedback" : "View Mentor Feedback";
 
-  // Dark mode helpers
+  // Theme helpers (same tokens as the other admin pages)
   const drawerBg = dark ? "bg-[#0f0f1a]" : "bg-white";
   const borderCls = dark ? "border-white/[0.06]" : "border-gray-200";
   const labelCls = dark ? "text-slate-300" : "text-gray-700";
-  const footerBg = dark ? "bg-[#0f0f1a]" : "bg-gray-50";
+  const footerBg = dark ? "bg-[#0f0f1a]" : "bg-gray-50/70";
   const inputBase = dark
-    ? "bg-white/[0.04] border-white/10 text-white placeholder-slate-600 focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/10"
-    : "bg-white border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100";
+    ? "bg-white/[0.04] border-white/10 text-white placeholder-slate-600 focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20"
+    : "bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-100";
   const inputView = dark
     ? "bg-white/[0.02] text-slate-400 cursor-not-allowed"
     : "bg-gray-50 text-gray-600 cursor-not-allowed";
-  const inputErr = dark
-    ? "border-red-500/50 bg-red-500/5"
-    : "border-red-400 bg-red-50";
-  const errText = dark ? "text-red-400" : "text-red-500";
+  const inputErr = dark ? "!border-rose-500/50 bg-rose-500/5" : "!border-rose-400 bg-rose-50/60";
+  const errText = dark ? "text-rose-400" : "text-rose-500";
   const charCount = dark ? "text-slate-600" : "text-gray-400";
   const starEmpty = dark ? "text-white/10" : "text-gray-300";
-  const featuredBox = dark
-    ? "bg-amber-500/10 border-amber-500/20"
-    : "bg-amber-50 border-amber-100";
-  const featuredTitle = dark ? "text-amber-300" : "text-amber-800";
-  const featuredSub = dark ? "text-amber-500" : "text-amber-600";
+  const featuredBox = dark ? "bg-violet-500/10 border-violet-500/20" : "bg-violet-50 border-violet-100";
+  const featuredTitle = dark ? "text-violet-200" : "text-violet-800";
+  const featuredSub = dark ? "text-violet-400" : "text-violet-600";
   const cancelBtn = dark
     ? "border border-white/10 text-slate-300 hover:bg-white/5"
-    : "border border-gray-200 text-gray-600 hover:bg-gray-100";
+    : "border border-gray-200 text-gray-700 hover:bg-gray-50";
+  const outlineBtn = dark
+    ? "border-white/10 text-slate-300 hover:bg-white/5"
+    : "border-gray-200 text-gray-600 hover:bg-gray-50";
 
-  // ── KEY: not fixed/absolute — this is a flex child that slides in/out ──
-  // When closed: width=0, overflow hidden. When open: actual width.
+  const field = (name, label, placeholder) => (
+    <div>
+      <label htmlFor={`mentor-${name}`} className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
+        {label} <span className="text-rose-500">*</span>
+      </label>
+      <input
+        id={`mentor-${name}`}
+        name={name}
+        value={v(name)}
+        onChange={handleChange}
+        disabled={isView}
+        maxLength={LIMITS[name].max}
+        placeholder={placeholder}
+        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${inputBase} ${errors[name] ? inputErr : ""} ${isView ? inputView : ""}`}
+      />
+      <div className="flex justify-between mt-1 gap-2">
+        {errors[name] ? <p className={`text-xs ${errText}`}>{errors[name]}</p> : <span />}
+        <p className={`text-xs flex-shrink-0 ${charCount}`}>
+          {v(name).length}/{LIMITS[name].max}
+        </p>
+      </div>
+    </div>
+  );
+
+  // Flex child that slides in/out: closed ⇒ width 0 + overflow hidden
   return (
     <div
-      style={{ width: isOpen ? `${width}px` : 0 }}
-      className={`
-        relative flex-shrink-0 flex flex-col h-screen sticky top-0
-        overflow-hidden
-        transition-[width] duration-300 ease-in-out
-        border-l ${borderCls} ${drawerBg}
-      `}
+      style={{ width: isOpen ? `${width}px` : 0, maxWidth: "100vw" }}
+      className={`relative flex-shrink-0 flex flex-col h-screen sticky top-0 overflow-hidden transition-[width] duration-300 ease-in-out ${isOpen ? `border-l ${borderCls}` : ""} ${drawerBg}`}
     >
       {/* Inner wrapper keeps content at full width so it doesn't squish during animation */}
-      <div style={{ width: `${width}px` }} className="flex flex-col h-full">
+      <div style={{ width: `${width}px`, maxWidth: "100vw" }} className="flex flex-col h-full">
         {/* Drag handle */}
         <div
           onMouseDown={onDragStart}
           title="Drag to resize"
           className={`absolute left-0 top-0 w-1.5 h-full cursor-col-resize z-10 group transition-colors ${
-            dark ? "hover:bg-violet-500/30" : "hover:bg-purple-400/25"
+            dark ? "hover:bg-violet-500/30" : "hover:bg-violet-400/25"
           }`}
         >
           <div className="absolute top-1/2 -translate-y-1/2 left-0 w-1.5 flex flex-col items-center gap-[3px] opacity-0 group-hover:opacity-70 transition-opacity">
             {[...Array(6)].map((_, i) => (
-              <span
-                key={i}
-                className={`w-[3px] h-[3px] rounded-full ${dark ? "bg-violet-400" : "bg-purple-500"}`}
-              />
+              <span key={i} className={`w-[3px] h-[3px] rounded-full ${dark ? "bg-violet-400" : "bg-violet-500"}`} />
             ))}
           </div>
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 bg-gradient-to-r from-purple-600 to-indigo-600 flex-shrink-0">
-          <div>
-            <h2 className="text-white font-bold text-lg">{title}</h2>
-            <p className="text-purple-200 text-xs mt-0.5">
-              Landing page testimonial card
-            </p>
+        <div className="flex items-center justify-between gap-3 px-6 py-4 bg-violet-600 flex-shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-white font-semibold text-base truncate">{title}</h2>
+            <p className="text-violet-100/80 text-xs mt-0.5">Landing page testimonial card</p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/25 transition-colors"
+            aria-label="Close drawer"
+            className="p-2 rounded-xl bg-white/15 text-white hover:bg-white/25 transition-colors flex-shrink-0"
           >
             <X size={18} />
           </button>
@@ -477,23 +521,17 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
           {/* Profile Image */}
           <div>
-            <label className={`block text-sm font-semibold mb-2 ${labelCls}`}>
-              Profile Image
-            </label>
+            <label className={`block text-sm font-semibold mb-2 ${labelCls}`}>Profile Image</label>
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-purple-400 to-indigo-500 flex items-center justify-center flex-shrink-0 border-2 border-purple-100">
+              <div className="w-16 h-16 rounded-full overflow-hidden bg-violet-600 flex items-center justify-center flex-shrink-0 border-2 border-violet-100">
                 {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
                 ) : (
                   <User size={24} className="text-white" />
                 )}
               </div>
               {!isView && (
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -502,7 +540,7 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
                       className={`flex items-center gap-2 px-4 py-2 border-2 border-dashed rounded-xl text-sm font-medium transition-colors disabled:opacity-60 ${
                         dark
                           ? "border-violet-500/40 text-violet-400 hover:border-violet-400 hover:bg-violet-500/5"
-                          : "border-purple-300 text-purple-600 hover:bg-purple-50"
+                          : "border-violet-300 text-violet-600 hover:bg-violet-50"
                       }`}
                     >
                       <Upload size={15} />
@@ -515,11 +553,7 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
                           disabled={uploading}
                           onClick={handleCropExisting}
                           title="Crop photo"
-                          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-colors disabled:opacity-60 ${
-                            dark
-                              ? "border-white/10 text-slate-300 hover:bg-white/5"
-                              : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                          }`}
+                          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-colors disabled:opacity-60 ${outlineBtn}`}
                         >
                           <Crop size={15} /> Crop
                         </button>
@@ -530,8 +564,8 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
                           title="Remove photo"
                           className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-colors disabled:opacity-60 ${
                             dark
-                              ? "border-red-500/30 text-red-400 hover:bg-red-500/10"
-                              : "border-red-200 text-red-600 hover:bg-red-50"
+                              ? "border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+                              : "border-rose-200 text-rose-600 hover:bg-rose-50"
                           }`}
                         >
                           <Trash2 size={15} /> Remove
@@ -539,106 +573,22 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
                       </>
                     )}
                   </div>
-                  <p className={`text-xs mt-1 ${charCount}`}>
-                    JPG, PNG up to 2MB
-                  </p>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleImageChange}
-                  />
+                  <p className={`text-xs mt-1 ${charCount}`}>JPG, PNG up to 2MB</p>
+                  <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
                 </div>
               )}
             </div>
-            {errors.profileImage && (
-              <p className={`text-xs mt-1 ${errText}`}>{errors.profileImage}</p>
-            )}
+            {errors.profileImage && <p className={`text-xs mt-1 ${errText}`}>{errors.profileImage}</p>}
           </div>
 
-          {/* Candidate Name */}
-          <div>
-            <label className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
-              Candidate Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              name="candidateName"
-              value={form.candidateName}
-              onChange={handleChange}
-              disabled={isView}
-              maxLength={LIMITS.candidateName.max}
-              placeholder="e.g. Priya Sharma"
-              className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${errors.candidateName ? inputErr : inputBase} ${isView ? inputView : ""}`}
-            />
-            <div className="flex justify-between mt-1 gap-2">
-              {errors.candidateName ? (
-                <p className={`text-xs ${errText}`}>{errors.candidateName}</p>
-              ) : (
-                <span />
-              )}
-              <p className={`text-xs flex-shrink-0 ${charCount}`}>
-                {form.candidateName.length}/{LIMITS.candidateName.max}
-              </p>
-            </div>
-          </div>
-
-          {/* Designation */}
-          <div>
-            <label className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
-              Designation <span className="text-red-500">*</span>
-            </label>
-            <input
-              name="designation"
-              value={form.designation}
-              onChange={handleChange}
-              disabled={isView}
-              maxLength={LIMITS.designation.max}
-              placeholder="e.g. Product Manager"
-              className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${errors.designation ? inputErr : inputBase} ${isView ? inputView : ""}`}
-            />
-            <div className="flex justify-between mt-1 gap-2">
-              {errors.designation ? (
-                <p className={`text-xs ${errText}`}>{errors.designation}</p>
-              ) : (
-                <span />
-              )}
-              <p className={`text-xs flex-shrink-0 ${charCount}`}>
-                {form.designation.length}/{LIMITS.designation.max}
-              </p>
-            </div>
-          </div>
-
-          {/* Company */}
-          <div>
-            <label className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
-              Company Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              name="company"
-              value={form.company}
-              onChange={handleChange}
-              disabled={isView}
-              maxLength={LIMITS.company.max}
-              placeholder="e.g. Flipkart"
-              className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${errors.company ? inputErr : inputBase} ${isView ? inputView : ""}`}
-            />
-            <div className="flex justify-between mt-1 gap-2">
-              {errors.company ? (
-                <p className={`text-xs ${errText}`}>{errors.company}</p>
-              ) : (
-                <span />
-              )}
-              <p className={`text-xs flex-shrink-0 ${charCount}`}>
-                {form.company.length}/{LIMITS.company.max}
-              </p>
-            </div>
-          </div>
+          {field("candidateName", "Candidate Name", "e.g. Priya Sharma")}
+          {field("designation", "Designation", "e.g. Product Manager")}
+          {field("company", "Company Name", "e.g. Flipkart")}
 
           {/* Rating */}
           <div>
             <label className={`block text-sm font-semibold mb-2 ${labelCls}`}>
-              Rating <span className="text-red-500">*</span>
+              Rating <span className="text-rose-500">*</span>
             </label>
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((star) => (
@@ -646,9 +596,8 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
                   key={star}
                   type="button"
                   disabled={isView}
-                  onClick={() =>
-                    !isView && setForm((prev) => ({ ...prev, rating: star }))
-                  }
+                  aria-label={`${star} star${star > 1 ? "s" : ""}`}
+                  onClick={() => !isView && setForm((prev) => ({ ...prev, rating: star }))}
                   onMouseEnter={() => !isView && setHoveredStar(star)}
                   onMouseLeave={() => !isView && setHoveredStar(0)}
                   className="transition-transform hover:scale-110 disabled:cursor-not-allowed"
@@ -659,140 +608,112 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
                   />
                 </button>
               ))}
-              <span
-                className={`ml-2 text-sm font-medium ${dark ? "text-slate-400" : "text-gray-500"}`}
-              >
-                {form.rating} / 5
+              <span className={`ml-2 text-sm font-medium ${dark ? "text-slate-400" : "text-gray-500"}`}>
+                {form.rating ?? 0} / 5
               </span>
             </div>
           </div>
 
           {/* Feedback Message */}
           <div>
-            <label className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
-              Feedback Message <span className="text-red-500">*</span>
+            <label htmlFor="mentor-feedbackMessage" className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
+              Feedback Message <span className="text-rose-500">*</span>
             </label>
             <textarea
+              id="mentor-feedbackMessage"
               name="feedbackMessage"
-              value={form.feedbackMessage}
+              value={v("feedbackMessage")}
               onChange={handleChange}
               disabled={isView}
               rows={4}
               maxLength={LIMITS.feedbackMessage.max}
               placeholder="Write the testimonial/feedback that will appear on the landing page..."
-              className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all resize-none ${errors.feedbackMessage ? inputErr : inputBase} ${isView ? inputView : ""}`}
+              className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all resize-none ${inputBase} ${errors.feedbackMessage ? inputErr : ""} ${isView ? inputView : ""}`}
             />
             <div className="flex justify-between mt-1">
-              {errors.feedbackMessage ? (
-                <p className={`text-xs ${errText}`}>{errors.feedbackMessage}</p>
-              ) : (
-                <span />
-              )}
+              {errors.feedbackMessage ? <p className={`text-xs ${errText}`}>{errors.feedbackMessage}</p> : <span />}
               <p className={`text-xs ${charCount}`}>
-                {form.feedbackMessage.length}/{LIMITS.feedbackMessage.max}
+                {v("feedbackMessage").length}/{LIMITS.feedbackMessage.max}
               </p>
             </div>
           </div>
 
           {/* Status */}
           <div>
-            <label className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
-              Status <span className="text-red-500">*</span>
+            <label htmlFor="mentor-status" className={`block text-sm font-semibold mb-1.5 ${labelCls}`}>
+              Status <span className="text-rose-500">*</span>
             </label>
             <select
+              id="mentor-status"
               name="status"
-              value={form.status}
+              value={v("status")}
               onChange={handleChange}
               disabled={isView}
-              className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${errors.status ? inputErr : inputBase} ${isView ? inputView : ""}`}
+              className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${inputBase} ${errors.status ? inputErr : ""} ${isView ? inputView : ""}`}
             >
               <option value="" disabled>
                 Please select status
               </option>
               <option value="active">Active — Visible on Landing Page</option>
-              <option value="inactive">
-                Inactive — Hidden from Landing Page
-              </option>
+              <option value="inactive">Inactive — Hidden from Landing Page</option>
             </select>
-            {errors.status && (
-              <p className={`text-xs mt-1 ${errText}`}>{errors.status}</p>
-            )}
+            {errors.status && <p className={`text-xs mt-1 ${errText}`}>{errors.status}</p>}
           </div>
 
           {/* Featured */}
-          <div
-            className={`flex items-center justify-between p-4 rounded-xl border ${featuredBox}`}
-          >
-            <div>
-              <p className={`text-sm font-semibold ${featuredTitle}`}>
-                Featured Feedback
-              </p>
-              <p className={`text-xs mt-0.5 ${featuredSub}`}>
-                Highlight this card on the landing page
-              </p>
+          <div className={`flex items-center justify-between gap-3 p-4 rounded-xl border ${featuredBox}`}>
+            <div className="min-w-0">
+              <p className={`text-sm font-semibold ${featuredTitle}`}>Featured Feedback</p>
+              <p className={`text-xs mt-0.5 ${featuredSub}`}>Highlight this card on the landing page</p>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer">
+            <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
               <input
                 type="checkbox"
                 name="isFeatured"
-                checked={form.isFeatured}
+                aria-label="Featured feedback"
+                checked={!!form.isFeatured}
                 onChange={handleChange}
                 disabled={isView}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:ring-2 peer-focus:ring-amber-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500 peer-disabled:opacity-60 peer-disabled:cursor-not-allowed" />
+              <div className="w-11 h-6 bg-gray-200 peer-focus:ring-2 peer-focus:ring-violet-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600 peer-disabled:opacity-60 peer-disabled:cursor-not-allowed" />
             </label>
           </div>
 
           {/* Preview */}
-          {(form.candidateName || form.feedbackMessage) && (
+          {(v("candidateName") || v("feedbackMessage")) && (
             <div>
               <label
                 className={`block text-xs font-semibold uppercase tracking-wider mb-2 ${dark ? "text-slate-500" : "text-gray-400"}`}
               >
                 Preview — Landing Page Card
               </label>
-              <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-4 text-white">
+              <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-4 text-white">
                 <div className="flex gap-0.5 mb-3">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star
                       key={s}
                       size={12}
-                      className={
-                        s <= form.rating
-                          ? "text-yellow-400 fill-yellow-400"
-                          : "text-gray-600"
-                      }
+                      className={s <= form.rating ? "text-yellow-400 fill-yellow-400" : "text-gray-600"}
                     />
                   ))}
                 </div>
-                <p className="text-gray-300 text-xs leading-relaxed italic mb-3">
-                  "
-                  {form.feedbackMessage ||
-                    "Your feedback message will appear here..."}
-                  "
+                <p className="text-gray-300 text-xs leading-relaxed italic mb-3 break-words">
+                  "{v("feedbackMessage") || "Your feedback message will appear here..."}"
                 </p>
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full overflow-hidden bg-violet-600 flex items-center justify-center flex-shrink-0">
                     {imagePreview ? (
-                      <img
-                        src={imagePreview}
-                        alt="preview"
-                        className="w-full h-full object-cover"
-                      />
+                      <img src={imagePreview} alt="preview" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-white text-xs font-bold">
-                        {form.candidateName?.charAt(0) || "M"}
-                      </span>
+                      <span className="text-white text-xs font-bold">{v("candidateName").charAt(0) || "M"}</span>
                     )}
                   </div>
-                  <div>
-                    <p className="text-white text-xs font-semibold">
-                      {form.candidateName || "Candidate Name"}
-                    </p>
-                    <p className="text-gray-400 text-[10px]">
-                      {form.designation || "Designation"}
-                      {form.company ? ` @ ${form.company}` : ""}
+                  <div className="min-w-0">
+                    <p className="text-white text-xs font-semibold truncate">{v("candidateName") || "Candidate Name"}</p>
+                    <p className="text-gray-400 text-[10px] truncate">
+                      {v("designation") || "Designation"}
+                      {v("company") ? ` @ ${v("company")}` : ""}
                     </p>
                   </div>
                 </div>
@@ -803,36 +724,28 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
 
         {/* Footer */}
         {!isView && (
-          <div
-            className={`px-6 py-4 border-t flex gap-3 flex-shrink-0 ${borderCls} ${footerBg}`}
-          >
+          <div className={`px-6 py-4 border-t flex gap-3 flex-shrink-0 ${borderCls} ${footerBg}`}>
             <button
               onClick={onClose}
-              className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${cancelBtn}`}
+              className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${cancelBtn}`}
             >
               Cancel
             </button>
             <button
               onClick={handleSubmit}
-              className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-700 hover:to-indigo-700 transition-all shadow-lg shadow-purple-200/30"
+              disabled={uploading}
+              className="flex-1 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-sm shadow-violet-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {mode === "edit" ? "Update Feedback" : "Add Feedback"}
+              {uploading ? "Uploading photo…" : mode === "edit" ? "Update Feedback" : "Add Feedback"}
             </button>
           </div>
         )}
-        {cropSrc && (
-          <ImageCropper
-            src={cropSrc}
-            dark={dark}
-            onCancel={closeCropper}
-            onApply={uploadCropped}
-          />
-        )}
+        {cropSrc && <ImageCropper src={cropSrc} dark={dark} onCancel={closeCropper} onApply={uploadCropped} />}
         {isView && (
-          <div className={`px-6 py-4 border-t flex-shrink-0 ${footerBg}`}>
+          <div className={`px-6 py-4 border-t flex-shrink-0 ${borderCls} ${footerBg}`}>
             <button
               onClick={onClose}
-              className={`w-full px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${cancelBtn}`}
+              className={`w-full px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${cancelBtn}`}
             >
               Close
             </button>

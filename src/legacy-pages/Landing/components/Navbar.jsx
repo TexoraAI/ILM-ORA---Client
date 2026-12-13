@@ -971,7 +971,7 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
                 {theme === "dark" ? (
                   <Sun strokeWidth={2} className="w-5 h-5 text-white group-hover:text-[#F97316] transition-colors duration-200" />
                 ) : (
-                  <Moon strokeWidth={2} className="w-5 h-5 text-white group-hover:text-[#F97316] transition-colors duration-200" />
+                                      <Moon strokeWidth={2} className="w-5 h-5 text-white group-hover:text-[#F97316] transition-colors duration-200" />
                 )}
               </button>
 

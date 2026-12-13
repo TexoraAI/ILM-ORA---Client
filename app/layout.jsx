@@ -14,11 +14,8 @@ export const metadata = {
   keywords:
     "ILM ORA, online learning, live classes, product management course, UX design course, growth marketing course, Texora AI",
   authors: [{ name: "Texora Team" }],
+  // title, description yahan mat likhna: har page ka apna title/description share preview mein aata hai
   openGraph: {
-    title: "ILM ORA – Learn. Grow. Lead.",
-    description:
-      "Master Product, Design, Growth & Marketing with live sessions from industry experts — powered by Texora AI.",
-       url: "https://ilmora.texora.ai/",
     siteName: "ILM ORA",
     type: "website",
     images: [
@@ -32,9 +29,6 @@ export const metadata = {
   },
   twitter: {
     card: "summary",
-    title: "ILM ORA – Learn. Grow. Lead.",
-    description:
-      "Master Product, Design, Growth & Marketing with live sessions from industry experts — powered by Texora AI.",
     images: ["https://ilmora.texora.ai/og-icon.jpg"],
     creator: "@texoraai",
   },
@@ -143,6 +137,7 @@ export default function RootLayout({ children }) {
 {/* Route-based Texora Chat Widget */}
 <TexoraChatLoader />
 <InvitationBanner />
+
 
         {/* <Script
           src="https://widget.toracx.texora.ai/widget.js"

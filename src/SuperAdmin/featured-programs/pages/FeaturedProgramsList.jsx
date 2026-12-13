@@ -479,13 +479,15 @@ const DeleteModal = ({ program, onConfirm, onCancel, dark, busy }) => {
 };
 
 const SkeletonRows = ({ dark }) => (
-  <div className="divide-y" aria-busy="true" aria-label="Loading programs">
+  <div
+    className={`divide-y ${dark ? "divide-white/[0.05]" : "divide-gray-100"}`}
+    aria-busy="true"
+    aria-label="Loading programs"
+  >
     {Array.from({ length: 6 }).map((_, i) => (
       <div
         key={i}
-        className={`flex items-center gap-4 px-4 py-4 animate-pulse ${
-          dark ? "divide-white/[0.05]" : "divide-gray-100"
-        }`}
+        className="flex items-center gap-4 px-4 py-4 animate-pulse"
       >
         <div className={`w-5 h-3 rounded ${dark ? "bg-white/[0.06]" : "bg-gray-100"}`} />
         <div className={`w-12 h-10 rounded-lg ${dark ? "bg-white/[0.06]" : "bg-gray-100"}`} />
@@ -856,9 +858,21 @@ export default function FeaturedProgramsList() {
       <div className="flex flex-1 overflow-hidden">
         {/* ── Left scrollable content ── */}
         <div className="flex-1 min-w-0 overflow-y-auto">
-          <div className="px-6 py-6 space-y-5">
-            {/* Page header (plain, no banner card) */}
-            <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="space-y-5">
+            {/* Page header – same soft lavender-gray shade as the dashboard card */}
+            <div
+              style={
+                dark
+                  ? undefined
+                  : {
+                      background: "linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%)",
+                      borderColor: "#e4e8fb",
+                    }
+              }
+              className={`rounded-2xl border px-6 py-5 flex items-center justify-between flex-wrap gap-3 ${
+                dark ? "bg-white/[0.03] border-white/10" : ""
+              }`}
+            >
               <div>
                 <nav
                   aria-label="Breadcrumb"

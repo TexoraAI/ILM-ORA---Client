@@ -37,21 +37,26 @@ export default function sitemap() {
     { path: "/coding-lab", priority: 0.6 },
     { path: "/study-plan", priority: 0.6 },
 
-    // ---- NEW pages (routes verify kar lena) ----
-    { path: "/hr-hub", priority: 0.7 },
+    // Hubs and programs (URLs match folder names, case-sensitive)
+    { path: "/Hr-Hub", priority: 0.7 },
     { path: "/digital-marketing-hub", priority: 0.7 },
     { path: "/futurism", priority: 0.6 },
-    { path: "/law", priority: 0.6 },
-    { path: "/meet", priority: 0.6 },
+    { path: "/ilmoralaw", priority: 0.6 },
     { path: "/iq-test", priority: 0.6 },
     { path: "/life-skills", priority: 0.6 },
-    { path: "/life-skills-ai", priority: 0.6 },
-    { path: "/life-skills-own", priority: 0.6 },
+    { path: "/life-skills/ai", priority: 0.6 },
     { path: "/personality-development", priority: 0.6 },
     { path: "/storyline", priority: 0.5 },
     { path: "/syllabus", priority: 0.5 },
-    { path: "/toracx", priority: 0.6 },
+    { path: "/toracx-agentic-cx", priority: 0.6 },
     { path: "/watch-now", priority: 0.6 },
+
+    { path: "/projectmanagement", priority: 0.6 },
+    { path: "/security", priority: 0.6 },
+    { path: "/texorasecops", priority: 0.6 },
+    { path: "/development-engineering-platform/overview", priority: 0.6 },
+    { path: "/contact-sales", priority: 0.6 },
+    { path: "/request-demo", priority: 0.6 },
 
     { path: "/privacy-policy", priority: 0.3 },
     { path: "/terms-of-service", priority: 0.3 },
@@ -59,7 +64,6 @@ export default function sitemap() {
 
   return entries.map((e) => ({
     url: `${base}${e.path}`,
-    lastModified: new Date(),
     priority: e.priority,
   }));
 }

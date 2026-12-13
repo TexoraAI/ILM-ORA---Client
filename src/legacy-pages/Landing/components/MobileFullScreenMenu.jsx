@@ -638,8 +638,8 @@ export default function MobileFullScreenMenu({
           }}
         />
 
-        {/* Auth section */}
-        <div style={{ padding: "0 16px" }}>
+                {/* Auth section */}
+                <div style={{ padding: "0 16px" }}>
           {user ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div

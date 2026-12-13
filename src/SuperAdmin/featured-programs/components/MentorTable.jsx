@@ -1,227 +1,206 @@
 "use client";
 
-import React from "react";
-import {
-  Eye,
-  Pencil,
-  Trash2,
-  ToggleLeft,
-  ToggleRight,
-  Star,
-} from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Eye, Pencil, Trash2, ToggleLeft, ToggleRight, Star } from "lucide-react";
 
-const MentorTable = ({ mentors, onView, onEdit, onDelete, onToggleStatus }) => {
+const formatDate = (dateStr) => {
+  if (!dateStr) return "—";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+};
+
+const isActive = (status) => String(status ?? "").toLowerCase() === "active";
+
+// Photo → initial letter when there is no photo OR the photo fails to load
+const Avatar = ({ mentor }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [mentor.profileImage]);
+  return (
+    <div className="w-10 h-10 rounded-full overflow-hidden bg-violet-600 flex items-center justify-center flex-shrink-0">
+      {mentor.profileImage && !failed ? (
+        <img
+          src={mentor.profileImage}
+          alt={mentor.candidateName || "Mentor"}
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <span className="text-white font-semibold text-sm">
+          {mentor.candidateName?.trim()?.charAt(0)?.toUpperCase() || "M"}
+        </span>
+      )}
+    </div>
+  );
+};
+
+const MentorTable = ({ mentors, onView, onEdit, onDelete, onToggleStatus, dark = false }) => {
+  const t = dark
+    ? {
+        head: "bg-white/[0.04] text-slate-400",
+        headBorder: "border-white/[0.06]",
+        row: "hover:bg-white/[0.03]",
+        divide: "divide-white/[0.05]",
+        name: "text-white",
+        body: "text-slate-300",
+        muted: "text-slate-500",
+        company: "bg-violet-500/10 text-violet-300",
+        featured: "bg-violet-500/15 text-violet-300",
+        starOff: "text-white/15",
+        on: "bg-emerald-500/10 text-emerald-400",
+        off: "bg-rose-500/10 text-rose-400",
+        stickyBg: "bg-[#12121d]",
+        stickyHead: "bg-[#161622]",
+        stickyEdge: "shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.6)]",
+        icon: "text-slate-400 hover:bg-white/[0.08] hover:text-violet-300",
+        iconDanger: "text-slate-400 hover:bg-rose-500/10 hover:text-rose-400",
+        emptyTile: "bg-white/[0.04] text-white/30",
+        emptyTitle: "text-slate-300",
+      }
+    : {
+        head: "bg-gray-50/70 text-gray-500",
+        headBorder: "border-gray-200",
+        row: "hover:bg-gray-50/70",
+        divide: "divide-gray-100",
+        name: "text-gray-900",
+        body: "text-gray-600",
+        muted: "text-gray-400",
+        company: "bg-violet-50 text-violet-700",
+        featured: "bg-violet-100 text-violet-700",
+        starOff: "text-gray-300",
+        on: "bg-emerald-50 text-emerald-600",
+        off: "bg-rose-50 text-rose-600",
+        stickyBg: "bg-white group-hover:bg-gray-50",
+        stickyHead: "bg-gray-50",
+        stickyEdge: "shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.12)]",
+        icon: "text-gray-400 hover:bg-violet-50 hover:text-violet-600",
+        iconDanger: "text-gray-400 hover:bg-rose-50 hover:text-rose-600",
+        emptyTile: "bg-violet-50 text-violet-300",
+        emptyTitle: "text-gray-800",
+      };
+
   const renderStars = (rating) => {
+    const r = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
     return Array.from({ length: 5 }, (_, i) => (
-      <Star
-        key={i}
-        size={13}
-        className={
-          i < rating ? "text-yellow-400 fill-yellow-400" : "text-gray-300"
-        }
-      />
+      <Star key={i} size={13} className={i < r ? "text-yellow-400 fill-yellow-400" : t.starOff} />
     ));
-  };
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "—";
-    return new Date(dateStr).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
   };
 
   if (!mentors || mentors.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
-        <div className="w-16 h-16 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Star size={28} className="text-purple-400" />
+      <div className="py-16 px-6 text-center flex flex-col items-center">
+        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-3 ${t.emptyTile}`}>
+          <Star size={28} strokeWidth={1.5} />
         </div>
-        <p className="text-gray-500 font-medium">No mentor feedbacks found</p>
-        <p className="text-gray-400 text-sm mt-1">
-          Add a new feedback to get started
-        </p>
+        <p className={`font-semibold ${t.emptyTitle}`}>No mentor feedbacks found</p>
+        <p className={`text-sm mt-1 ${t.muted}`}>Add a new feedback to get started</p>
       </div>
     );
   }
 
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-gray-50 border-b border-gray-100">
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Profile
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Name
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Designation
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Company
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Rating
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider max-w-xs">
-                Feedback
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Status
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Created
-              </th>
-              <th className="text-left px-5 py-4 font-semibold text-gray-600 text-xs uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
-            {mentors.map((mentor) => (
-              <tr
-                key={mentor.id}
-                className="hover:bg-gray-50/60 transition-colors duration-150"
-              >
-                {/* Profile Image */}
-                <td className="px-5 py-4">
-                  <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-purple-400 to-indigo-500 flex items-center justify-center flex-shrink-0">
-                    {mentor.profileImage ? (
-                      <img
-                        src={mentor.profileImage}
-                        alt={mentor.candidateName}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-white font-semibold text-sm">
-                        {mentor.candidateName?.charAt(0)?.toUpperCase() || "M"}
-                      </span>
-                    )}
-                  </div>
-                </td>
+  const th = `text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider whitespace-nowrap ${t.head}`;
+  const iconBtn = (danger) =>
+    `p-2 rounded-lg transition-colors ${danger ? t.iconDanger : t.icon}`;
 
-                {/* Name */}
-                <td className="px-5 py-4">
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className={`border-b ${t.headBorder}`}>
+            <th scope="col" className={th}>Profile</th>
+            <th scope="col" className={th}>Name</th>
+            <th scope="col" className={th}>Designation</th>
+            <th scope="col" className={th}>Company</th>
+            <th scope="col" className={th}>Rating</th>
+            <th scope="col" className={`${th} min-w-[180px]`}>Feedback</th>
+            <th scope="col" className={th}>Status</th>
+            <th scope="col" className={th}>Created</th>
+            {/* Actions stay pinned to the right, so they can never be scrolled out of sight */}
+            <th scope="col" className={`${th} sticky right-0 ${t.stickyHead} ${t.stickyEdge}`}>Actions</th>
+          </tr>
+        </thead>
+        <tbody className={`divide-y ${t.divide}`}>
+          {mentors.map((mentor) => {
+            const active = isActive(mentor.status);
+            return (
+              <tr key={mentor.id} className={`group transition-colors ${t.row}`}>
+                <td className="px-4 py-3"><Avatar mentor={mentor} /></td>
+
+                <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-gray-800 whitespace-nowrap">
-                      {mentor.candidateName}
-                    </span>
+                    <span className={`font-semibold whitespace-nowrap ${t.name}`}>{mentor.candidateName}</span>
                     {mentor.isFeatured && (
-                      <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-semibold rounded-full uppercase tracking-wide">
+                      <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full uppercase tracking-wide ${t.featured}`}>
                         Featured
                       </span>
                     )}
                   </div>
                 </td>
 
-                {/* Designation */}
-                <td className="px-5 py-4 text-gray-600 whitespace-nowrap">
-                  {mentor.designation}
-                </td>
+                <td className={`px-4 py-3 whitespace-nowrap ${t.body}`}>{mentor.designation || "—"}</td>
 
-                {/* Company */}
-                <td className="px-5 py-4">
-                  <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs font-medium whitespace-nowrap">
-                    {mentor.company}
-                  </span>
-                </td>
-
-                {/* Rating */}
-                <td className="px-5 py-4">
-                  <div className="flex items-center gap-1">
-                    {renderStars(mentor.rating)}
-                    <span className="ml-1 text-xs text-gray-500 font-medium">
-                      {mentor.rating}/5
+                <td className="px-4 py-3">
+                  {mentor.company ? (
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${t.company}`}>
+                      {mentor.company}
                     </span>
+                  ) : (
+                    <span className={t.muted}>—</span>
+                  )}
+                </td>
+
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-0.5 whitespace-nowrap">
+                    {renderStars(mentor.rating)}
+                    <span className={`ml-1.5 text-xs font-medium ${t.muted}`}>{Number(mentor.rating) || 0}/5</span>
                   </div>
                 </td>
 
-                {/* Feedback */}
-                <td className="px-5 py-4 max-w-xs">
-                  <p className="text-gray-600 text-xs line-clamp-2 leading-relaxed">
+                <td className="px-4 py-3 max-w-[240px]">
+                  <p title={mentor.feedbackMessage} className={`text-xs line-clamp-2 leading-relaxed ${t.body}`}>
                     {mentor.feedbackMessage}
                   </p>
                 </td>
 
-                {/* Status */}
-                <td className="px-5 py-4">
+                <td className="px-4 py-3">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                      mentor.status === "active"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-600"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${
+                      active ? t.on : t.off
                     }`}
                   >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        mentor.status === "active"
-                          ? "bg-green-500"
-                          : "bg-red-500"
-                      }`}
-                    />
-                    {mentor.status === "active" ? "Active" : "Inactive"}
+                    <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-rose-400"}`} />
+                    {active ? "Active" : "Inactive"}
                   </span>
                 </td>
 
-                {/* Created Date */}
-                <td className="px-5 py-4 text-gray-500 text-xs whitespace-nowrap">
-                  {formatDate(mentor.createdAt)}
-                </td>
+                <td className={`px-4 py-3 text-xs whitespace-nowrap ${t.muted}`}>{formatDate(mentor.createdAt)}</td>
 
-                {/* Actions */}
-                <td className="px-5 py-4">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => onView(mentor)}
-                      title="View"
-                      className="p-1.5 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-all duration-150"
-                    >
+                <td className={`px-4 py-3 sticky right-0 ${t.stickyBg} ${t.stickyEdge}`}>
+                  <div className="flex items-center gap-0.5">
+                    <button onClick={() => onView(mentor)} title="View" aria-label={`View ${mentor.candidateName}`} className={iconBtn(false)}>
                       <Eye size={15} />
                     </button>
-                    <button
-                      onClick={() => onEdit(mentor)}
-                      title="Edit"
-                      className="p-1.5 rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all duration-150"
-                    >
+                    <button onClick={() => onEdit(mentor)} title="Edit" aria-label={`Edit ${mentor.candidateName}`} className={iconBtn(false)}>
                       <Pencil size={15} />
                     </button>
                     <button
                       onClick={() => onToggleStatus(mentor)}
-                      title={
-                        mentor.status === "active"
-                          ? "Deactivate"
-                          : "Activate"
-                      }
-                      className={`p-1.5 rounded-lg transition-all duration-150 ${
-                        mentor.status === "active"
-                          ? "text-green-600 hover:text-orange-500 hover:bg-orange-50"
-                          : "text-gray-400 hover:text-green-600 hover:bg-green-50"
-                      }`}
+                      title={active ? "Deactivate" : "Activate"}
+                      aria-label={`${active ? "Deactivate" : "Activate"} ${mentor.candidateName}`}
+                      className={iconBtn(false)}
                     >
-                      {mentor.status === "active" ? (
-                        <ToggleRight size={15} />
-                      ) : (
-                        <ToggleLeft size={15} />
-                      )}
+                      {active ? <ToggleRight size={16} className="text-violet-600" /> : <ToggleLeft size={16} />}
                     </button>
-                    <button
-                      onClick={() => onDelete(mentor)}
-                      title="Delete"
-                      className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all duration-150"
-                    >
+                    <button onClick={() => onDelete(mentor)} title="Delete" aria-label={`Delete ${mentor.candidateName}`} className={iconBtn(true)}>
                       <Trash2 size={15} />
                     </button>
                   </div>
                 </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 };
