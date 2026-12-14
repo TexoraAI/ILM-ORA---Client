@@ -428,7 +428,7 @@ const MentorDrawer = ({ isOpen, onClose, onSubmit, editData, mode, dark }) => {
 
   const isView = mode === "view";
   const title =
-    mode === "add" ? "Add New Mentor Feedback" : mode === "edit" ? "Edit Mentor Feedback" : "View Mentor Feedback";
+    mode === "add" ? "Add Mentor Feedback" : mode === "edit" ? "Edit Mentor Feedback" : "View Mentor Feedback";
 
   // Theme helpers (same tokens as the other admin pages)
   const drawerBg = dark ? "bg-[#0f0f1a]" : "bg-white";
