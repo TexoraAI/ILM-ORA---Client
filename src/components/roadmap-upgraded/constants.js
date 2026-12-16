@@ -32,8 +32,25 @@ export const COURSE_BATCH_PATH_TYPE = {
 };
 
 export function pathTypesForRole(role) {
-  return role === "student" ? BASE_PATH_TYPES : [...BASE_PATH_TYPES, COURSE_BATCH_PATH_TYPE];
+  const base = role === "student" ? BASE_PATH_TYPES : [...BASE_PATH_TYPES, COURSE_BATCH_PATH_TYPE];
+  return [...base, MANUAL_PATH_TYPE];
 }
+
+// Manual path: structure only, the owner adds modules / topics / resources.
+export const MANUAL_PATH_TYPE = {
+  value: "MANUAL",
+  label: "Manual",
+  tag: "You build it",
+  desc: "Start from an empty roadmap and add your own modules, topics and resources.",
+};
+
+export const DURATION_UNITS = [
+  { value: "WEEKS", label: "Weeks", max: 104 },
+  { value: "HOURS", label: "Hours", max: 1000 },
+  { value: "MONTHS", label: "Months", max: 24 },
+];
+
+export const MANUAL_SOURCE = { value: "MANUAL", icon: "✎", label: "Manual (I'll add content)" };
 
 export const CONTENT_SOURCES = [
   { value: "VIDEO", icon: "▶", label: "Video" },
@@ -121,6 +138,16 @@ export const ROLE_CONFIG = {
 // Moved here from RoadmapUpgradedDashboard.jsx so StatsPanel / Detail no
 // longer import from the Dashboard (that created a circular import:
 // Dashboard -> StatsPanel -> Dashboard). Dashboard still re-exports it.
+// "6 Weeks" / "40 Hours" from the API's durationValue+durationUnit, else totalWeeks.
+export function formatDuration(rm) {
+  if (rm?.durationValue != null && rm?.durationUnit) {
+    const u = String(rm.durationUnit).toLowerCase();
+    const n = Number(rm.durationValue);
+    return `${n} ${n === 1 ? u.replace(/s$/, "") : u}`;
+  }
+  return rm?.totalWeeks != null ? `${rm.totalWeeks} weeks` : "? weeks";
+}
+
 export function formatPathType(pathType) {
   if (!pathType) return "Roadmap";
   return String(pathType)

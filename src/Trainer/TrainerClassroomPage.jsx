@@ -57,8 +57,10 @@ const TrainerClassroomPage = () => {
   // This page now opens as an /onboarding *section*
   // (?section=/trainer/batches/:id/students), not a standalone route,
   // so batchId comes from the section value, not useParams().
-  const section = searchParams.get("section") || "";
-  const match = section.match(/^\/trainer\/batches\/([^/]+)\/students$/);
+    const section =
+    searchParams.get("section") ||
+    (typeof window !== "undefined" ? window.location.pathname : "");
+  const match = section.match(/^\/trainer\/batches\/([^/]+)\/students\/?$/);
   const batchId = match ? match[1] : null;
 
   const [students, setStudents] = useState([]);
@@ -95,15 +97,8 @@ const TrainerClassroomPage = () => {
       .finally(() => setLoading(false));
   }, [batchId]);
 
-  const goBack = () => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("section", "/trainer/batches");
-        return next;
-      },
-      { replace: false },
-    );
+    const goBack = () => {
+    window.history.pushState(null, "", "/trainer/batches");
   };
 
   const filtered = students.filter((e) => e.toLowerCase().includes(search.toLowerCase()));

@@ -111,6 +111,9 @@ export const RESOURCE_TYPE = {
 
 export const ALL_CONTENT_SOURCES = ["VIDEO", "ARTICLE", "PDF", "QUIZ"];
 
+// Custom duration units accepted by generate / update.
+export const DURATION_UNITS = ["WEEKS", "HOURS", "MONTHS"];
+
 // Mentor message sender
 export const MENTOR_SENDER = {
   USER: "USER",
@@ -156,6 +159,9 @@ const roadmapService = {
     language = "English",
     contentSources = [],
     fromLibrary = false,
+    brief,
+    durationValue,
+    durationUnit,
   }) {
     const body = {
       domain,
@@ -165,6 +171,12 @@ const roadmapService = {
       contentSources,
       fromLibrary,
     };
+    // Optional extras (only sent when provided so older backends are unaffected).
+    if (brief) body.brief = brief;
+    if (durationValue != null && durationValue !== "") {
+      body.durationValue = Number(durationValue);
+      body.durationUnit = durationUnit || "WEEKS";
+    }
     const res = await http.post("/generate", body);
     return res.data;
   },
@@ -293,6 +305,102 @@ const roadmapService = {
     const res = await http.get(`/${id}/export-pdf`, {
       responseType: "blob",
     });
+    return res.data;
+  },
+
+  // ===========================================================================
+  //  EDIT / DELETE / EXPORT-DOC / MANUAL BUILD
+  //  These endpoints must exist on RoadmapUpgradedController (see the backend
+  //  spec). Until they do, the calls reject with 404/405 and the UI shows a
+  //  readable error toast instead of failing silently.
+  //  Every mutation below returns the FULL updated RoadmapUpgradedResponseDto
+  //  (same convention as markResourceComplete) unless noted.
+  // ===========================================================================
+
+  // GET /{id}/export-docx -> Word (.docx) bytes
+  async exportRoadmapDocxBlob(id) {
+    const res = await http.get(`/${id}/export-docx`, { responseType: "blob" });
+    return res.data;
+  },
+
+  // PUT /{id}  body: { targetRole, domain?, durationValue?, durationUnit? }
+  async updateRoadmap(id, body) {
+    const res = await http.put(`/${id}`, body);
+    return res.data;
+  },
+
+  // DELETE /{id} -> 204
+  async deleteRoadmap(id) {
+    await http.delete(`/${id}`);
+    return true;
+  },
+
+  // ---- modules ----
+  // POST /{id}/modules  body: { title }
+  async addModule(roadmapId, body) {
+    const res = await http.post(`/${roadmapId}/modules`, body);
+    return res.data;
+  },
+  // PUT /module/{id}  body: { title }
+  async updateModule(moduleId, body) {
+    const res = await http.put(`/module/${moduleId}`, body);
+    return res.data;
+  },
+  // DELETE /module/{id}
+  async deleteModule(moduleId) {
+    const res = await http.delete(`/module/${moduleId}`);
+    return res.data;
+  },
+
+  // ---- topics ----
+  // POST /module/{moduleId}/topics  body: { title, description? }
+  async addTopic(moduleId, body) {
+    const res = await http.post(`/module/${moduleId}/topics`, body);
+    return res.data;
+  },
+  // PUT /topic/{id}  body: { title, description? }
+  async updateTopic(topicId, body) {
+    const res = await http.put(`/topic/${topicId}`, body);
+    return res.data;
+  },
+  // DELETE /topic/{id}
+  async deleteTopic(topicId) {
+    const res = await http.delete(`/topic/${topicId}`);
+    return res.data;
+  },
+
+  // ---- resources ----
+  // multipart/form-data: part "data" = JSON { title, type, sourceUrl?, durationOrLength?, contentBody? },
+  // optional part "file" = video (mp4/webm) or PDF upload.
+  _resourceForm(data, file, onProgress) {
+    const fd = new FormData();
+    fd.append("data", new Blob([JSON.stringify(data)], { type: "application/json" }));
+    if (file) fd.append("file", file);
+    return {
+      fd,
+      cfg: {
+        headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: onProgress
+          ? (e) => e.total && onProgress(Math.round((e.loaded * 100) / e.total))
+          : undefined,
+      },
+    };
+  },
+  // POST /topic/{topicId}/resources
+  async addResource(topicId, data, file, onProgress) {
+    const { fd, cfg } = this._resourceForm(data, file, onProgress);
+    const res = await http.post(`/topic/${topicId}/resources`, fd, cfg);
+    return res.data;
+  },
+  // PUT /resource/{id}
+  async updateResource(resourceId, data, file, onProgress) {
+    const { fd, cfg } = this._resourceForm(data, file, onProgress);
+    const res = await http.put(`/resource/${resourceId}`, fd, cfg);
+    return res.data;
+  },
+  // DELETE /resource/{id}
+  async deleteResource(resourceId) {
+    const res = await http.delete(`/resource/${resourceId}`);
     return res.data;
   },
 };

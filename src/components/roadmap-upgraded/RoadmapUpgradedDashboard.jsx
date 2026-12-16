@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import {
   Map as MapIcon,
@@ -11,9 +11,15 @@ import {
   Route,
   Info,
   AlertCircle,
+  Search,
+  Eye,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import roadmapService from "../../services/roadmapService";
-import { getRoleConfig, STATUS_BADGE, formatPathType, clampPct } from "./constants";
+import { getRoleConfig, STATUS_BADGE, formatPathType, formatDuration, clampPct } from "./constants";
+import RoadmapEditModal from "./RoadmapEditModal";
+import { ConfirmModal } from "./RuDialogs";
 import { ruAccentStyle, useRuToast, useRuDarkRef } from "./RuToast";
 import StatsPanel from "./StatsPanel";
 import StatCard from "./StatCard";
@@ -44,11 +50,16 @@ export default function RoadmapUpgradedDashboard({ role, isDark }) {
   const cfg = getRoleConfig(role);
   const scopeRef = useRuDarkRef(isDark);
   const navigate = useNavigate();
-  const { ToastEl } = useRuToast();
+  const { showToast, ToastEl } = useRuToast();
 
   const [roadmaps, setRoadmaps] = useState(null); // null = loading
   const [error, setError] = useState("");
   const [usage, setUsage] = useState(null); // { tier, used, limit, period }
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState(null); // roadmap being edited
+  const [deleting, setDeleting] = useState(null); // roadmap pending delete confirm
+  const [delBusy, setDelBusy] = useState(false);
+  const [statusTab, setStatusTab] = useState("ALL"); // ALL | READY | IN_PROGRESS | COMPLETED
 
   useEffect(() => {
     let cancelled = false;
@@ -86,6 +97,40 @@ export default function RoadmapUpgradedDashboard({ role, isDark }) {
     : 0;
   const completedCount = list.filter((r) => r.status === "COMPLETED").length;
   const inProgressCount = list.filter((r) => r.status === "IN_PROGRESS").length;
+
+  const tabs = [
+    { key: "ALL", label: "All", count: list.length },
+    { key: "READY", label: "Not started", count: list.filter((r) => r.status === "READY").length },
+    { key: "IN_PROGRESS", label: "In progress", count: inProgressCount },
+    { key: "COMPLETED", label: "Done", count: completedCount },
+  ];
+  const q = search.trim().toLowerCase();
+  const shown = useMemo(
+    () =>
+      list.filter((r) => {
+        if (statusTab !== "ALL" && r.status !== statusTab) return false;
+        if (!q) return true;
+        return [r.targetRole, r.domain, formatPathType(r.pathType)]
+          .filter(Boolean)
+          .some((s) => String(s).toLowerCase().includes(q));
+      }),
+    [list, statusTab, q],
+  );
+
+  async function confirmDelete() {
+    if (!deleting || delBusy) return;
+    setDelBusy(true);
+    try {
+      await roadmapService.deleteRoadmap(deleting.id);
+      setRoadmaps((prev) => (prev || []).filter((r) => r.id !== deleting.id));
+      showToast("Roadmap deleted");
+      setDeleting(null);
+    } catch (err) {
+      showToast(err?.message || "Couldn't delete this roadmap.");
+    } finally {
+      setDelBusy(false);
+    }
+  }
 
   const goNew = () => navigate(`${cfg.basePath}/new`);
   const openRoadmap = (id) => navigate(`${cfg.basePath}/${id}`);
@@ -163,37 +208,100 @@ export default function RoadmapUpgradedDashboard({ role, isDark }) {
           )}
 
           {list.length > 0 && (
-            <div className="ru-roadmap-list">
-              {list.map((rm) => {
-                const pct = clampPct(rm.completionPercent);
-                return (
-                  <button
-                    type="button"
-                    key={rm.id}
-                    className="ru-rm-item"
-                    onClick={() => openRoadmap(rm.id)}
-                  >
-                    <span className="ru-tile sm ru-tone-purple"><Route size={17} /></span>
-                    <div className="ru-rm-main" style={{ minWidth: 0 }}>
-                      <div className="ru-rm-name">{rm.targetRole || "Untitled roadmap"}</div>
-                      <div className="ru-rm-meta">
-                        {formatPathType(rm.pathType)} · {rm.totalWeeks ?? "?"} weeks ·{" "}
-                        {rm.totalModules ?? (rm.modules?.length || 0)} modules
-                      </div>
-                    </div>
-                    <div className="ru-rm-progress" aria-label={`${pct}% complete`}>
-                      <div className="ru-progress-bar">
-                        <div className={`ru-progress-fill${pct >= 100 ? " full" : ""}`} style={{ width: `${pct}%` }} />
-                      </div>
-                      <span>{pct}%</span>
-                    </div>
-                    <span className={`ru-badge st-${rm.status}`}>
-                      {STATUS_BADGE[rm.status] || rm.status || "—"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <div className="ru-list-toolbar">
+                <div className="ru-search">
+                  <Search size={15} />
+                  <input
+                    type="search"
+                    value={search}
+                    maxLength={80}
+                    placeholder="Search roadmaps…"
+                    aria-label="Search roadmaps"
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+                <div className="ru-tabs" role="tablist" aria-label="Filter by status">
+                  {tabs.map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={statusTab === t.key}
+                      className={`ru-tab${statusTab === t.key ? " active" : ""}`}
+                      onClick={() => setStatusTab(t.key)}
+                    >
+                      {t.label} <span className="ru-tab-count">{t.count}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="ru-table-wrap">
+                <table className="ru-rm-table">
+                  <thead>
+                    <tr>
+                      <th className="ru-num-cell">#</th>
+                      <th>Roadmap</th>
+                      <th>Progress</th>
+                      <th>Status</th>
+                      <th className="ru-actions-cell">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="ru-empty-cell">
+                          No roadmaps match your search or filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      shown.map((rm, i) => {
+                        const pct = clampPct(rm.completionPercent);
+                        return (
+                          <tr key={rm.id}>
+                            <td className="ru-num-cell">{i + 1}</td>
+                            <td>
+                              <div className="ru-rm-name">{rm.targetRole || "Untitled roadmap"}</div>
+                              <div className="ru-rm-meta">
+                                {formatPathType(rm.pathType)} · {formatDuration(rm)} ·{" "}
+                                {rm.totalModules ?? (rm.modules?.length || 0)} modules
+                              </div>
+                            </td>
+                            <td>
+                              <div className="ru-rm-progress" aria-label={`${pct}% complete`}>
+                                <div className={`ru-progress-bar${pct === 0 ? " is-zero" : ""}`}>
+                                  <div className={`ru-progress-fill${pct >= 100 ? " full" : ""}`} style={{ width: `${pct}%` }} />
+                                </div>
+                                <span>{pct}%</span>
+                              </div>
+                            </td>
+                            <td>
+                              <span className={`ru-badge st-${rm.status}`}>
+                                {STATUS_BADGE[rm.status] || rm.status || "—"}
+                              </span>
+                            </td>
+                            <td className="ru-actions-cell">
+                              <div className="ru-row-actions">
+                                <button type="button" className="ru-tool-btn" onClick={() => openRoadmap(rm.id)}>
+                                  <Eye size={14} /> View
+                                </button>
+                                <button type="button" className="ru-tool-btn" onClick={() => setEditing(rm)}>
+                                  <Pencil size={14} /> Edit
+                                </button>
+                                <button type="button" className="ru-tool-btn ru-tool-danger" onClick={() => setDeleting(rm)}>
+                                  <Trash2 size={14} /> Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
 
@@ -204,6 +312,27 @@ export default function RoadmapUpgradedDashboard({ role, isDark }) {
 
         {cfg.canSeeOrgStats && <StatsPanel role={role} />}
       </div>
+      {editing && (
+        <RoadmapEditModal
+          roadmap={editing}
+          showToast={showToast}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setRoadmaps((prev) => (prev || []).map((r) => (r.id === editing.id ? { ...r, ...updated } : r)));
+            setEditing(null);
+          }}
+        />
+      )}
+      {deleting && (
+        <ConfirmModal
+          title="Delete roadmap?"
+          message={`“${deleting.targetRole || "Untitled roadmap"}” and all of its modules, topics and progress will be permanently deleted. This can't be undone.`}
+          confirmLabel="Delete roadmap"
+          busy={delBusy}
+          onConfirm={confirmDelete}
+          onClose={() => !delBusy && setDeleting(null)}
+        />
+      )}
       {ToastEl}
     </div>
   );

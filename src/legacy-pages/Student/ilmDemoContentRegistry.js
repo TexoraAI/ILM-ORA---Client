@@ -39,6 +39,11 @@ const StudentCourseProblemComponent = lazy(
   () => import("../../Student/StudentCompilerPage.jsx"),
 );
 
+// --- Trainer Course Modules: /trainer/course/:id/modules ---
+const TrainerCourseModulesComponent = lazy(
+  () => import("../../Trainer/TrainerCourseModules.jsx"),
+);
+
 // --- Trainer Quiz Templates: dynamic id route (edit) ---
 const TemplateEditComponent = lazy(
   () => import("../../Trainer/templates/TemplateEditor.jsx"),
@@ -239,6 +244,14 @@ export function getSectionComponent(roleKey, path) {
     /^\/trainer\/batches\/[^/]+\/students$/.test(path)
   ) {
     return TrainerClassroomComponent;
+  }
+
+    // Trainer Course Modules page (inside the shell)
+  if (
+    roleKey === "trainer" &&
+    /^\/trainer\/course\/[^/?#]+\/modules\/?$/.test(path)
+  ) {
+    return TrainerCourseModulesComponent;
   }
 
   // Trainer Roadmap Upgraded: "new" pehle, phir :id

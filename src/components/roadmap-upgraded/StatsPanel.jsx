@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Building2, Route, GraduationCap, Presentation, AlertCircle, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Building2, Route, GraduationCap, Presentation, AlertCircle, Loader2, Search } from "lucide-react";
 import roadmapService from "../../services/roadmapService";
 import { formatPathType, clampPct } from "./constants";
 import StatCard from "./StatCard";
@@ -121,40 +121,80 @@ function PathTypeBreakdownCard({ breakdown, maxVal }) {
   );
 }
 
+// Best available display name for a leaderboard row.
+function displayName(u) {
+  const n = u.userName || u.name || u.fullName || u.username || u.email;
+  return n ? String(n) : `User #${u.userId ?? "?"}`;
+}
+
 function UsageTableCard({ title, rows, showOrg = false }) {
   const list = Array.isArray(rows) ? rows : [];
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const shown = useMemo(
+    () =>
+      !needle
+        ? list
+        : list.filter((u) =>
+            [displayName(u), u.email, u.role, u.organizationId, u.userId]
+              .filter((v) => v != null && v !== "")
+              .some((v) => String(v).toLowerCase().includes(needle)),
+          ),
+    [list, needle],
+  );
   return (
     <div className="ru-admin-stat">
       <h4>{title}</h4>
       {list.length === 0 ? (
         <div className="ru-mh-sub">No data yet.</div>
       ) : (
-        <div className="ru-table-wrap">
-          <table className="ru-usage-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Role</th>
-                {showOrg && <th>Org</th>}
-                <th className="ru-num-cell">Roadmaps</th>
-                <th className="ru-num-cell">Avg %</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((u, i) => (
-                // FIX: key falls back to index — the same user can appear
-                // twice in platform-wide lists (one row per role/org).
-                <tr key={`${u.userId ?? "u"}-${u.role ?? ""}-${u.organizationId ?? ""}-${i}`}>
-                  <td title={u.userName || `#${u.userId}`}>{u.userName || `#${u.userId}`}</td>
-                  <td>{u.role || "—"}</td>
-                  {showOrg && <td>{u.organizationId || "—"}</td>}
-                  <td className="ru-num-cell">{u.roadmapsGenerated ?? 0}</td>
-                  <td className="ru-num-cell">{Math.round(u.avgCompletionPercent || 0)}%</td>
+        <>
+          <div className="ru-search ru-search-sm">
+            <Search size={14} />
+            <input
+              type="search"
+              value={q}
+              maxLength={60}
+              placeholder="Search user…"
+              aria-label={`Search ${title}`}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          <div className="ru-table-wrap">
+            <table className="ru-usage-table">
+              <thead>
+                <tr>
+                  <th className="ru-num-cell">#</th>
+                  <th>User name</th>
+                  <th>Role</th>
+                  {showOrg && <th>Org</th>}
+                  <th className="ru-num-cell">Roadmaps</th>
+                  <th className="ru-num-cell">Avg %</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {shown.length === 0 ? (
+                  <tr>
+                    <td colSpan={showOrg ? 6 : 5} className="ru-empty-cell">No users match “{q}”.</td>
+                  </tr>
+                ) : (
+                  shown.map((u, i) => (
+                    // key falls back to index — the same user can appear twice in
+                    // platform-wide lists (one row per role/org).
+                    <tr key={`${u.userId ?? "u"}-${u.role ?? ""}-${u.organizationId ?? ""}-${i}`}>
+                      <td className="ru-num-cell">{i + 1}</td>
+                      <td title={displayName(u)}>{displayName(u)}</td>
+                      <td>{u.role || "—"}</td>
+                      {showOrg && <td>{u.organizationId || "—"}</td>}
+                      <td className="ru-num-cell">{u.roadmapsGenerated ?? 0}</td>
+                      <td className="ru-num-cell">{Math.round(u.avgCompletionPercent || 0)}%</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

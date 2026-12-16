@@ -524,3 +524,60 @@
   .ru-dark .ru-btn-ghost:not(:disabled):hover { color: var(--ru-accent-ink); }
   .ru-dark .ru-tool-btn:not(:disabled):not(.primary):hover { color: var(--ru-accent-ink); }
 }
+
+
+/* ===== Roadmap batch: list table, search, tabs, zero progress (#00531 #00533 #00536 #00538) ===== */
+.ru-list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.ru-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 38px; min-width: 220px; flex: 1 1 240px; max-width: 360px; border: 1px solid var(--ru-line); border-radius: 10px; background: var(--ru-card); color: var(--ru-muted); }
+.ru-search:focus-within { border-color: var(--ru-accent); box-shadow: 0 0 0 3px var(--ru-accent-glow); }
+.ru-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ru-ink); font: inherit; font-size: .86rem; }
+.ru-search-sm { height: 34px; max-width: none; margin-bottom: 10px; }
+.ru-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ru-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--ru-line); background: var(--ru-card); color: var(--ru-ink-2); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.ru-tab:hover { border-color: var(--ru-accent); color: var(--ru-accent); }
+.ru-tab.active { background: var(--ru-accent); border-color: var(--ru-accent); color: #fff; }
+.ru-tab-count { font-size: .7rem; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.08); }
+.ru-tab.active .ru-tab-count { background: rgba(255,255,255,.25); }
+.ru-rm-table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: .86rem; }
+.ru-rm-table th { text-align: left; color: var(--ru-muted); font-weight: 600; font-size: .74rem; padding: 10px 12px; border-bottom: 1px solid var(--ru-line); white-space: nowrap; }
+.ru-rm-table td { padding: 12px; border-bottom: 1px solid var(--ru-line-2); vertical-align: middle; }
+.ru-rm-table tr:last-child td { border-bottom: 0; }
+.ru-rm-table .ru-num-cell, .ru-usage-table .ru-num-cell { width: 44px; text-align: center; color: var(--ru-muted); }
+.ru-actions-cell { text-align: right; white-space: nowrap; }
+.ru-row-actions { display: inline-flex; gap: 6px; }
+.ru-empty-cell { text-align: center; color: var(--ru-muted); padding: 22px 12px !important; }
+.ru-topic-progress { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+/* a 0% bar must read as "not started", not as a loading skeleton */
+.ru-progress-bar { border: 1px solid var(--ru-line); box-sizing: border-box; }
+.ru-progress-bar.is-zero { background: transparent; border-style: dashed; }
+.ru-pct-zero { color: var(--ru-muted); font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.ru-textarea { min-height: 96px; resize: vertical; font-family: inherit; line-height: 1.5; }
+
+
+/* ===== Roadmap batch 2: edit/delete, manual, duration (#00533–#00535 #00537 #00539 #00542) ===== */
+.ru-req { color: var(--ru-red, #dc2626); font-weight: 700; }
+.ru-btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+.ru-btn-danger:disabled { opacity: .55; cursor: not-allowed; }
+@media (hover: hover) { .ru-btn-danger:not(:disabled):hover { background: #b91c1c; } }
+.ru-tool-danger { color: #dc2626; }
+@media (hover: hover) { .ru-tool-btn.ru-tool-danger:not(:disabled):hover { border-color: #dc2626; color: #dc2626; background: rgba(220,38,38,.06); } }
+.ru-dialog-text { font-size: .92rem; line-height: 1.55; color: var(--ru-ink-2); overflow-wrap: anywhere; }
+.ru-dur-row { display: flex; gap: 10px; align-items: stretch; }
+.ru-dur-row .ru-input:first-child { flex: 1 1 120px; min-width: 0; }
+.ru-dur-row .ru-select { flex: 0 0 130px; }
+.ru-select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 14px; }
+.ru-edit-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ru-topic-desc { font-size: .84rem; color: var(--ru-ink-2); line-height: 1.5; margin: 0 0 10px; overflow-wrap: anywhere; white-space: pre-line; }
+.ru-divider { height: 1px; background: var(--ru-line-2); margin: 18px 0 14px; }
+.ru-res-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ru-res-edit-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ru-line-2); flex-wrap: wrap; }
+.ru-res-form { border: 1px solid var(--ru-line); border-radius: 12px; padding: 14px; margin: 8px 0 14px; background: var(--ru-paper); }
+.ru-res-form-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ru-res-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.ru-upload-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.ru-upload-name { font-size: .78rem; color: var(--ru-muted); overflow-wrap: anywhere; }
+.ru-upload-progress { position: relative; height: 18px; border-radius: 9px; background: var(--ru-paper2); overflow: hidden; margin-top: 12px; }
+.ru-upload-progress > div { height: 100%; background: var(--ru-accent); transition: width .2s; }
+.ru-upload-progress > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; color: #fff; mix-blend-mode: difference; }

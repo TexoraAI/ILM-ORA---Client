@@ -13,12 +13,26 @@ import {
   ExternalLink,
   Loader2,
   Circle,
+  Pencil,
+  Trash2,
+  Plus,
 } from "lucide-react";
+import roadmapService from "../../services/roadmapService";
+import TopicEditorModal from "./TopicEditorModal";
+import { ConfirmModal, PromptModal } from "./RuDialogs";
 import { RESOURCE_ICON, clampPct } from "./constants";
 import QuizModal from "./QuizModal";
 import VideoModal from "./VideoModal";
 import ArticleModal from "./ArticleModal";
 import PdfModal from "./PdfModal";
+
+// Bare 11-char id (generated roadmaps) or any YouTube URL -> id, else null.
+function ytIdOf(v) {
+  const s = String(v || "").trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+  return m ? m[1] : null;
+}
 
 const TYPE_META = {
   VIDEO: { Icon: PlayCircle, tone: "pink" },
@@ -37,7 +51,15 @@ const TYPE_META = {
  *   onCompleteResource - (resourceId, quizScoreOrNull) => Promise<boolean?>
  *   onLockedClick      - (moduleTitle) => void
  */
-export default function ModuleTree({ modules, onCompleteResource, onLockedClick }) {
+export default function ModuleTree({
+  modules,
+  onCompleteResource,
+  onLockedClick,
+  editable = false,
+  roadmapId,
+  onChanged,
+  showToast,
+}) {
   const [openIndex, setOpenIndex] = useState(() => {
     const firstUnlocked = (modules || []).findIndex((m) => !m.locked);
     return firstUnlocked === -1 ? 0 : firstUnlocked;
@@ -60,8 +82,94 @@ export default function ModuleTree({ modules, onCompleteResource, onLockedClick 
 
   const activeRes = active ? resourceById.get(active.id) : null;
 
+  // ── edit mode (add / rename / delete modules & topics, edit topic content) ──
+  const [editTopicId, setEditTopicId] = useState(null);
+  const [prompt, setPrompt] = useState(null); // { kind, id?, initial? }
+  const [confirm, setConfirm] = useState(null); // { kind: "module"|"topic", id, title }
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const editTopic = useMemo(() => {
+    if (editTopicId == null) return null;
+    for (const m of modules || []) for (const t of m.topics || []) if (t.id === editTopicId) return t;
+    return null;
+  }, [editTopicId, modules]);
+
+  const done = (updated) => onChanged?.(updated);
+
+  async function handlePromptSave(value) {
+    try {
+      let updated;
+      if (prompt.kind === "module-add") updated = await roadmapService.addModule(roadmapId, { title: value });
+      else if (prompt.kind === "module-rename") updated = await roadmapService.updateModule(prompt.id, { title: value });
+      else if (prompt.kind === "topic-add") updated = await roadmapService.addTopic(prompt.id, { title: value });
+      showToast?.(prompt.kind === "module-rename" ? "Module renamed" : prompt.kind === "module-add" ? "Module added" : "Topic added");
+      setPrompt(null);
+      done(updated);
+    } catch (err) {
+      showToast?.(err?.message || "Couldn't save that change.");
+    }
+  }
+
+  async function handleConfirm() {
+    setConfirmBusy(true);
+    try {
+      const updated =
+        confirm.kind === "module"
+          ? await roadmapService.deleteModule(confirm.id)
+          : await roadmapService.deleteTopic(confirm.id);
+      showToast?.(confirm.kind === "module" ? "Module deleted" : "Topic deleted");
+      setConfirm(null);
+      done(updated);
+    } catch (err) {
+      showToast?.(err?.message || "Couldn't delete that item.");
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+
+  const editDialogs = (
+    <>
+      {editTopic && (
+        <TopicEditorModal topic={editTopic} showToast={showToast} onChanged={done} onClose={() => setEditTopicId(null)} />
+      )}
+      {prompt && (
+        <PromptModal
+          title={prompt.kind === "module-add" ? "Add module" : prompt.kind === "module-rename" ? "Rename module" : "Add topic"}
+          label={prompt.kind === "topic-add" ? "Topic title" : "Module title"}
+          initial={prompt.initial || ""}
+          placeholder={prompt.kind === "topic-add" ? "e.g. Components of IVR systems" : "e.g. Introduction to IVR"}
+          saveLabel={prompt.kind === "module-rename" ? "Save" : "Add"}
+          onSave={handlePromptSave}
+          onClose={() => setPrompt(null)}
+        />
+      )}
+      {confirm && (
+        <ConfirmModal
+          title={confirm.kind === "module" ? "Delete module?" : "Delete topic?"}
+          message={`“${confirm.title}” ${confirm.kind === "module" ? "and all of its topics and resources" : "and all of its resources"} will be permanently deleted.`}
+          confirmLabel="Delete"
+          busy={confirmBusy}
+          onConfirm={handleConfirm}
+          onClose={() => !confirmBusy && setConfirm(null)}
+        />
+      )}
+    </>
+  );
+
   if (!modules || modules.length === 0) {
-    return <div className="ru-empty-state">No modules yet.</div>;
+    return (
+      <div>
+        <div className="ru-empty-state">
+          <div>No modules yet.</div>
+          {editable && (
+            <button type="button" className="ru-btn ru-btn-primary" style={{ marginTop: 12 }} onClick={() => setPrompt({ kind: "module-add" })}>
+              <Plus size={16} /> Add module
+            </button>
+          )}
+        </div>
+        {editDialogs}
+      </div>
+    );
   }
 
   async function complete(resourceId, quizScore = null) {
@@ -91,7 +199,9 @@ export default function ModuleTree({ modules, onCompleteResource, onLockedClick 
     const isDone = !!r.completed;
     const isQuiz = r.type === "QUIZ";
     const isVideo = r.type === "VIDEO";
-    const isPlayableVideo = isVideo && !!r.sourceUrl;
+    const rawSrc = String(r.sourceUrl || "");
+    const isPlayableVideo = isVideo && (!!ytIdOf(rawSrc) || !!r.videoUrl);
+    const isExternalVideo = isVideo && !isPlayableVideo && /^https?:\/\//i.test(rawSrc);
     const isArticle = r.type === "ARTICLE";
     const isReadableArticle = isArticle && !!r.contentBody;
     const isPdf = r.type === "PDF";
@@ -111,6 +221,12 @@ export default function ModuleTree({ modules, onCompleteResource, onLockedClick 
     } else if (!isVideo && !isArticle && !isPdf && r.sourceUrl) {
       titleContent = (
         <a className="ru-link-btn" href={r.sourceUrl} target="_blank" rel="noopener noreferrer">
+          {r.title} <ExternalLink size={12} style={{ verticalAlign: "-1px" }} />
+        </a>
+      );
+    } else if (isExternalVideo) {
+      titleContent = (
+        <a className="ru-link-btn" href={rawSrc} target="_blank" rel="noopener noreferrer">
           {r.title} <ExternalLink size={12} style={{ verticalAlign: "-1px" }} />
         </a>
       );
@@ -221,16 +337,31 @@ export default function ModuleTree({ modules, onCompleteResource, onLockedClick 
                 </div>
               </div>
               <div className="ru-mh-right">
-                <div className="ru-progress-bar" aria-hidden="true">
+                <div className={`ru-progress-bar${progress === 0 ? " is-zero" : ""}`} aria-hidden="true">
                   <div className={`ru-progress-fill${progress >= 100 ? " full" : ""}`} style={{ width: `${progress}%` }} />
                 </div>
-                <span className="ru-pct">{progress}%</span>
+                <span className={`ru-pct${progress === 0 ? " ru-pct-zero" : ""}`}>
+                  {progress === 0 ? (isLocked ? "Locked" : "Not started") : `${progress}%`}
+                </span>
                 {isLocked ? <Lock size={16} color="var(--ru-muted)" /> : <ChevronDown size={18} className="ru-chevron" />}
               </div>
             </button>
 
             {isOpen && (
               <div className="ru-module-body" id={bodyId}>
+                {editable && (
+                  <div className="ru-edit-bar">
+                    <button type="button" className="ru-tool-btn" onClick={() => setPrompt({ kind: "module-rename", id: m.id, initial: m.title })}>
+                      <Pencil size={13} /> Rename module
+                    </button>
+                    <button type="button" className="ru-tool-btn" onClick={() => setPrompt({ kind: "topic-add", id: m.id })}>
+                      <Plus size={13} /> Add topic
+                    </button>
+                    <button type="button" className="ru-tool-btn ru-tool-danger" onClick={() => setConfirm({ kind: "module", id: m.id, title: m.title })}>
+                      <Trash2 size={13} /> Delete module
+                    </button>
+                  </div>
+                )}
                 {topics.map((t, ti) => {
                   const topicKey = `${m.id ?? i}-${t.id ?? ti}`;
                   const topicOpen = openTopics.has(topicKey);
@@ -254,13 +385,29 @@ export default function ModuleTree({ modules, onCompleteResource, onLockedClick 
                             {resources.length} resource{resources.length === 1 ? "" : "s"}
                           </span>
                         </div>
-                        <div className="ru-progress-bar" style={{ width: 60 }} aria-hidden="true">
-                          <div className={`ru-progress-fill${topicProgress >= 100 ? " full" : ""}`} style={{ width: `${topicProgress}%` }} />
+                        <div className="ru-topic-progress">
+                          <div className={`ru-progress-bar${topicProgress === 0 ? " is-zero" : ""}`} style={{ width: 60 }} aria-hidden="true">
+                            <div className={`ru-progress-fill${topicProgress >= 100 ? " full" : ""}`} style={{ width: `${topicProgress}%` }} />
+                          </div>
+                          <span className={`ru-pct${topicProgress === 0 ? " ru-pct-zero" : ""}`}>
+                            {topicProgress === 0 ? "Not started" : `${topicProgress}%`}
+                          </span>
                         </div>
                       </button>
 
                       {topicOpen && (
                         <div className="ru-topic-body" id={topicBodyId}>
+                          {editable && (
+                            <div className="ru-edit-bar">
+                              <button type="button" className="ru-tool-btn" onClick={() => setEditTopicId(t.id)}>
+                                <Pencil size={13} /> Edit topic
+                              </button>
+                              <button type="button" className="ru-tool-btn ru-tool-danger" onClick={() => setConfirm({ kind: "topic", id: t.id, title: t.title })}>
+                                <Trash2 size={13} /> Delete topic
+                              </button>
+                            </div>
+                          )}
+                          {t.description && <p className="ru-topic-desc">{t.description}</p>}
                           {resources.map((r) => renderResourceRow(r))}
                           {resources.length === 0 && (
                             <div className="ru-mh-sub" style={{ padding: "10px 0" }}>No resources in this topic.</div>
@@ -279,6 +426,15 @@ export default function ModuleTree({ modules, onCompleteResource, onLockedClick 
         );
       })}
 
+      {editable && (
+        <div style={{ marginTop: 12 }}>
+          <button type="button" className="ru-tool-btn" onClick={() => setPrompt({ kind: "module-add" })}>
+            <Plus size={14} /> Add module
+          </button>
+        </div>
+      )}
+      {editDialogs}
+
       {active?.kind === "quiz" && activeRes && (
         <QuizModal
           title={activeRes.title}
@@ -295,7 +451,8 @@ export default function ModuleTree({ modules, onCompleteResource, onLockedClick 
       {active?.kind === "video" && activeRes && (
         <VideoModal
           title={activeRes.title}
-          videoId={activeRes.sourceUrl}
+          videoId={ytIdOf(activeRes.sourceUrl)}
+          fileUrl={activeRes.videoUrl}
           completed={!!activeRes.completed}
           pending={pendingId === activeRes.id}
           onComplete={() => complete(activeRes.id)}

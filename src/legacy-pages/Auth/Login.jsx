@@ -68,7 +68,7 @@ const TexoraLogin = () => {
     };
   }, []);
 
-  const redirectByRole = (role) => {
+   const redirectByRole = (role) => {
     // Return to the page that sent a student here (e.g. landing "Start free").
     let ret = null;
     try {
@@ -81,7 +81,14 @@ const TexoraLogin = () => {
       navigate(ret, { replace: true });
       return;
     }
-    navigate(getRoleHomeRoute(role), { replace: true });
+    const target = getRoleHomeRoute(role);
+    if (target === "/superadmin") {
+      navigate(target, { replace: true });
+    } else {
+      // Open the demo shell (left sidebar + right content). IlmOraDemoPage
+      // then rewrites the URL to /trainer, /admin or /student by itself.
+      navigate("/onboarding", { replace: true });
+    }
   };
   /* ─── FCM helper ─────────────────────────────────── */
   const tryRegisterFcm = () => {

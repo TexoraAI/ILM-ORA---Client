@@ -123,8 +123,13 @@ export default function BuilderSection({
     document.addEventListener("pointerup", onUp);
   };
 
+  const toolPanelRef = useRef(null);
   const handleToolClick = (key) => {
     setActiveTool(key);
+    // Bring the tool's options into view (they can sit below the canvas on narrow layouts).
+    setTimeout(() => {
+      toolPanelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 30);
     if (key === "title") selectLayer("title");
     else if (key === "cta") selectLayer("cta");
     else if (key === "bg") selectLayer("bg");
@@ -276,7 +281,7 @@ export default function BuilderSection({
         <span className="builder-or">or</span>
         <input
           type="text"
-          className="select-mini builder-name-input"
+          className="builder-name-input"
           placeholder="New banner name"
           value={newName}
           maxLength={MAX.name}
@@ -375,7 +380,7 @@ export default function BuilderSection({
         </div>
 
         <div className="props-panel">
-          <div className="tool-panel">
+          <div className="tool-panel" key={activeTool} ref={toolPanelRef}>
             <div className="tool-panel-title">
               {TOOLS.find((t) => t.key === activeTool)?.label || "Tool"}
             </div>

@@ -15,9 +15,14 @@ import {
   AlertCircle,
   Loader2,
   Route,
+  Pencil,
+  Trash2,
+  FileText,
 } from "lucide-react";
 import roadmapService from "../../services/roadmapService";
-import { getRoleConfig, formatPathType, clampPct } from "./constants";
+import { getRoleConfig, formatPathType, formatDuration, clampPct } from "./constants";
+import RoadmapEditModal from "./RoadmapEditModal";
+import { ConfirmModal } from "./RuDialogs";
 import { ruAccentStyle, useRuToast, useRuDarkRef } from "./RuToast";
 import StatCard from "./StatCard";
 import ModuleTree from "./ModuleTree";
@@ -42,8 +47,10 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
 
   const [roadmap, setRoadmap] = useState(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(""); // "" | "export" | "regenerate" | "clone"
+  const [busy, setBusy] = useState(""); // "" | "export" | "exportDoc" | "regenerate" | "clone" | "delete"
   const [mentorOpen, setMentorOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -140,6 +147,51 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
     }
   }
 
+  async function handleExportDoc() {
+    if (busy) return;
+    setBusy("exportDoc");
+    try {
+      const blob = await roadmapService.exportRoadmapDocxBlob(id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const safeName = (roadmap?.targetRole || "roadmap").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "") || "roadmap";
+      a.download = `${safeName}.docx`;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      showToast("Roadmap document downloaded");
+    } catch (err) {
+      showToast(err?.message || "Couldn't export this roadmap as a document.");
+    } finally {
+      if (mountedRef.current) setBusy("");
+    }
+  }
+
+  async function handleDelete() {
+    if (busy) return;
+    setBusy("delete");
+    try {
+      await roadmapService.deleteRoadmap(id);
+      showToast("Roadmap deleted");
+      navigate(cfg.basePath);
+    } catch (err) {
+      showToast(err?.message || "Couldn't delete this roadmap.");
+      if (mountedRef.current) {
+        setBusy("");
+        setDeleteOpen(false);
+      }
+    }
+  }
+
+  // Any module/topic/resource edit returns the full updated roadmap; fall back to a reload.
+  function handleRoadmapChanged(updated) {
+    if (updated && updated.id != null) setRoadmap(updated);
+    else load();
+  }
+
   function handleLockedClick(moduleTitle) {
     showToast(`Locked — finish the module before "${moduleTitle}" first`);
   }
@@ -198,14 +250,14 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
             <h1>{roadmap.targetRole || "Untitled roadmap"}</h1>
             <p className="ru-lede">
               {formatPathType(roadmap.pathType)}
-              {roadmap.domain ? ` · ${roadmap.domain}` : ""} · {totalModules} modules · {roadmap.totalWeeks ?? "?"} weeks
+              {roadmap.domain ? ` · ${roadmap.domain}` : ""} · {totalModules} modules · {formatDuration(roadmap)}
             </p>
           </div>
         </section>
 
         <div className="ru-stat-row">
           <StatCard icon={Layers} tone="purple" value={totalModules} label="Modules" />
-          <StatCard icon={CalendarRange} tone="orange" value={roadmap.totalWeeks ?? "—"} label="Weeks" />
+          <StatCard icon={CalendarRange} tone="orange" value={roadmap.durationValue ?? roadmap.totalWeeks ?? "—"} label={roadmap.durationUnit ? String(roadmap.durationUnit).charAt(0) + String(roadmap.durationUnit).slice(1).toLowerCase() : "Weeks"} />
           <StatCard icon={TrendingUp} tone="green" value={`${completion}%`} label="Complete" hint={completion >= 100 ? "All done" : "Keep going"} />
         </div>
 
@@ -213,6 +265,15 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
           {/* FIX: Export wasn't disabled while another action was running */}
           <button type="button" className="ru-tool-btn" disabled={!!busy} onClick={handleExport}>
             {busy === "export" ? <Loader2 size={15} className="ru-spin" /> : <Download size={15} />} Export as PDF
+          </button>
+          <button type="button" className="ru-tool-btn" disabled={!!busy} onClick={handleExportDoc}>
+            {busy === "exportDoc" ? <Loader2 size={15} className="ru-spin" /> : <FileText size={15} />} Export as DOC
+          </button>
+          <button type="button" className="ru-tool-btn" disabled={!!busy} onClick={() => setEditOpen(true)}>
+            <Pencil size={15} /> Edit roadmap
+          </button>
+          <button type="button" className="ru-tool-btn ru-tool-danger" disabled={!!busy} onClick={() => setDeleteOpen(true)}>
+            <Trash2 size={15} /> Delete roadmap
           </button>
           <button type="button" className="ru-tool-btn" disabled={!!busy} onClick={handleRegenerate}>
             <RefreshCw size={15} className={busy === "regenerate" ? "ru-spin" : undefined} /> Regenerate remaining modules
@@ -234,6 +295,10 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
             modules={modules}
             onCompleteResource={handleCompleteResource}
             onLockedClick={handleLockedClick}
+            editable
+            roadmapId={roadmap.id}
+            onChanged={handleRoadmapChanged}
+            showToast={showToast}
           />
         </div>
 
@@ -244,6 +309,28 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
           </div>
         </div>
       </div>
+
+      {editOpen && (
+        <RoadmapEditModal
+          roadmap={roadmap}
+          showToast={showToast}
+          onClose={() => setEditOpen(false)}
+          onSaved={(updated) => {
+            setEditOpen(false);
+            setRoadmap((prev) => ({ ...prev, ...updated }));
+          }}
+        />
+      )}
+      {deleteOpen && (
+        <ConfirmModal
+          title="Delete roadmap?"
+          message={`“${roadmap.targetRole || "Untitled roadmap"}” and all of its modules, topics and progress will be permanently deleted. This can't be undone.`}
+          confirmLabel="Delete roadmap"
+          busy={busy === "delete"}
+          onConfirm={handleDelete}
+          onClose={() => busy !== "delete" && setDeleteOpen(false)}
+        />
+      )}
 
       <MentorPanel
         open={mentorOpen}

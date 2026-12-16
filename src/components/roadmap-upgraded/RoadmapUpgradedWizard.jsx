@@ -14,9 +14,10 @@ import {
   BookOpen,
   ListChecks,
   Wand2,
+  PencilLine,
 } from "lucide-react";
 import roadmapService from "../../services/roadmapService";
-import { DOMAINS, CONTENT_SOURCES, pathTypesForRole, getRoleConfig } from "./constants";
+import { DOMAINS, CONTENT_SOURCES, MANUAL_SOURCE, DURATION_UNITS, pathTypesForRole, getRoleConfig } from "./constants";
 import { ruAccentStyle, useRuToast, useRuDarkRef } from "./RuToast";
 // ADJUST PATH if needed (same place other gated features import them from).
 import { parsePlanError } from "../../services/planErrorHandler";
@@ -24,11 +25,12 @@ import UpgradeModal from "../plan/UpgradeModal";
 import "./roadmapUpgraded.css";
 
 const BUILD_STAGES = ["Modules planned", "Sources ranked", "Quality check", "Finalizing"];
-const TARGET_MAX = 150;
+const TARGET_MAX = 200;
+const BRIEF_MAX = 1000;
 const POLL_MS = 3000;
 const MAX_POLL_ATTEMPTS = 100; // ~5 minutes
 
-const SOURCE_ICON = { VIDEO: PlayCircle, ARTICLE: FileText, PDF: BookOpen, QUIZ: ListChecks };
+const SOURCE_ICON = { VIDEO: PlayCircle, ARTICLE: FileText, PDF: BookOpen, QUIZ: ListChecks, MANUAL: PencilLine };
 
 // Best-effort read of the current user id from the stored JWT, only as a
 // default for <UpgradeModal userId={...}/>. Replace with your auth hook.
@@ -67,6 +69,9 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
   const [domain, setDomain] = useState(DOMAINS[0]);
   const [pathType, setPathType] = useState(pathTypes[0].value);
   const [targetRole, setTargetRole] = useState("");
+  const [brief, setBrief] = useState("");
+  const [durValue, setDurValue] = useState("");
+  const [durUnit, setDurUnit] = useState("WEEKS");
   const [sources, setSources] = useState(() => CONTENT_SOURCES.map((s) => s.value));
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({}); // { target?, sources? }
@@ -103,9 +108,23 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
     };
   }, []);
 
+  const isManual = sources.length === 1 && sources[0] === "MANUAL";
+  const ALL_AUTO = CONTENT_SOURCES.map((s) => s.value);
+
+  // "Manual" is exclusive: it means no AI-generated content, the owner adds it later.
   function toggleSource(value) {
-    setSources((prev) => (prev.includes(value) ? prev.filter((s) => s !== value) : [...prev, value]));
+    setSources((prev) => {
+      if (value === "MANUAL") return prev.includes("MANUAL") ? ALL_AUTO : ["MANUAL"];
+      const without = prev.filter((s) => s !== "MANUAL");
+      return without.includes(value) ? without.filter((s) => s !== value) : [...without, value];
+    });
     setFieldErrors((fe) => ({ ...fe, sources: undefined }));
+  }
+
+  function choosePathType(value) {
+    setPathType(value);
+    if (value === "MANUAL") setSources(["MANUAL"]);
+    else if (sources.length === 1 && sources[0] === "MANUAL") setSources(ALL_AUTO);
   }
 
   function stopAnimation() {
@@ -127,7 +146,16 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
     if (!t) fe.target = "Tell us your target role, skill, task or certification first.";
     else if (t.length < 2) fe.target = "Target is too short — use at least 2 characters.";
     else if (t.length > TARGET_MAX) fe.target = `Keep the target under ${TARGET_MAX} characters.`;
+    if (brief.trim().length > BRIEF_MAX) fe.brief = `Keep the brief under ${BRIEF_MAX} characters.`;
     if (sources.length === 0) fe.sources = "Pick at least one content source.";
+    if (durValue !== "") {
+      const n = Number(durValue);
+      const unit = DURATION_UNITS.find((u) => u.value === durUnit);
+      if (!Number.isInteger(n) || n < 1) fe.duration = "Duration must be a whole number of at least 1.";
+      else if (n > unit.max) fe.duration = `Maximum is ${unit.max} ${unit.label.toLowerCase()}.`;
+    } else if (isManual) {
+      fe.duration = "Enter the duration for a manual roadmap.";
+    }
     setFieldErrors(fe);
     if (fe.target) targetInputRef.current?.focus();
     return Object.keys(fe).length === 0;
@@ -159,9 +187,12 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
         domain,
         pathType,
         targetRole: targetRole.trim(),
+        // Optional extra context (course/role details, goals, level…).
+        ...(brief.trim() ? { brief: brief.trim() } : {}),
         language: "English",
         contentSources: sources,
         fromLibrary: false,
+        ...(durValue !== "" ? { durationValue: Number(durValue), durationUnit: durUnit } : {}),
       });
       if (!mountedRef.current) return;
       if (!shell || shell.id == null) {
@@ -336,7 +367,7 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
                 role="radio"
                 aria-checked={pathType === t.value}
                 className={`ru-opt-card${pathType === t.value ? " selected" : ""}`}
-                onClick={() => setPathType(t.value)}
+                onClick={() => choosePathType(t.value)}
               >
                 <span className="ru-check"><Check size={12} /></span>
                 <div className="ru-oc-title">
@@ -349,7 +380,7 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
         </section>
 
         <section className="ru-panel">
-          <StepHead n={3} title="Tell us your target" sub="Type a role, skill, task or certification." />
+          <StepHead n={3} title="Tell us your target" sub="Type a role, skill, task or certification. Use the brief below for extra details." />
           <label className="ru-field-label" htmlFor="ru-target" style={{ marginTop: 0 }}>
             Target
           </label>
@@ -384,10 +415,59 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
             </span>
           </div>
 
+          <label className="ru-field-label" htmlFor="ru-brief">
+            Brief / context <span style={{ fontWeight: 400, color: "var(--ru-muted)" }}>(optional)</span>
+          </label>
+          <textarea
+            id="ru-brief"
+            className={`ru-input ru-textarea${fieldErrors.brief ? " invalid" : ""}`}
+            rows={4}
+            placeholder="Add details that help us tailor the roadmap — current level, goals, tools to cover, course outline, etc."
+            value={brief}
+            maxLength={BRIEF_MAX + 50}
+            onChange={(e) => {
+              setBrief(e.target.value);
+              if (fieldErrors.brief) setFieldErrors((fe) => ({ ...fe, brief: undefined }));
+            }}
+          />
+          <div className="ru-field-meta">
+            <span className="ru-field-error" style={{ marginTop: 0 }}>{fieldErrors.brief || ""}</span>
+            <span style={{ color: brief.trim().length > BRIEF_MAX ? "var(--ru-red)" : undefined }}>
+              {brief.trim().length}/{BRIEF_MAX}
+            </span>
+          </div>
+
+          <label className="ru-field-label" htmlFor="ru-dur">
+            Duration {isManual ? <span className="ru-req">*</span> : <span style={{ fontWeight: 400, color: "var(--ru-muted)" }}>(optional)</span>}
+          </label>
+          <div className="ru-dur-row">
+            <input
+              id="ru-dur"
+              type="number"
+              min="1"
+              inputMode="numeric"
+              className={`ru-input${fieldErrors.duration ? " invalid" : ""}`}
+              placeholder="e.g. 6"
+              value={durValue}
+              onChange={(e) => {
+                setDurValue(e.target.value);
+                if (fieldErrors.duration) setFieldErrors((fe) => ({ ...fe, duration: undefined }));
+              }}
+            />
+            <select className="ru-input ru-select" value={durUnit} aria-label="Duration unit" onChange={(e) => setDurUnit(e.target.value)}>
+              {DURATION_UNITS.map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}
+            </select>
+          </div>
+          {fieldErrors.duration && <div className="ru-field-error">{fieldErrors.duration}</div>}
+
           <span className="ru-field-label">Content sources</span>
-          <div className="ru-card-sub">This is where we go further than a single-platform curator.</div>
+          <div className="ru-card-sub">
+            {isManual
+              ? "Manual: we create the empty structure — you add modules, topics, videos, PDFs and links yourself."
+              : "This is where we go further than a single-platform curator."}
+          </div>
           <div className="ru-chip-row" role="group" aria-label="Content sources">
-            {CONTENT_SOURCES.map((s) => {
+            {[...CONTENT_SOURCES, MANUAL_SOURCE].map((s) => {
               const on = sources.includes(s.value);
               const Icon = SOURCE_ICON[s.value];
               return (
