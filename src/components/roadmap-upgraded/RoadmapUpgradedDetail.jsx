@@ -41,8 +41,16 @@ import "./roadmapUpgraded.css";
 export default function RoadmapUpgradedDetail({ role, isDark }) {
   const cfg = getRoleConfig(role);
   const scopeRef = useRuDarkRef(isDark);
-  const { id } = useParams();
+    const params = useParams();
   const navigate = useNavigate();
+  // Inside the shell there is no route param: read the id from the URL.
+  const id =
+    params?.id ||
+    (typeof window !== "undefined"
+      ? window.location.pathname.split("/").filter(Boolean).pop()
+      : undefined);
+  const go = (path) =>
+    role === "superadmin" ? navigate(path) : window.history.pushState(null, "", path);
   const { showToast, ToastEl } = useRuToast();
 
   const [roadmap, setRoadmap] = useState(null);
@@ -115,7 +123,7 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
     try {
       const clone = await roadmapService.cloneAsTemplate(id);
       showToast("Cloned — new template created in your dashboard");
-      if (clone?.id != null) navigate(`${cfg.basePath}/${clone.id}`);
+          if (clone?.id != null) go(`${cfg.basePath}/${clone.id}`);
     } catch (err) {
       showToast(err?.message || "Couldn't clone this roadmap.");
     } finally {
@@ -176,7 +184,7 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
     try {
       await roadmapService.deleteRoadmap(id);
       showToast("Roadmap deleted");
-      navigate(cfg.basePath);
+      go(cfg.basePath);
     } catch (err) {
       showToast(err?.message || "Couldn't delete this roadmap.");
       if (mountedRef.current) {
@@ -197,7 +205,7 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
   }
 
   const backBtn = (
-    <button type="button" className="ru-btn ru-btn-ghost" onClick={() => navigate(cfg.basePath)}>
+        <button type="button" className="ru-btn ru-btn-ghost" onClick={() => go(cfg.basePath)}>
       <ArrowLeft size={16} /> Back to your roadmaps
     </button>
   );
@@ -239,7 +247,7 @@ export default function RoadmapUpgradedDetail({ role, isDark }) {
     <div className="ru-scope" ref={scopeRef} style={ruAccentStyle(cfg)}>
       <div className="ru-stage">
         <div>
-          <button type="button" className="ru-link-btn" onClick={() => navigate(cfg.basePath)} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: ".86rem" }}>
+                    <button type="button" className="ru-link-btn" onClick={() => go(cfg.basePath)} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: ".86rem" }}>
             <ArrowLeft size={15} /> Your roadmaps
           </button>
         </div>

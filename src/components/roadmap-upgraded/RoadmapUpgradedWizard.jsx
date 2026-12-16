@@ -62,7 +62,9 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
   const cfg = getRoleConfig(role);
   const scopeRef = useRuDarkRef(isDark);
   const pathTypes = pathTypesForRole(role);
-  const navigate = useNavigate();
+    const navigate = useNavigate();
+  const go = (path) =>
+    role === "superadmin" ? navigate(path) : window.history.pushState(null, "", path);
   const { ToastEl } = useRuToast();
 
   const [step, setStep] = useState("form"); // "form" | "building"
@@ -296,7 +298,7 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
               type="button"
               className="ru-btn ru-btn-primary"
               disabled={!requestDone || resultId == null}
-              onClick={() => navigate(`${cfg.basePath}/${resultId}`)}
+             onClick={() => go(`${cfg.basePath}/${resultId}`)}
             >
               {requestDone ? (
                 <>
@@ -493,7 +495,7 @@ export default function RoadmapUpgradedWizard({ role, isDark }) {
         )}
 
         <div className="ru-btn-row">
-          <button type="button" className="ru-btn ru-btn-ghost" onClick={() => navigate(cfg.basePath)}>
+                    <button type="button" className="ru-btn ru-btn-ghost" onClick={() => go(cfg.basePath)}>
             <ArrowLeft size={16} /> Back
           </button>
           <button type="button" className="ru-btn ru-btn-primary" onClick={generate}>

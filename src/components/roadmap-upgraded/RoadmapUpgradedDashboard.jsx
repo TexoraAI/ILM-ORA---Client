@@ -132,8 +132,12 @@ export default function RoadmapUpgradedDashboard({ role, isDark }) {
     }
   }
 
-  const goNew = () => navigate(`${cfg.basePath}/new`);
-  const openRoadmap = (id) => navigate(`${cfg.basePath}/${id}`);
+    // Inside the shell only the URL changes (same as sidebar items);
+  // superadmin keeps the real router.
+  const go = (path) =>
+    role === "superadmin" ? navigate(path) : window.history.pushState(null, "", path);
+  const goNew = () => go(`${cfg.basePath}/new`);
+  const openRoadmap = (id) => go(`${cfg.basePath}/${id}`);
 
   return (
     <div className="ru-scope" ref={scopeRef} style={ruAccentStyle(cfg)}>
