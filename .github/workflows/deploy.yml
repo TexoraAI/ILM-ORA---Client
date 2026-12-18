@@ -56,6 +56,7 @@ jobs:
           source: deploy.tar.gz
           target: /home/ec2-user/ILM-ORA---Client
 
+
       - name: Deploy Build on EC2
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -69,12 +70,18 @@ jobs:
             set -e
             cd /home/ec2-user/ILM-ORA---Client
 
+            # Sync exact GitHub commit
+            git fetch origin main
+            git reset --hard ${{ github.sha }}
+
+            # Extract production build
             rm -rf .deploy-staging
             mkdir -p .deploy-staging
 
             tar -xzf deploy.tar.gz -C .deploy-staging
             test -f .deploy-staging/.next/BUILD_ID
 
+            # Backup previous build
             rm -rf .next-previous
 
             if [ -d .next ]; then
@@ -87,6 +94,7 @@ jobs:
               cp -a .deploy-staging/public/. public/
             fi
 
+            # Restart PM2
             if ! pm2 restart ilmora-nextjs --update-env; then
               rm -rf .next
               if [ -d .next-previous ]; then
@@ -98,6 +106,7 @@ jobs:
 
             sleep 5
 
+            # Health check
             if ! curl -fsS --max-time 20 http://127.0.0.1:3040/ -o /dev/null; then
               rm -rf .next
               if [ -d .next-previous ]; then
@@ -107,8 +116,8 @@ jobs:
               exit 1
             fi
 
+            # Cleanup
             rm -rf .next-previous .deploy-staging deploy.tar.gz
             pm2 save
 
             echo "ILM ORA deployment successful!"
-
