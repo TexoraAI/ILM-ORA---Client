@@ -44,15 +44,39 @@ export default function BookingsList({ fetchBookings, pages = [] }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let alive = true; // ignore a slow response after the filter changed again
     setLoading(true);
     setError("");
     fetchBookings({ filter, pageId: pageId || undefined })
-      .then((r) => setRows(r.data || []))
-      .catch(() => setError("Could not load bookings"))
-      .finally(() => setLoading(false));
-  }, [filter, pageId]); // eslint-disable-line react-hooks/exhaustive-deps
+      .then((r) => {
+        if (alive) setRows(Array.isArray(r.data) ? r.data : []);
+      })
+      .catch((e) => {
+        console.error("Failed to load bookings:", e);
+        if (!alive) return;
+        const d = e?.response?.data;
+        const server =
+          (typeof d === "string" && d.length < 200 ? d : null) ||
+          d?.error ||
+          d?.message;
+        setRows([]);
+        setError(
+          server ||
+            (e?.response
+              ? `The server returned an error (${e.response.status}).`
+              : "Could not reach the server - check your connection."),
+        );
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [filter, pageId, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="section-card">
@@ -98,7 +122,16 @@ export default function BookingsList({ fetchBookings, pages = [] }) {
         </div>
       ) : error ? (
         <div className="empty-state">
+          <h3>Could not load bookings</h3>
           <p>{error}</p>
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            style={{ marginTop: 12 }}
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            Retry
+          </button>
         </div>
       ) : rows.length === 0 ? (
         <div className="empty-state">
@@ -184,7 +217,7 @@ export default function BookingsList({ fetchBookings, pages = [] }) {
                     <strong>History</strong>
                   </div>
                   <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>
-                    {b.activity.map((a, i) => (
+                    {(b.activity || []).map((a, i) => (
                       <li key={i}>
                         {activityText(a)}
                         <span style={{ opacity: 0.6 }}> · {fmt(a.at)}</span>

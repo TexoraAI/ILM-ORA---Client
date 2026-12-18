@@ -234,19 +234,57 @@ export default function NtRunDetail({ runId, mode, onBack, onOpenNote, onOpenTas
 
       {run && (
         <Panel mode={mode} title={workflow ? `Run of “${workflow.name}”` : "Workflow run"}>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: NT_GAP.sm + NT_GAP.xs }}>
-            <NtStatusBadge kind="run" value={run.status} />
-            <span style={small}>{runTriggerLabel(run.triggeredBy)}</span>
-            <span style={small}>{`Meeting ${shortId(run.sessionId)}`}</span>
-            <span style={small}>{`Started ${fmtDateTimeIst(run.startedAt || run.createdAt)}`}</span>
-            {run.completedAt && <span style={small}>{`Finished ${fmtDateTimeIst(run.completedAt)}`}</span>}
-            {secs !== null && secs >= 0 && <span style={small}>{fmtDuration(secs)}</span>}
-            {tokens > 0 && (
-              <span style={small}>
-                {`${fmtNumber(tokens)} tokens (${fmtNumber(run.promptTokens)} in, ${fmtNumber(run.completionTokens)} out)`}
-              </span>
-            )}
-          </div>
+          <dl
+            aria-label="Run details"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+              gap: `${NT_GAP.md}px ${NT_GAP.lg || NT_GAP.md}px`,
+              margin: 0,
+            }}
+          >
+            {[
+              { label: "Status", value: <NtStatusBadge kind="run" value={run.status} /> },
+              { label: "Triggered by", value: runTriggerLabel(run.triggeredBy) },
+              { label: "Meeting", value: shortId(run.sessionId) },
+              { label: "Started", value: fmtDateTimeIst(run.startedAt || run.createdAt) },
+              run.completedAt && { label: "Finished", value: fmtDateTimeIst(run.completedAt) },
+              secs !== null && secs >= 0 && { label: "Duration", value: fmtDuration(secs) },
+              tokens > 0 && {
+                label: "Tokens",
+                value: `${fmtNumber(tokens)} (${fmtNumber(run.promptTokens)} in, ${fmtNumber(run.completionTokens)} out)`,
+              },
+            ]
+              .filter(Boolean)
+              .map((m) => (
+                <div key={m.label} style={{ minWidth: 0 }}>
+                  <dt
+                    style={{
+                      margin: 0,
+                      fontFamily: FONT_FAMILY,
+                      fontSize: FONT_SIZE.caption,
+                      fontWeight: FONT_WEIGHT.bold,
+                      letterSpacing: "0.04em",
+                      textTransform: "uppercase",
+                      color: t.textLabel || t.textSub,
+                    }}
+                  >
+                    {m.label}
+                  </dt>
+                  <dd
+                    style={{
+                      margin: `${NT_GAP.xs}px 0 0`,
+                      fontFamily: FONT_FAMILY,
+                      fontSize: FONT_SIZE.bodySmall,
+                      color: t.text,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {m.value}
+                  </dd>
+                </div>
+              ))}
+          </dl>
 
           {running && !timedOut && (
             <div

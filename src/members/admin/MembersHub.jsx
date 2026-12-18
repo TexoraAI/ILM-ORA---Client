@@ -10,6 +10,8 @@ import InviteLinksTab from "./InviteLinksTab";
 import BatchAssignmentsTab from "./BatchAssignmentsTab";
 import CsvImportTab from "./CsvImportTab";
 import AdminsPage from "../admins/AdminsPage";
+import SkillsPage from "./SkillsPage";
+import isTenantAdminAccount from "./isTenantAdmin";
 import styles from "./members.module.css";
 
 const TABS = [
@@ -20,31 +22,10 @@ const TABS = [
   { id: "csv", label: "CSV import" },
 ];
 
-// Same account check the sidebar used for its "Admins" entry.
-function isTenantAdminAccount() {
-  try {
-    const user = JSON.parse(localStorage.getItem("lms_user") || "null");
-    const roles = [
-      user?.role,
-      ...[].concat(user?.roles || []),
-      localStorage.getItem("role"),
-    ].map((r) =>
-      String(r?.name || r || "")
-        .toUpperCase()
-        .replace(/^ROLE_/, ""),
-    );
-    return (
-      roles.includes("TENANT_ADMIN") &&
-      !roles.some((r) => /^SUPER_?ADMIN$/.test(r))
-    );
-  } catch {
-    return false;
-  }
-}
-
 export default function MembersHub() {
   const [isTenantAdmin, setIsTenantAdmin] = useState(false);
   const [showAdmins, setShowAdmins] = useState(false);
+  const [showSkills, setShowSkills] = useState(false);
   useEffect(() => {
     setIsTenantAdmin(isTenantAdminAccount());
   }, []);
@@ -102,8 +83,26 @@ export default function MembersHub() {
           <AdminsPage />
         </>
       ) : null}
+      {showSkills ? (
+        <>
+          <div
+            className={`${styles.themed} ${styles.hub}`}
+            style={{ paddingBottom: 0 }}
+          >
+            <button
+              type="button"
+              autoFocus
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              onClick={() => setShowSkills(false)}
+            >
+              Back to members
+            </button>
+          </div>
+          <SkillsPage />
+        </>
+      ) : null}
       {/* Hidden, not unmounted, so the open tab and a CSV import in progress are kept. */}
-      <div className={`${styles.themed} ${styles.hub}`} hidden={showAdmins}>
+      <div className={`${styles.themed} ${styles.hub}`} hidden={showAdmins || showSkills}>
         <h1 className={styles.title}>Members</h1>
         <p className={styles.intro}>
           Manage who belongs to your organization. Add people, send and track
@@ -141,7 +140,7 @@ export default function MembersHub() {
 
         {/* Members, Invitations and Invite links load fresh each time they are opened.
           The CSV tab stays mounted (hidden) once opened so a wizard in progress is not lost. */}
-        {tab === "members" && !showAdmins ? (
+        {tab === "members" && !showAdmins && !showSkills ? (
           <div
             role="tabpanel"
             id="members-panel-members"
@@ -150,6 +149,9 @@ export default function MembersHub() {
           >
             <MembersTab
               onChanged={refreshSeats}
+              onManageSkills={
+                isTenantAdmin ? () => setShowSkills(true) : undefined
+              }
               onManageAdmins={
                 isTenantAdmin ? () => setShowAdmins(true) : undefined
               }

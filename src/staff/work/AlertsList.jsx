@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ChevronRight as Go, X } from "lucide-react";
 import { useNavigate, useSearchParams } from "@/lib/routerCompat";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { useStaff } from "@/staff/StaffContext";
+import { useCrmFlags } from "@/staff/data/crmFlags";
 import { getServerMessage } from "@/staff/leads/leadsApi";
 import { listAlerts, markAlertRead, markAllAlertsRead } from "./alertsApi";
 import { alertKindLabel, alertKindTone, formatWhen, normalizePage } from "./workConstants";
@@ -60,10 +62,34 @@ function AlertBody({ alert }) {
 
 export default function AlertsList() {
   const navigate = useNavigate();
+  const { can, roleCodes } = useStaff();
+  // A trainer reviewer has no leads:view, so an alert's lead opens the teaching request instead.
+  const leadHref = (id) =>
+    can("leads:view") || !can("trainer_applications:view")
+      ? `/staff/leads/${encodeURIComponent(String(id))}`
+      : `/staff/teaching-requests/${encodeURIComponent(String(id))}`;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const spKey = searchParams ? searchParams.toString() : "";
   const filters = useMemo(() => readFilters(new URLSearchParams(spKey)), [spKey]);
+  // Alerts with no lead that have their own screen. Only while that screen is switched on.
+  const flags = useCrmFlags();
+  // Manager task alerts always open "My tasks", even if one carries a lead.
+  const taskHref = (kind) => {
+    if (!flags.managerTasks || !String(kind).startsWith("MANAGER_TASK_")) return "";
+    return roleCodes.includes("SALES_EXECUTIVE") ? "/staff/tasks" : "/staff/tasks/mine";
+  };
+  const pageHref = (kind) => {
+    const manager = can("issues:manage");
+    const issues = manager ? "/staff/service/issues" : "/staff/service/my-issues";
+    if (kind === "ISSUE_NO_AGENT" && flags.issues && manager) return `${issues}?unassigned=1`;
+    if (kind === "ISSUE_OVERDUE" && flags.issues) return `${issues}?tab=late`;
+    if (kind === "CUSTOMER_ENQUIRY" && flags.enquiries) return "/staff/service/enquiries";
+    if (kind === "RENEWAL_DUE" && flags.issues) return manager ? "/staff/service/customers" : "/staff/service/my-customers";
+    if (kind === "ONBOARDING_NO_AGENT" && flags.onboarding && can("onboarding:manage")) return "/staff/onboarding/customers";
+    return "";
+  };
+
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
@@ -147,8 +173,12 @@ export default function AlertsList() {
     try {
       if (!alert.readAt) await markAlertRead(alert.id);
       if (!mountedRef.current) return;
-      if (alert.leadId) {
-        navigate(`/staff/leads/${encodeURIComponent(String(alert.leadId))}`);
+      if (taskHref(alert.kind)) {
+        navigate(taskHref(alert.kind));
+      } else if (alert.leadId) {
+        navigate(leadHref(alert.leadId));
+      } else if (pageHref(alert.kind)) {
+        navigate(pageHref(alert.kind));
       } else {
         load(filtersRef.current, { silent: true });
       }
@@ -246,7 +276,7 @@ export default function AlertsList() {
       ) : (
         <ul className={`${styles.alertList} ${loading ? styles.refreshing : ""}`} aria-busy={loading}>
           {rows.map((alert) => {
-            const clickable = Boolean(alert.leadId) || !alert.readAt;
+            const clickable = Boolean(alert.leadId || pageHref(alert.kind) || taskHref(alert.kind)) || !alert.readAt;
             return (
               <li key={alert.id} className={styles.alertItem}>
                 {clickable ? (
@@ -255,10 +285,10 @@ export default function AlertsList() {
                     className={`${styles.alertRow} ${alert.readAt ? "" : styles.alertRowUnread}`}
                     onClick={() => openAlert(alert)}
                     disabled={busy}
-                    aria-label={alert.leadId ? `Open lead. ${alert.message || ""}` : `Mark as read. ${alert.message || ""}`}
+                    aria-label={taskHref(alert.kind) ? `Open My tasks. ${alert.message || ""}` : alert.leadId ? `${can("leads:view") || !can("trainer_applications:view") ? "Open lead" : "Open teaching request"}. ${alert.message || ""}` : (pageHref(alert.kind) ? `Open. ${alert.message || ""}` : `Mark as read. ${alert.message || ""}`)}
                   >
                     <AlertBody alert={alert} />
-                    {alert.leadId ? <Go size={16} className={styles.alertGo} aria-hidden="true" /> : null}
+                    {alert.leadId || pageHref(alert.kind) || taskHref(alert.kind) ? <Go size={16} className={styles.alertGo} aria-hidden="true" /> : null}
                   </button>
                 ) : (
                   <div className={styles.alertRow}>

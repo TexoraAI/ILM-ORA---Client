@@ -5,6 +5,9 @@ import { Suspense } from "react";
 import StaffGate from "@/staff/StaffGate";
 import AssignmentRules from "@/staff/manager/AssignmentRules";
 import styles from "@/staff/manager/manager.module.css";
+import ModeSwitch from "@/staff/sales/ModeSwitch";
+import SalesShell from "@/staff/sales/SalesShell";
+import RoutingInfo from "@/staff/sales/RoutingInfo";
 
 function RulesFallback() {
   return (
@@ -22,9 +25,21 @@ function RulesFallback() {
 export default function StaffAssignmentRulesPage() {
   return (
     <StaffGate managerOnly>
-      <Suspense fallback={<RulesFallback />}>
-        <AssignmentRules />
-      </Suspense>
+      <ModeSwitch
+        teams={["sm", "super"]}
+        otherwise={
+          <Suspense fallback={<RulesFallback />}>
+            <AssignmentRules />
+          </Suspense>
+        }
+      >
+        <SalesShell>
+          <RoutingInfo />
+          <Suspense fallback={<RulesFallback />}>
+            <AssignmentRules />
+          </Suspense>
+        </SalesShell>
+      </ModeSwitch>
     </StaffGate>
   );
 }

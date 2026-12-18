@@ -14,7 +14,7 @@ export function rememberProductFromPath(pathname) {
 export function consumeProductRoute(role, fallback) {
   try {
     const product = sessionStorage.getItem(KEY);
-    if (product && (role || "").toUpperCase() !== "SUPER_ADMIN") return "/onboarding";
+    if (product && !["SUPER_ADMIN", "GROUP_ADMIN"].includes((role || "").toUpperCase())) return "/onboarding";
   } catch {}
   return fallback;
 }

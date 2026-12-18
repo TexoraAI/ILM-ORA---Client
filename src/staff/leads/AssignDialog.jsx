@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { assignLead, listOwners, isConflictError, getServerMessage } from "./leadsApi";
+import { isTeachingLead } from "./leadConstants";
 import { DialogShell } from "./StageDialog";
 import shared from "./leads.module.css";
 import styles from "./leadDetail.module.css";
@@ -46,6 +47,12 @@ export default function AssignDialog({ lead, onClose, onDone, onReload }) {
       requestRef.current += 1;
     };
   }, [loadOwners]);
+
+  // A teaching lead cannot go to a sales executive (the server answers 400); hide them here.
+  const teaching = isTeachingLead(lead);
+  const shownOwners = teaching
+    ? owners.filter((o) => !(Array.isArray(o.roleCodes) && o.roleCodes.includes("SALES_EXECUTIVE")))
+    : owners;
 
   const unchanged = !ownerId || ownerId === currentOwner;
 
@@ -98,6 +105,9 @@ export default function AssignDialog({ lead, onClose, onDone, onReload }) {
         </div>
       ) : null}
 
+      {teaching ? (
+        <p className={styles.dialogLead}>This is a teaching request, so sales executives are not listed.</p>
+      ) : null}
       <p className={styles.dialogLead}>
         Current owner: <strong>{lead.ownerName || "Unassigned"}</strong>
       </p>
@@ -122,7 +132,7 @@ export default function AssignDialog({ lead, onClose, onDone, onReload }) {
             disabled={ownersState === "loading"}
           >
             <option value="">{ownersState === "loading" ? "Loading owners…" : "Choose an owner"}</option>
-            {owners.map((o) => {
+            {shownOwners.map((o) => {
               const open = Number(o.openLeadCount);
               return (
                 <option key={String(o.id)} value={String(o.id)}>
@@ -132,7 +142,7 @@ export default function AssignDialog({ lead, onClose, onDone, onReload }) {
               );
             })}
           </select>
-          {ownersState === "ready" && owners.length === 0 ? (
+          {ownersState === "ready" && shownOwners.length === 0 ? (
             <p className={styles.hint}>There are no sales users who can own a lead.</p>
           ) : null}
         </div>

@@ -3,16 +3,24 @@
 // Super admin: staff users list. Backend (StaffController) has list, roles, create and change roles.
 // Block/unblock uses PATCH /auth/users/{id}/block (not in backend_ref, see staffAdminApi.js).
 // There is no resend-password endpoint, so that action is not built.
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Search, Pencil, Ban, CheckCircle2, Users, UserCheck, UserX, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Search, Pencil, Ban, CheckCircle2, Users, UserCheck, UserX, ShieldCheck, Plane, Trash2 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { listStaff, listStaffRoles, setStaffBlocked } from "./staffAdminApi";
+import {
+  listStaffRoles, setStaffBlocked, productLabel,
+  getStaffStatus, setStaffAway, blockStaff, unblockStaff, removeStaff, summarizeReassigned, AWAY_REASON_MAX,
+} from "./staffAdminApi";
+import { getStaffDirectory } from "@/staff/admin/adminViewApi";
+import { LoadError } from "@/staff/shared/apiUi";
+import { getServerMessage } from "@/staff/leads/leadsApi";
 import StaffUserDialog from "./StaffUserDialog";
 import DockPanel from "./DockPanel";
 import styles from "./staffadmin.module.css";
+import { STAFF_MOCK } from "@/staff/data/mockFlag";
+import StaffMockPage from "@/staff/admin/StaffMockPage";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 // Read-only: who is signed in (same key the rest of the app uses).
 function readCurrentUser() {
@@ -36,7 +44,14 @@ function isSuperAdminRow(row) {
   return (row.roleCodes || []).some((c) => String(c).toUpperCase() === "SUPER_ADMIN");
 }
 
+// Sample mode (NEXT_PUBLIC_STAFF_MOCK=true) shows the sample staff table. With the flag off the table comes from
+// GET /auth/staff/directory (Step 11b): name search and paging are done by the server.
 export default function StaffUsersPage() {
+  if (STAFF_MOCK) return <StaffMockPage />;
+  return <StaffUsersScreen />;
+}
+
+function StaffUsersScreen() {
   const { dark } = useTheme();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -44,14 +59,28 @@ export default function StaffUsersPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [errorStatus, setErrorStatus] = useState(0);
+  const [ready, setReady] = useState(false); // the address (?q=, ?edit=) has been read
+  const [rolesLoaded, setRolesLoaded] = useState(false);
+  const pendingEdit = useRef(null); // id from ?edit=, opened once its row is on screen
+  const pendingNew = useRef(false); // set by ?new=1, opens the New staff user dialog once
+  const loadSeq = useRef(0);
   const [dialog, setDialog] = useState(null); // null | { mode: "create" } | { mode: "edit", user }
   const [blockTarget, setBlockTarget] = useState(null); // user row being blocked or unblocked
+  // Lifecycle (away / block / unblock / remove): on only when GET /auth/staff/status answers. A 404 means
+  // staff_lifecycle_enabled is off and the screen works as before.
+  const [lifecycle, setLifecycle] = useState(false);
+  const [lifeAction, setLifeAction] = useState(null); // { kind: "block"|"unblock"|"remove"|"away"|"available", user }
+  const [awayReason, setAwayReason] = useState("");
   const [blockBusy, setBlockBusy] = useState(false);
   const [blockError, setBlockError] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
   const [expanded, setExpanded] = useState(false); // docked panel full width
-  const panelOpen = Boolean(dialog || blockTarget);
+  const panelOpen = Boolean(dialog || blockTarget || lifeAction);
   useEffect(() => {
     if (!panelOpen) setExpanded(false);
   }, [panelOpen]);
@@ -64,6 +93,55 @@ export default function StaffUsersPage() {
     if (blockBusy) return;
     setBlockTarget(null);
     setBlockError("");
+  };
+
+  const closeLife = () => {
+    if (blockBusy) return;
+    setLifeAction(null);
+    setBlockError("");
+    setAwayReason("");
+  };
+
+  const openLife = (kind, user) => {
+    setNotice("");
+    setBlockError("");
+    setDialog(null);
+    setBlockTarget(null);
+    setAwayReason("");
+    setLifeAction({ kind, user });
+  };
+
+  const confirmLife = async () => {
+    if (!lifeAction || blockBusy) return;
+    const { kind, user } = lifeAction;
+    const reason = awayReason.trim();
+    setBlockBusy(true);
+    setBlockError("");
+    try {
+      let res;
+      if (kind === "block") res = await blockStaff(user.id);
+      else if (kind === "unblock") res = await unblockStaff(user.id);
+      else if (kind === "remove") res = await removeStaff(user.id);
+      else res = await setStaffAway(user.id, kind === "away", reason);
+      const who = user.email;
+      const verb = { block: "blocked", unblock: "unblocked", remove: "removed", away: "set to away", available: "set to available" }[kind];
+      const moved = summarizeReassigned(res?.reassigned);
+      setNotice(`${who} was ${verb}.${moved ? ` Work: ${moved}.` : ""}`);
+      setLifeAction(null);
+      setAwayReason("");
+      load();
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        // The switch was turned off after this page loaded: fall back to the old screen.
+        setLifecycle(false);
+        setLifeAction(null);
+        setNotice("Staff lifecycle is switched off. Showing the standard actions.");
+      } else {
+        setBlockError(getServerMessage(err) || getApiErrorMessage(err));
+      }
+    } finally {
+      setBlockBusy(false);
+    }
   };
 
   const confirmBlock = async () => {
@@ -83,23 +161,82 @@ export default function StaffUsersPage() {
     }
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [u, r] = await Promise.all([listStaff(), listStaffRoles()]);
-      setUsers(Array.isArray(u) ? u : []);
-      setRoles(Array.isArray(r) ? r : []);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
+  // Address: /staff/admin/staff?edit=<id>&q=<name> (links from the Products page) opens that person's edit panel.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = (params.get("q") || "").slice(0, 100);
+    if (q) {
+      setQuery(q);
+      setDebouncedQ(q);
     }
+    if (params.get("edit")) pendingEdit.current = params.get("edit");
+    // /staff/admin/staff?new=1 (sidebar "Add staff") opens the New staff user dialog.
+    if (params.get("new")) pendingNew.current = true;
+    setReady(true);
   }, []);
 
+  // Search box: wait a moment after typing, then ask the server.
   useEffect(() => {
-    load();
-  }, [load]);
+    const id = setTimeout(() => setDebouncedQ(query.trim()), 300);
+    return () => clearTimeout(id);
+  }, [query]);
+
+  const load = useCallback(async () => {
+    const id = ++loadSeq.current;
+    setLoading(true);
+    setError("");
+    setErrorStatus(0);
+    try {
+      const d = await getStaffDirectory({ q: debouncedQ, page, size: PAGE_SIZE });
+      if (id !== loadSeq.current) return;
+      setUsers(Array.isArray(d?.content) ? d.content : []);
+      setTotal(Number(d?.totalElements) || 0);
+      setTotalPages(Number(d?.totalPages) || 0);
+      // A page that no longer exists (for example after a removal): go to the last one.
+      if (d?.totalPages > 0 && page >= d.totalPages) setPage(d.totalPages - 1);
+    } catch (err) {
+      if (id !== loadSeq.current) return;
+      setUsers([]);
+      setError(getServerMessage(err) || getApiErrorMessage(err));
+      setErrorStatus(err?.response?.status || 0);
+    } finally {
+      if (id === loadSeq.current) setLoading(false);
+    }
+  }, [debouncedQ, page]);
+
+  useEffect(() => {
+    if (ready) load();
+  }, [ready, load]);
+
+  // Roles (for the edit panel and the list below) and the lifecycle switch are read once.
+  // GET /auth/staff/status is only a probe: a 404 means staff_lifecycle_enabled is off and the old block buttons are used.
+  useEffect(() => {
+    let live = true;
+    listStaffRoles().then(
+      (r) => { if (live) { setRoles(Array.isArray(r) ? r : []); setRolesLoaded(true); } },
+      (err) => { if (live) { setRolesLoaded(true); setError((e) => e || getApiErrorMessage(err)); setErrorStatus((s) => s || err?.response?.status || 0); } },
+    );
+    getStaffStatus().then(() => live && setLifecycle(true), () => live && setLifecycle(false));
+    return () => { live = false; };
+  }, []);
+
+  // Open the edit panel asked for in the address, once the person and the roles are loaded.
+  useEffect(() => {
+    if (!pendingEdit.current || loading || !rolesLoaded) return;
+    const row = users.find((u) => String(u.id) === String(pendingEdit.current));
+    pendingEdit.current = null;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (row) setDialog({ mode: "edit", user: row });
+    else setNotice("That person was not found. Use the search box.");
+  }, [users, loading, rolesLoaded]);
+
+  // Open the New staff user dialog asked for in the address, once the roles are loaded (the create form needs them).
+  useEffect(() => {
+    if (!pendingNew.current || !rolesLoaded) return;
+    pendingNew.current = false;
+    window.history.replaceState(null, "", window.location.pathname);
+    setDialog({ mode: "create" });
+  }, [rolesLoaded]);
 
   const roleName = useMemo(() => {
     const m = {};
@@ -109,20 +246,7 @@ export default function StaffUsersPage() {
     return m;
   }, [roles]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
-        (u.name || "").toLowerCase().includes(q) ||
-        (u.email || "").toLowerCase().includes(q) ||
-        (u.roleCodes || []).some((c) => c.toLowerCase().includes(q))
-    );
-  }, [users, query]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, pageCount - 1);
-  const rows = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const rows = users;
 
   const onSaved = (saved, kind) => {
     setDialog(null);
@@ -136,15 +260,16 @@ export default function StaffUsersPage() {
     load();
   };
 
-  const activeCount = users.filter((u) => !u.blocked).length;
-  const blockedCount = users.length - activeCount;
+  // Counts below the first one cover the people on this page only (the server pages the list).
+  const activeCount = users.filter((u) => !u.blocked && !u.removed).length;
+  const blockedCount = users.filter((u) => u.blocked || u.removed).length;
   const stats = [
-    { key: "total", label: "Total", value: users.length, Icon: Users, tone: styles.toneIndigo },
-    { key: "active", label: "Active", value: activeCount, Icon: UserCheck, tone: styles.toneGreen },
-    { key: "blocked", label: "Blocked", value: blockedCount, Icon: UserX, tone: styles.toneRed },
+    { key: "total", label: debouncedQ ? "Matching" : "Total", value: total, Icon: Users, tone: styles.toneIndigo },
+    { key: "active", label: "Active (this page)", value: activeCount, Icon: UserCheck, tone: styles.toneGreen },
+    { key: "blocked", label: "Blocked or removed (this page)", value: blockedCount, Icon: UserX, tone: styles.toneRed },
     { key: "roles", label: "Roles", value: roles.length, Icon: ShieldCheck, tone: styles.toneAmber },
   ];
-  const selectedId = dialog && dialog.user ? dialog.user.id : blockTarget ? blockTarget.id : null;
+  const selectedId = dialog && dialog.user ? dialog.user.id : blockTarget ? blockTarget.id : lifeAction ? lifeAction.user.id : null;
 
   return (
     <div className={`${styles.root} ${dark ? styles.dark : ""}`}>
@@ -152,13 +277,13 @@ export default function StaffUsersPage() {
         <div>
           <h1 className={styles.title}>Staff</h1>
           <p className={styles.subtitle}>
-            {users.length} total · {activeCount} active · Internal staff users and the roles they hold.
+            {total} {debouncedQ ? "matching" : "total"} · Internal staff users and the roles they hold.
           </p>
         </div>
         <button
           className={`${styles.btn} ${styles.btnGradient}`}
-          onClick={() => { setNotice(""); setBlockTarget(null); setDialog({ mode: "create" }); }}
-          disabled={loading && roles.length === 0}
+          onClick={() => { setNotice(""); setBlockTarget(null); setLifeAction(null); setDialog({ mode: "create" }); }}
+          disabled={!rolesLoaded}
         >
           <Plus size={16} /> New staff user
         </button>
@@ -184,19 +309,15 @@ export default function StaffUsersPage() {
               <button className={styles.linkBtn} onClick={() => setNotice("")}>Dismiss</button>
             </div>
           )}
-          {error && (
-            <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
-              <span>{error}</span>
-              <button className={styles.linkBtn} onClick={load}>Retry</button>
-            </div>
-          )}
+          {error && <LoadError error={error} status={errorStatus} onRetry={load} />}
 
           <div className={styles.toolbar}>
             <div className={styles.searchWrap}>
               <Search size={15} className={styles.searchIcon} />
               <input
                 className={styles.search}
-                placeholder="Search name, email or role"
+                placeholder="Search by name"
+                maxLength={100}
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(0); }}
               />
@@ -208,25 +329,36 @@ export default function StaffUsersPage() {
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>User</th>
+                    <th>Name</th>
+                    <th>Email</th>
                     <th>Roles</th>
-                    <th>Status</th>
+                    <th>Products</th>
+                    <th>Workload</th>
+                    <th>Away</th>
+                    <th>Blocked</th>
+                    <th>Removed</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading && (
-                    <tr><td colSpan={4} className={styles.loading}>Loading…</td></tr>
+                    <tr><td colSpan={9} className={styles.loading}>Loading…</td></tr>
                   )}
                   {!loading && rows.length === 0 && (
-                    <tr><td colSpan={4} className={styles.empty}>{users.length === 0 ? "No staff users yet." : "No staff user matches your search."}</td></tr>
+                    <tr><td colSpan={9} className={styles.empty}>{error ? "The list could not be loaded." : debouncedQ ? "No staff user matches your search." : "No staff users yet."}</td></tr>
                   )}
-                  {!loading && rows.map((u) => (
+                  {!loading && rows.map((u) => {
+                    const removed = !!u.removed;
+                    const blocked = !!u.blocked;
+                    const away = !!u.away;
+                    const awayWhy = u.awayReason;
+                    const max = u.effectiveMaxWorkload;
+                    const full = max > 0 && u.openWork >= max;
+                    const canAct = !isSuperAdminRow(u) && !isOwnRow(u, currentUser);
+                    return (
                     <tr key={u.id} className={selectedId != null && String(selectedId) === String(u.id) ? styles.rowSelected : ""}>
-                      <td>
-                        <div className={styles.name}>{u.name}</div>
-                        <div className={styles.sub}>{u.email}</div>
-                      </td>
+                      <td><div className={styles.name}>{u.name}</div></td>
+                      <td><div className={styles.sub}>{u.email}</div></td>
                       <td>
                         <div className={styles.chips}>
                           {(u.roleCodes || []).length === 0 && <span className={styles.sub}>No roles</span>}
@@ -236,15 +368,28 @@ export default function StaffUsersPage() {
                         </div>
                       </td>
                       <td>
-                        <span className={`${styles.badge} ${u.blocked ? styles.badgeBad : styles.badgeOk}`}>
-                          {u.blocked ? "Blocked" : "Active"}
-                        </span>
+                        <div className={styles.chips}>
+                          {(u.products || []).length === 0 && <span className={styles.sub}>None</span>}
+                          {(u.products || []).map((c) => (
+                            <span key={c} className={styles.chip} title={c}>{productLabel(c)}</span>
+                          ))}
+                        </div>
+                      </td>
+                      <td title={`Leads ${u.openLeads}, tasks ${u.openTasks}, onboardings ${u.openOnboardings}, issues ${u.openIssues}`}>
+                        <span className={`${styles.badge} ${full ? styles.badgeWarn : styles.badgeOk}`}>{u.openWork} of {max}</span>
+                        {u.maxWorkload == null ? <div className={styles.sub}>Default limit</div> : null}
                       </td>
                       <td>
-                        <button className={`${styles.btn} ${styles.btnSmall}`} onClick={() => { setNotice(""); setBlockTarget(null); setDialog({ mode: "edit", user: u }); }}>
+                        {away ? <span className={`${styles.badge} ${styles.badgeWarn}`}>Away</span> : <span className={styles.sub}>No</span>}
+                        {away && awayWhy ? <div className={styles.sub}>{awayWhy}</div> : null}
+                      </td>
+                      <td>{blocked ? <span className={`${styles.badge} ${styles.badgeBad}`}>Blocked</span> : <span className={styles.sub}>No</span>}</td>
+                      <td>{removed ? <span className={`${styles.badge} ${styles.badgeBad}`}>Removed</span> : <span className={styles.sub}>No</span>}</td>
+                      <td>
+                        <button className={`${styles.btn} ${styles.btnSmall}`} onClick={() => { setNotice(""); setBlockTarget(null); setLifeAction(null); setDialog({ mode: "edit", user: u }); }}>
                           <Pencil size={13} /> Edit
                         </button>
-                        {!isSuperAdminRow(u) && !isOwnRow(u, currentUser) && (
+                        {canAct && !lifecycle && !removed && (
                           <button
                             className={`${styles.btn} ${styles.btnSmall}`}
                             style={{ marginLeft: 6 }}
@@ -253,20 +398,32 @@ export default function StaffUsersPage() {
                             {u.blocked ? <CheckCircle2 size={13} /> : <Ban size={13} />} {u.blocked ? "Unblock" : "Block"}
                           </button>
                         )}
+                        {canAct && lifecycle && !removed && (
+                          <>
+                            <button className={`${styles.btn} ${styles.btnSmall}`} style={{ marginLeft: 6 }} onClick={() => openLife(away ? "available" : "away", u)}>
+                              <Plane size={13} /> {away ? "Available" : "Away"}
+                            </button>
+                            <button className={`${styles.btn} ${styles.btnSmall}`} style={{ marginLeft: 6 }} onClick={() => openLife(blocked ? "unblock" : "block", u)}>
+                              {blocked ? <CheckCircle2 size={13} /> : <Ban size={13} />} {blocked ? "Unblock" : "Block"}
+                            </button>
+                            <button className={`${styles.btn} ${styles.btnSmall}`} style={{ marginLeft: 6 }} onClick={() => openLife("remove", u)}>
+                              <Trash2 size={13} /> Remove
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-            {!loading && filtered.length > PAGE_SIZE && (
+            {!loading && totalPages > 1 && (
               <div className={styles.pager}>
-                <span>
-                  {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
-                </span>
+                <span>Page {page + 1} of {totalPages} ({total} in total)</span>
                 <div className={styles.pagerBtns}>
-                  <button className={`${styles.btn} ${styles.btnSmall}`} disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Previous</button>
-                  <button className={`${styles.btn} ${styles.btnSmall}`} disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>Next</button>
+                  <button className={`${styles.btn} ${styles.btnSmall}`} disabled={page <= 0} onClick={() => setPage(page - 1)}>Previous</button>
+                  <button className={`${styles.btn} ${styles.btnSmall}`} disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
                 </div>
               </div>
             )}
@@ -317,7 +474,64 @@ export default function StaffUsersPage() {
           </DockPanel>
         )}
 
-        {!dialog && blockTarget && (
+        {!dialog && lifeAction && (
+          <DockPanel
+            title={{ block: "Block user?", unblock: "Unblock user?", remove: "Remove user?", away: "Set user away", available: "Set user available" }[lifeAction.kind]}
+            subtitle={lifeAction.user.email}
+            expanded={expanded}
+            onToggleExpand={() => setExpanded((v) => !v)}
+            onClose={closeLife}
+          >
+            <div className={styles.dockSimple}>
+              {blockError && (
+                <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
+                  <span>{blockError}</span>
+                </div>
+              )}
+              {lifeAction.kind === "block" && (
+                <p style={{ margin: 0 }}>
+                  {lifeAction.user.name || lifeAction.user.email} will not be able to sign in, and their open work is moved to
+                  other staff. Work cannot be moved back later.
+                </p>
+              )}
+              {lifeAction.kind === "unblock" && (
+                <p style={{ margin: 0 }}>This lets {lifeAction.user.name || lifeAction.user.email} sign in again. Work that was moved stays with its new owners.</p>
+              )}
+              {lifeAction.kind === "remove" && (
+                <p style={{ margin: 0 }}>
+                  {lifeAction.user.name || lifeAction.user.email} will be blocked for good, their password is replaced, and their open
+                  work is moved to other staff. This cannot be undone: a removed user cannot be unblocked.
+                </p>
+              )}
+              {lifeAction.kind === "available" && (
+                <p style={{ margin: 0 }}>{lifeAction.user.name || lifeAction.user.email} will receive new work again.</p>
+              )}
+              {lifeAction.kind === "away" && (
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="away-reason">Reason (optional)</label>
+                  <input
+                    id="away-reason"
+                    className={styles.input}
+                    maxLength={AWAY_REASON_MAX}
+                    value={awayReason}
+                    onChange={(e) => setAwayReason(e.target.value)}
+                    placeholder="For example: holiday until 20 Dec"
+                    disabled={blockBusy}
+                  />
+                  <span className={styles.sub}>{awayReason.length}/{AWAY_REASON_MAX}. Nothing is moved; away staff are skipped for new leads.</span>
+                </div>
+              )}
+            </div>
+            <div className={styles.dockFormFoot}>
+              <button type="button" className={styles.btn} onClick={closeLife} disabled={blockBusy}>Cancel</button>
+              <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={confirmLife} disabled={blockBusy}>
+                {blockBusy ? "Saving…" : { block: "Block", unblock: "Unblock", remove: "Remove", away: "Set away", available: "Set available" }[lifeAction.kind]}
+              </button>
+            </div>
+          </DockPanel>
+        )}
+
+        {!dialog && !lifeAction && blockTarget && (
           <DockPanel
             title={`${blockTarget.blocked ? "Unblock" : "Block"} user?`}
             subtitle={blockTarget.email}

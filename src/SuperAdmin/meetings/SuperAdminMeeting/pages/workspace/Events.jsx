@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Filter, Plus, Search, MoreVertical, CalendarX2 } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Filter,
+  Plus,
+  Search,
+  MoreVertical,
+  CalendarX2,
+} from "lucide-react";
 import PageHead from "../../components/PageHead";
 import { useToast } from "../../components/Toast";
 import { useWorkspaceModal } from "../../components/modals/ModalProvider";
@@ -12,6 +18,12 @@ import {
   restoreEvent,
 } from "../../../../../services/eventService";
 const TABS = ["All Events", "Upcoming", "Ongoing", "Completed", "Cancelled"];
+const MODE_FILTERS = [
+  ["ALL", "All"],
+  ["ONLINE", "Online"],
+  ["IN_PERSON", "In person"],
+];
+const NO_FILTERS = { mode: "ALL", from: "", to: "" };
 
 function formatTimeRange(startTime, endTime) {
   const fmt = (t) => {
@@ -115,6 +127,9 @@ export default function Events() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const filterRef = useRef(null);
   const showToast = useToast();
   const { openEventForm } = useWorkspaceModal();
 
@@ -134,6 +149,32 @@ export default function Events() {
     loadEvents();
   }, []);
 
+  // Close the Filters panel on outside click / Escape
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    const onDown = (e) => {
+      if (filterRef.current && !filterRef.current.contains(e.target))
+        setFiltersOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setFiltersOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [filtersOpen]);
+
+  const rangeInvalid =
+    Boolean(filters.from) && Boolean(filters.to) && filters.from > filters.to;
+  const activeFilterCount =
+    (filters.mode !== "ALL" ? 1 : 0) +
+    (filters.from ? 1 : 0) +
+    (filters.to ? 1 : 0);
+  const hasQuery = query.trim().length > 0;
+
   const list = useMemo(() => {
     let source = events.map((e) => ({
       ...e,
@@ -143,12 +184,18 @@ export default function Events() {
       source = source.filter((e) => e.status === tab.toLowerCase());
     }
     if (query.trim()) {
-      source = source.filter((e) =>
-        e.title.toLowerCase().includes(query.toLowerCase()),
-      );
+      const q = query.trim().toLowerCase();
+      source = source.filter((e) => (e.title || "").toLowerCase().includes(q));
+    }
+    if (filters.mode !== "ALL") {
+      source = source.filter((e) => e.mode === filters.mode);
+    }
+    if (!rangeInvalid) {
+      if (filters.from) source = source.filter((e) => e.date >= filters.from);
+      if (filters.to) source = source.filter((e) => e.date <= filters.to);
     }
     return source;
-  }, [events, tab, query]);
+  }, [events, tab, query, filters, rangeInvalid]);
 
   const handleDelete = (id, title) => {
     setOpenMenuId(null);
@@ -195,16 +242,95 @@ export default function Events() {
           <Search size={14} />
           <input
             placeholder="Search events..."
+            maxLength={100}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <button
-          className="btn-ghost btn-sm"
-          onClick={() => showToast("Filters panel opened")}
-        >
-          <Filter size={13} /> Filters
-        </button>
+        <div className="ev-filter-wrap" ref={filterRef}>
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            aria-haspopup="dialog"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            <Filter size={13} /> Filters
+            {activeFilterCount > 0 && (
+              <span className="ev-filter-count">{activeFilterCount}</span>
+            )}
+          </button>
+          {filtersOpen && (
+            <div className="ev-filter-panel" role="dialog" aria-label="Filter events">
+              <div className="ev-filter-group">
+                <div className="ev-filter-label">Event type</div>
+                <div className="ev-filter-chips">
+                  {MODE_FILTERS.map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`ev-chip${filters.mode === val ? " is-active" : ""}`}
+                      onClick={() => setFilters((p) => ({ ...p, mode: val }))}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="ev-filter-group">
+                <div className="ev-filter-label">Date range</div>
+                <div className="ev-filter-dates">
+                  <label>
+                    <span>From</span>
+                    <input
+                      type="date"
+                      className="wm-input"
+                      value={filters.from}
+                      max={filters.to || undefined}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, from: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>To</span>
+                    <input
+                      type="date"
+                      className="wm-input"
+                      value={filters.to}
+                      min={filters.from || undefined}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, to: e.target.value }))
+                      }
+                    />
+                  </label>
+                </div>
+                {rangeInvalid && (
+                  <p className="wm-field-error" role="alert">
+                    "From" date must be on or before the "To" date.
+                  </p>
+                )}
+              </div>
+              <div className="ev-filter-actions">
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  disabled={activeFilterCount === 0}
+                  onClick={() => setFilters(NO_FILTERS)}
+                >
+                  Clear all
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  onClick={() => setFiltersOpen(false)}
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <section className="section-card">
@@ -219,6 +345,30 @@ export default function Events() {
             <p>{error}</p>
             <button className="btn-ghost btn-sm" onClick={loadEvents}>
               Retry
+            </button>
+          </div>
+        ) : list.length === 0 && (hasQuery || activeFilterCount > 0) ? (
+          <div className="empty-state">
+            <Search size={30} />
+            <h3>No matching events found</h3>
+            <p>
+              {hasQuery
+                ? `No events match "${query.trim().length > 40 ? `${query.trim().slice(0, 40)}…` : query.trim()}"`
+                : "No events match the selected filters"}
+              {tab !== "All Events" ? ` in ${tab}` : ""}. Try a different
+              keyword{tab !== "All Events" ? ", another tab" : ""} or clear the
+              {activeFilterCount > 0 ? " filters" : " search"}.
+            </p>
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              style={{ marginTop: 12 }}
+              onClick={() => {
+                setQuery("");
+                setFilters(NO_FILTERS);
+              }}
+            >
+              Clear {hasQuery && activeFilterCount > 0 ? "search & filters" : hasQuery ? "search" : "filters"}
             </button>
           </div>
         ) : list.length === 0 ? (

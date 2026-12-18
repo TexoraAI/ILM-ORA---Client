@@ -24,18 +24,24 @@ function contactLabel(contact) {
   return `${name} (${contact.email.trim()})${contact.isPrimary ? " - primary" : ""}`;
 }
 
+const NOT_AVAILABLE = "Sending email from here is not available yet";
+
 // Turns a failed send into one readable message.
 function sendErrorMessage(err) {
   const status = getErrorStatus(err);
+  const server = getServerMessage(err);
+  // A 404 with a real server message (for example a missing contact) shows that message. A 404 without one
+  // means the endpoint itself is missing.
+  const noEndpoint = !server || /^not found$|no static resource/i.test(server);
+  if (status === 405 || (status === 404 && noEndpoint)) return NOT_AVAILABLE;
   if (status === 409) {
-    const server = getServerMessage(err);
     // "Contact has unsubscribed" is the send answer; any other 409 (a lost lock) keeps the server text.
-    if (!server || /unsubscrib/i.test(server)) return "This contact has unsubscribed, so no email can be sent to them.";
+    if (!server || /unsubscrib/i.test(server)) return "This person has unsubscribed";
     return server;
   }
-  if (status === 429) return "The daily email limit has been reached. You can send more emails tomorrow.";
-  if (status === 502) return "The email could not be sent. It was saved as failed in the email list.";
-  return getServerMessage(err) || getApiErrorMessage(err);
+  if (status === 429) return "Daily email limit reached";
+  if (status === 502) return "The email could not be sent. Please try again later";
+  return server || getApiErrorMessage(err);
 }
 
 // onSent(result): the server accepted the email (result.status is SENT or DRY_RUN).
@@ -44,9 +50,11 @@ export default function ComposeEmailDialog({ leadId, contacts, onClose, onSent, 
   const uid = useId();
   const eligible = contacts.filter((c) => hasEmail(c) && c.unsubscribed !== true && c.id !== null && c.id !== undefined);
   const skipped = contacts.length - eligible.length;
+  // The "To" list is shown only when there is no primary contact who can receive the email.
+  const primary = eligible.find((c) => c.isPrimary);
+  const hasAnyPrimary = contacts.some((c) => c && c.isPrimary);
 
   const [contactId, setContactId] = useState(() => {
-    const primary = eligible.find((c) => c.isPrimary);
     const first = primary || eligible[0];
     return first ? String(first.id) : "";
   });
@@ -164,8 +172,11 @@ export default function ComposeEmailDialog({ leadId, contacts, onClose, onSent, 
               fix a contact first.
             </p>
           </div>
+        ) : primary ? (
+          <p className={styles.hint}>To: {contactLabel(primary)}</p>
         ) : (
           <div className={shared.field}>
+            {hasAnyPrimary ? <p className={styles.hint}>The primary contact cannot receive email. Choose another contact.</p> : null}
             <label htmlFor={ids.contact} className={shared.label}>
               To <span className={shared.req}>*</span>
             </label>

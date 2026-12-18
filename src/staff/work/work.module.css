@@ -398,3 +398,5 @@ button.alertRow:disabled {
     flex: 1;
   }
 }
+/* FIX3B: keep buttons on screen at 100% zoom */
+.cardHead, .alertRow, .emailTop { flex-wrap: wrap; row-gap: 8px; }

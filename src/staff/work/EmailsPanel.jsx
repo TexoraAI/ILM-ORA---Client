@@ -21,6 +21,7 @@ const NOTICE_MS = 8000;
 export default function EmailsPanel({ leadId, contacts, canWrite = false, onChanged }) {
   const { can } = useStaff();
   const maySend = canWrite && can("leads:edit");
+  const hasContactEmail = Array.isArray(contacts) && contacts.some((c) => c && typeof c.email === "string" && c.email.trim() !== "");
 
   const [emails, setEmails] = useState(null); // null until the first answer
   const [loading, setLoading] = useState(true);
@@ -75,8 +76,8 @@ export default function EmailsPanel({ leadId, contacts, canWrite = false, onChan
     setDialogOpen(false);
     setNotice(
       result && result.status === "DRY_RUN"
-        ? "Test mode: the email was recorded but nothing was really sent."
-        : "Email sent.",
+        ? "Test mode: the email was not really sent"
+        : "Email sent",
     );
     refresh();
   };
@@ -89,7 +90,7 @@ export default function EmailsPanel({ leadId, contacts, canWrite = false, onChan
         <h2 id="lead-emails-title" className={styles.cardTitle}>
           Emails
         </h2>
-        {maySend ? (
+        {maySend && hasContactEmail ? (
           <button type="button" className={shared.btnGhost} onClick={() => setDialogOpen(true)}>
             <Mail size={16} aria-hidden="true" />
             Send email

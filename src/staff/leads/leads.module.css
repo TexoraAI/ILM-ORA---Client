@@ -790,3 +790,10 @@
     animation: none;
   }
 }
+/* FIX3B: keep buttons on screen at 100% zoom */
+.header { flex-wrap: wrap; row-gap: 10px; }
+.header > * { min-width: 0; max-width: 100%; }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialogHead, .dialogFoot { flex-shrink: 0; }
+.dialogFoot { flex-wrap: wrap; }
+.dialogTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

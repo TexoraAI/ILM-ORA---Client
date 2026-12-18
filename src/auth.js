@@ -1,6 +1,7 @@
 "use client";
 
 import authService from "./services/authService";
+import { isStaffAccount } from "./utils/roleHomeRedirect";
 
 // Last failed email/password login (status + server message), for the Login page.
 let lastLoginError = { status: null, message: null };
@@ -32,6 +33,8 @@ const auth = {
         tenantUrl,
       } = res;
 
+      const staff = isStaffAccount(role, roleCodes);
+
       localStorage.setItem("lms_token", token);
       // ✅ ADD THIS
       if (organizationId) {
@@ -43,7 +46,7 @@ const auth = {
         "lms_user",
         JSON.stringify({
           email: userEmail,
-          role: role.toLowerCase(),
+          role: staff ? "staff" : role.toLowerCase(),
           name: name || userEmail.split("@")[0],
           organizationId: organizationId || null, // ← add this
         }),
@@ -52,7 +55,7 @@ const auth = {
       // STAFF only: roleCodes/permissions are a HINT for the UI. The server
       // re-reads them on every request; the staff layout refreshes them
       // from /auth/staff/me.
-      if (String(role).toUpperCase() === "STAFF") {
+      if (staff) {
         localStorage.setItem(
           "lms_staff",
           JSON.stringify({

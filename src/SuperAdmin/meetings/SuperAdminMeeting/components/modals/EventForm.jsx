@@ -33,6 +33,26 @@ const REPEAT_OPTIONS = [
 const AVAILABILITY_OPTIONS = ["Busy", "Free", "Tentative", "Out of office"];
 const contactEmails = contacts.map((c) => c.email);
 
+// Max lengths (also enforced with maxLength on each input)
+const LIMITS = {
+  title: 100,
+  customPurpose: 60,
+  description: 1000,
+  location: 150,
+  attendees: 50,
+};
+
+const pad2 = (n) => String(n).padStart(2, "0");
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+};
+const nowTimeStr = () => {
+  const d = new Date();
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+const hm = (t) => (t || "").slice(0, 5);
+
 export default function EventForm({ onClose, onSubmit, eventToEdit }) {
   const isEdit = Boolean(eventToEdit);
 
@@ -71,19 +91,67 @@ export default function EventForm({ onClose, onSubmit, eventToEdit }) {
   const [availability, setAvailability] = useState(
     eventToEdit?.availability || AVAILABILITY_OPTIONS[0],
   );
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
+
+  // Clear one field's saved error as soon as the user edits it
+  const clearErr = (k) =>
+    setErrors((p) => (p[k] ? { ...p, [k]: undefined } : p));
+
+  // Past dates are not selectable; when editing an event that is already in the
+  // past its own date stays allowed.
+  const today = todayStr();
+  const originalDate = isEdit ? eventToEdit?.date : "";
+  const minDate = originalDate && originalDate < today ? originalDate : today;
+
+  const timeChanged =
+    !isEdit ||
+    date !== originalDate ||
+    hm(startTime) !== hm(eventToEdit?.startTime);
+
+  // Live (as-you-type) checks
+  const live = {};
+  if (date && date < minDate) live.date = "Date can't be in the past.";
+  if (
+    !live.date &&
+    date === today &&
+    startTime &&
+    timeChanged &&
+    startTime < nowTimeStr()
+  )
+    live.startTime = "Start time has already passed.";
+  if (startTime && endTime && endTime <= startTime)
+    live.endTime = "End time must be after the start time.";
+
+  const err = (k) => live[k] || errors[k];
+
+  const FIELD_IDS = {
+    title: "ev-title",
+    customPurpose: "ev-custom-purpose",
+    date: "ev-date",
+    startTime: "ev-start",
+    endTime: "ev-end",
+    location: "ev-location",
+  };
 
   const handleSave = () => {
-    if (!title.trim()) {
-      setError("Give your event a title before saving.");
-      return;
-    }
-    if (!date || !startTime || !endTime) {
-      setError("Pick a date, start time and end time.");
-      return;
-    }
-    if (purpose === "Custom..." && !customPurpose.trim()) {
-      setError("Enter a custom purpose for this event.");
+    const e = {};
+    if (!title.trim()) e.title = "Event title is required.";
+    if (purpose === "Custom..." && !customPurpose.trim())
+      e.customPurpose = "Enter a custom purpose for this event.";
+    if (!date) e.date = "Pick a date.";
+    if (!startTime) e.startTime = "Pick a start time.";
+    if (!endTime) e.endTime = "Pick an end time.";
+    if (mode === "In-person" && location.length > LIMITS.location)
+      e.location = `Location can be at most ${LIMITS.location} characters.`;
+    const dup = optional.find((o) =>
+      required.some((r) => r.toLowerCase() === o.toLowerCase()),
+    );
+    if (dup) e.optional = `${dup} is already a required attendee.`;
+    setErrors(e);
+    const all = { ...e, ...live };
+    const firstKey = Object.keys(FIELD_IDS).find((k) => all[k]);
+    if (Object.keys(all).some((k) => all[k])) {
+      if (firstKey) document.getElementById(FIELD_IDS[firstKey])?.focus();
       return;
     }
     onSubmit({
@@ -121,13 +189,24 @@ export default function EventForm({ onClose, onSubmit, eventToEdit }) {
         </>
       }
     >
-      <Field label="Event Title" required id="ev-title">
+      <Field
+        label="Event Title"
+        required
+        id="ev-title"
+        error={err("title")}
+        count={title.length}
+        max={LIMITS.title}
+      >
         <input
           id="ev-title"
-          className="wm-input"
+          className={`wm-input${err("title") ? " is-invalid" : ""}`}
           placeholder="e.g. Learning React - Live Session"
+          maxLength={LIMITS.title}
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            clearErr("title");
+          }}
         />
       </Field>
       <Field label="Purpose" id="ev-purpose">
@@ -146,13 +225,24 @@ export default function EventForm({ onClose, onSubmit, eventToEdit }) {
       </Field>
 
       {purpose === "Custom..." && (
-        <Field label="Custom Purpose" id="ev-custom-purpose">
+        <Field
+          label="Custom Purpose"
+          required
+          id="ev-custom-purpose"
+          error={err("customPurpose")}
+          count={customPurpose.length}
+          max={LIMITS.customPurpose}
+        >
           <input
             id="ev-custom-purpose"
-            className="wm-input"
+            className={`wm-input${err("customPurpose") ? " is-invalid" : ""}`}
             placeholder="Describe why you're creating this event"
+            maxLength={LIMITS.customPurpose}
             value={customPurpose}
-            onChange={(e) => setCustomPurpose(e.target.value)}
+            onChange={(e) => {
+              setCustomPurpose(e.target.value);
+              clearErr("customPurpose");
+            }}
           />
         </Field>
       )}
@@ -160,53 +250,75 @@ export default function EventForm({ onClose, onSubmit, eventToEdit }) {
       <Field
         label="Required Attendees"
         hint="Press Enter or comma to add an email."
+        count={required.length}
+        max={LIMITS.attendees}
       >
         <TagInput
           value={required}
           onChange={setRequired}
           placeholder="Add required attendee email"
           suggestions={contactEmails}
+          validateEmail
+          maxItems={LIMITS.attendees}
         />
       </Field>
 
       <Field
         label="Optional Attendees"
         hint="Press Enter or comma to add an email."
+        error={errors.optional}
+        count={optional.length}
+        max={LIMITS.attendees}
       >
         <TagInput
           value={optional}
-          onChange={setOptional}
+          onChange={(v) => {
+            setOptional(v);
+            clearErr("optional");
+          }}
           placeholder="Add optional attendee email"
           suggestions={contactEmails}
+          validateEmail
+          maxItems={LIMITS.attendees}
         />
       </Field>
 
       <Row cols={3}>
-        <Field label="Date" required id="ev-date">
+        <Field label="Date" required id="ev-date" error={err("date")}>
           <input
             id="ev-date"
             type="date"
-            className="wm-input"
+            className={`wm-input${err("date") ? " is-invalid" : ""}`}
+            min={minDate}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              setDate(e.target.value);
+              clearErr("date");
+            }}
           />
         </Field>
-        <Field label="Start Time" required id="ev-start">
+        <Field label="Start Time" required id="ev-start" error={err("startTime")}>
           <input
             id="ev-start"
             type="time"
-            className="wm-input"
+            className={`wm-input${err("startTime") ? " is-invalid" : ""}`}
             value={startTime}
-            onChange={(e) => setStartTime(e.target.value)}
+            onChange={(e) => {
+              setStartTime(e.target.value);
+              clearErr("startTime");
+            }}
           />
         </Field>
-        <Field label="End Time" required id="ev-end">
+        <Field label="End Time" required id="ev-end" error={err("endTime")}>
           <input
             id="ev-end"
             type="time"
-            className="wm-input"
+            className={`wm-input${err("endTime") ? " is-invalid" : ""}`}
             value={endTime}
-            onChange={(e) => setEndTime(e.target.value)}
+            onChange={(e) => {
+              setEndTime(e.target.value);
+              clearErr("endTime");
+            }}
           />
         </Field>
       </Row>
@@ -233,23 +345,39 @@ export default function EventForm({ onClose, onSubmit, eventToEdit }) {
           />
         </Field>
       ) : (
-        <Field label="Location" id="ev-location">
+        <Field
+          label="Location"
+          id="ev-location"
+          error={err("location")}
+          count={location.length}
+          max={LIMITS.location}
+        >
           <input
             id="ev-location"
-            className="wm-input"
+            className={`wm-input${err("location") ? " is-invalid" : ""}`}
             placeholder="e.g. ILM ORA Campus, Room 204"
+            maxLength={LIMITS.location}
             value={location}
-            onChange={(e) => setLocation(e.target.value)}
+            onChange={(e) => {
+              setLocation(e.target.value);
+              clearErr("location");
+            }}
           />
         </Field>
       )}
 
-      <Field label="Description" id="ev-desc">
+      <Field
+        label="Description"
+        id="ev-desc"
+        count={description.length}
+        max={LIMITS.description}
+      >
         <textarea
           id="ev-desc"
           className="wm-textarea"
           rows={4}
           placeholder="What will this event cover?"
+          maxLength={LIMITS.description}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
@@ -300,7 +428,9 @@ export default function EventForm({ onClose, onSubmit, eventToEdit }) {
         </Field>
       </Row>
 
-      {error && <p className="wm-error">{error}</p>}
+      {Object.values(errors).some(Boolean) && (
+        <p className="wm-error">Please fix the highlighted fields.</p>
+      )}
     </WorkspaceModal>
   );
 }

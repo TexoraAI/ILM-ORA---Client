@@ -30,6 +30,21 @@ const NOTICE = [
 ];
 const RANGE = [14, 30, 60, 90, 180];
 
+// Max lengths (also enforced with maxLength on each input)
+const LIMITS = { title: 80, ownerName: 60, description: 500, location: 150 };
+
+// Turn a failed request into a message that says why it failed
+function apiErrorMessage(e, fallback) {
+  const d = e?.response?.data;
+  const server =
+    (typeof d === "string" && d.length < 200 ? d : null) ||
+    d?.error ||
+    d?.message;
+  if (server) return `${fallback}: ${server}`;
+  if (e?.response) return `${fallback} (error ${e.response.status}).`;
+  return `${fallback}. Could not reach the server - check your connection and try again.`;
+}
+
 const EMPTY = {
   title: "",
   ownerName: "",
@@ -49,27 +64,46 @@ function BookingPageForm({ page, onClose, onSaved }) {
   const [f, setF] = useState(page ? { ...EMPTY, ...page } : EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const set = (patch) => setF((p) => ({ ...p, ...patch }));
+  const [fe, setFe] = useState({});
+  const set = (patch) => {
+    setF((p) => ({ ...p, ...patch }));
+    setFe((p) => {
+      const keys = Object.keys(patch).filter((k) => p[k]);
+      if (!keys.length) return p;
+      const n = { ...p };
+      keys.forEach((k) => delete n[k]);
+      return n;
+    });
+  };
 
   const save = () => {
-    if (!f.title.trim()) return setError("Give your booking page a title.");
+    const e = {};
+    if (!f.title.trim()) e.title = "Give your booking page a title.";
     if (!f.ownerName.trim())
-      return setError("Enter the host name guests will see.");
-    if (f.mode === "IN_PERSON" && !f.location.trim())
-      return setError("Enter a location.");
+      e.ownerName = "Enter the host name guests will see.";
+    if (f.mode === "IN_PERSON" && !(f.location || "").trim())
+      e.location = "Enter a location.";
+    setFe(e);
+    if (Object.keys(e).length) {
+      const id = { title: "bp-title", ownerName: "bp-owner", location: "bp-loc" }[
+        Object.keys(e)[0]
+      ];
+      document.getElementById(id)?.focus();
+      return;
+    }
     setSaving(true);
     setError("");
     const body = {
       title: f.title.trim(),
       ownerName: f.ownerName.trim(),
-      description: f.description,
+      description: (f.description || "").trim(),
       durationMinutes: Number(f.durationMinutes),
       bufferBeforeMinutes: Number(f.bufferBeforeMinutes),
       bufferAfterMinutes: Number(f.bufferAfterMinutes),
       minNoticeMinutes: Number(f.minNoticeMinutes),
       maxDaysAhead: Number(f.maxDaysAhead),
       mode: f.mode,
-      location: f.location,
+      location: f.mode === "IN_PERSON" ? (f.location || "").trim() : "",
       active: f.active,
     };
     (page ? updateBookingPage(page.id, body) : createBookingPage(body))
@@ -77,9 +111,10 @@ function BookingPageForm({ page, onClose, onSaved }) {
         showToast(page ? "Booking page updated" : "Booking page created");
         onSaved();
       })
-      .catch((e) =>
-        setError(e?.response?.data?.error || "Could not save booking page"),
-      )
+      .catch((e) => {
+        console.error("Failed to save booking page:", e);
+        setError(apiErrorMessage(e, "Could not save booking page"));
+      })
       .finally(() => setSaving(false));
   };
 
@@ -125,28 +160,50 @@ function BookingPageForm({ page, onClose, onSaved }) {
         </>
       }
     >
-      <Field label="Title" required id="bp-title">
+      <Field
+        label="Title"
+        required
+        id="bp-title"
+        error={fe.title}
+        count={f.title.length}
+        max={LIMITS.title}
+      >
         <input
           id="bp-title"
-          className="wm-input"
+          className={`wm-input${fe.title ? " is-invalid" : ""}`}
           placeholder="e.g. 30 min meeting"
+          maxLength={LIMITS.title}
           value={f.title}
           onChange={(e) => set({ title: e.target.value })}
         />
       </Field>
-      <Field label="Host name (shown to guests)" required id="bp-owner">
+      <Field
+        label="Host name (shown to guests)"
+        required
+        id="bp-owner"
+        error={fe.ownerName}
+        count={f.ownerName.length}
+        max={LIMITS.ownerName}
+      >
         <input
           id="bp-owner"
-          className="wm-input"
+          className={`wm-input${fe.ownerName ? " is-invalid" : ""}`}
+          maxLength={LIMITS.ownerName}
           value={f.ownerName}
           onChange={(e) => set({ ownerName: e.target.value })}
         />
       </Field>
-      <Field label="Description" id="bp-desc">
+      <Field
+        label="Description"
+        id="bp-desc"
+        count={(f.description || "").length}
+        max={LIMITS.description}
+      >
         <textarea
           id="bp-desc"
           className="wm-textarea"
           rows={3}
+          maxLength={LIMITS.description}
           value={f.description || ""}
           onChange={(e) => set({ description: e.target.value })}
         />
@@ -172,10 +229,18 @@ function BookingPageForm({ page, onClose, onSaved }) {
         />
       </Field>
       {f.mode === "IN_PERSON" && (
-        <Field label="Location" id="bp-loc">
+        <Field
+          label="Location"
+          required
+          id="bp-loc"
+          error={fe.location}
+          count={(f.location || "").length}
+          max={LIMITS.location}
+        >
           <input
             id="bp-loc"
-            className="wm-input"
+            className={`wm-input${fe.location ? " is-invalid" : ""}`}
+            maxLength={LIMITS.location}
             value={f.location || ""}
             onChange={(e) => set({ location: e.target.value })}
           />
@@ -282,8 +347,8 @@ export default function BookingPages() {
                 <div className="list-row-main">
                   <div className="title">{p.title}</div>
                   <div className="meta">
-                    {p.durationMinutes} min Â·{" "}
-                    {p.mode === "ONLINE" ? "Online" : "In person"} Â·{" "}
+                    {p.durationMinutes} min ·{" "}
+                    {p.mode === "ONLINE" ? "Online" : "In person"} ·{" "}
                     {p.publicUrl}
                   </div>
                 </div>

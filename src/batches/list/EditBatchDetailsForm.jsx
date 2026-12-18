@@ -13,7 +13,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/services/apiClient";
 import useCourseOptions from "@/batches/create/useCourseOptions";
-import { updateBatchDetails } from "./batchesApi";
+import RequiredSkillsField from "@/batches/skills/RequiredSkillsField";
+import { sameKeys } from "@/batches/skills/groupSkills";
+import { getGroupSkills, updateBatchDetails } from "./batchesApi";
 import { MODES, MODE_LABELS, isRealDate, parseWhole } from "./batchView";
 import styles from "./batches.module.css";
 
@@ -70,6 +72,7 @@ export default function EditBatchDetailsForm({ batch, onSaved, onCancel }) {
     mode: `${uid}-mode`,
     capacity: `${uid}-capacity`,
     description: `${uid}-description`,
+    skills: `${uid}-skills`,
   };
 
   const courses = useCourseOptions();
@@ -81,6 +84,10 @@ export default function EditBatchDetailsForm({ batch, onSaved, onCancel }) {
   const [mode, setMode] = useState(MODES.includes(batch.mode) ? batch.mode : "");
   const [capacity, setCapacity] = useState(batch.capacity === null ? "" : String(batch.capacity));
   const [description, setDescription] = useState(batch.description || "");
+  // saved.list stays null until the server's value is known; until then groupSkills is never sent.
+  const [saved, setSaved] = useState({ list: null, failed: false });
+  const [skillKeys, setSkillKeys] = useState([]);
+  const [skillAttempt, setSkillAttempt] = useState(0);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -95,6 +102,21 @@ export default function EditBatchDetailsForm({ batch, onSaved, onCancel }) {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setSaved({ list: null, failed: false });
+    getGroupSkills(batch.id)
+      .then((list) => {
+        if (!alive) return;
+        setSaved({ list, failed: false });
+        setSkillKeys(list.map((s) => s.key));
+      })
+      .catch(() => alive && setSaved({ list: null, failed: true }));
+    return () => {
+      alive = false;
+    };
+  }, [batch.id, skillAttempt]);
 
   const reg = (key) => (el) => {
     fieldRefs.current[key] = el;
@@ -135,6 +157,7 @@ export default function EditBatchDetailsForm({ batch, onSaved, onCancel }) {
     if (cap && parseWhole(cap) !== batch.capacity) body.capacity = parseWhole(cap);
     const desc = description.trim();
     if (desc && desc !== batch.description.trim()) body.description = desc;
+    if (saved.list && !sameKeys(skillKeys, saved.list.map((s) => s.key))) body.groupSkills = skillKeys;
     return body;
   };
 
@@ -200,9 +223,9 @@ export default function EditBatchDetailsForm({ batch, onSaved, onCancel }) {
     sendingRef.current = true;
     setSaving(true);
     try {
-      const saved = await updateBatchDetails(batch.id, body);
+      const answer = await updateBatchDetails(batch.id, body);
       try {
-        if (typeof onSaved === "function") onSaved(saved && typeof saved === "object" ? saved : {});
+        if (typeof onSaved === "function") onSaved(answer && typeof answer === "object" ? answer : {});
       } catch (ignored) {
         // a parent callback problem must not look like a failed save
       }
@@ -378,6 +401,32 @@ export default function EditBatchDetailsForm({ batch, onSaved, onCancel }) {
           aria-invalid={errors.description ? "true" : undefined}
           aria-describedby={describedBy(ids.description, false, Boolean(errors.description))}
         />
+      </Field>
+
+      <Field id={ids.skills} label="Required skills" optional>
+        {saved.list ? (
+          <RequiredSkillsField
+            id={ids.skills}
+            value={skillKeys}
+            onChange={(keys) => {
+              setSkillKeys(keys);
+              setMessage("");
+            }}
+            disabled={saving}
+            current={saved.list}
+          />
+        ) : saved.failed ? (
+          <p className={styles.hint} role="alert">
+            The saved skills could not be loaded, so they will not be changed.{" "}
+            <button type="button" className={styles.btnLink} onClick={() => setSkillAttempt((n) => n + 1)}>
+              Retry
+            </button>
+          </p>
+        ) : (
+          <p className={styles.hint} role="status">
+            Loading skills…
+          </p>
+        )}
       </Field>
 
       <div className={styles.formActions}>

@@ -126,12 +126,12 @@ function NoteCard({ note, mode, known, busy, onOpen, onEdit, onDelete }) {
         {timesText(note)}
       </p>
 
-      <div className="nt-row-actions" style={{ marginTop: "auto" }}>
+      <div className="nt-row-actions nt-note-actions" style={{ marginTop: "auto" }}>
         <Button variant="secondary" size="sm" mode={mode} icon={BookOpen} onClick={() => onOpen(note)}>
           Read
         </Button>
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           mode={mode}
           icon={Pencil}
@@ -142,13 +142,14 @@ function NoteCard({ note, mode, known, busy, onOpen, onEdit, onDelete }) {
           Edit
         </Button>
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           mode={mode}
           icon={Trash2}
           disabled={busy}
           onClick={() => onDelete(note)}
           aria-label={`Delete note: ${note.title || "Untitled note"}`}
+          style={{ color: t.overdueText, borderColor: t.overdueBorder }}
         >
           Delete
         </Button>

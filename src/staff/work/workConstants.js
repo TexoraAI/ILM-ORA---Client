@@ -18,8 +18,21 @@ export const ALERT_KIND_LABELS = {
   STAGE_OVERDUE: "Stage overdue",
   STAGE_OVERDUE_MANAGER: "Stage overdue (team)",
   TASK_DUE: "Task due",
+  LEAD_UNASSIGNED: "Lead unassigned",
+  FIRST_CONTACT_OVERDUE: "First contact overdue",
+  DEMO_NO_PERSON: "Demo has no person",
+  DEMO_DONE: "Demo done",
+  DEMO_ASSIGNED: "Demo assigned to you",
+  ONBOARDING_NO_AGENT: "Onboarding has no agent",
+  ISSUE_NO_AGENT: "Issue has no agent",
+  ISSUE_OVERDUE: "Issue overdue",
+  CUSTOMER_ENQUIRY: "Customer enquiry",
+  RENEWAL_DUE: "Renewal due",
+  CUSTOMER_REPLY: "Customer replied",
+  MANAGER_TASK_ASSIGNED: "New task from your manager",
+  MANAGER_TASK_LATE: "Task is late",
 };
-const ALERT_KIND_TONES = { STAGE_OVERDUE: "orange", STAGE_OVERDUE_MANAGER: "violet", TASK_DUE: "amber" };
+const ALERT_KIND_TONES = { STAGE_OVERDUE: "orange", STAGE_OVERDUE_MANAGER: "violet", FIRST_CONTACT_OVERDUE: "orange", TASK_DUE: "amber", LEAD_UNASSIGNED: "red", DEMO_NO_PERSON: "red", DEMO_DONE: "green", DEMO_ASSIGNED: "blue", ONBOARDING_NO_AGENT: "red", ISSUE_NO_AGENT: "red", ISSUE_OVERDUE: "orange", CUSTOMER_ENQUIRY: "violet", RENEWAL_DUE: "amber", CUSTOMER_REPLY: "green", MANAGER_TASK_ASSIGNED: "blue", MANAGER_TASK_LATE: "orange" };
 
 // Templates that the quote screens send. backend_ref has no usage flag on templates, so the composer hides these codes.
 export const QUOTE_ONLY_TEMPLATE_CODES = ["QUOTE_SENT", "PAYMENT_LINK_SENT"];

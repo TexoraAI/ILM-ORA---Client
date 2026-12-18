@@ -11,13 +11,18 @@ import { getServerMessage } from "@/staff/leads/leadsApi";
 import { listTemplates, setTemplateActive } from "./managerApi";
 import TemplateEditor from "./TemplateEditor";
 import NewTemplateDialog from "./NewTemplateDialog";
+import { useCrmFlags } from "../data/crmFlags";
+import { teamLabel } from "./TeamProductFields";
+import { productLabel } from "../shared/apiUi";
 import styles from "./manager.module.css";
 
 const NOTICE_MS = 6000;
 
 export default function Templates() {
-  const { can } = useStaff();
-  const mayEdit = can("leads:edit");
+  const { can, isManager } = useStaff();
+  const flags = useCrmFlags();
+  // Team templates on: a manager of any team edits their own team's templates (the server decides which).
+  const mayEdit = flags.templates ? isManager || can("leads:edit") : can("leads:edit");
 
   const [items, setItems] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -116,7 +121,7 @@ export default function Templates() {
         <div className={styles.headerText}>
           <h1 className={styles.title}>Email templates</h1>
           <p className={styles.subtitle}>
-            {items && !loading ? `${list.length} ${list.length === 1 ? "template" : "templates"}` : "Email templates for the sales team."}
+            {items && !loading ? `${list.length} ${list.length === 1 ? "template" : "templates"}` : flags.templates ? "Email templates for your team." : "Email templates for the sales team."}
           </p>
         </div>
         {mayEdit ? (
@@ -131,7 +136,7 @@ export default function Templates() {
 
       {!mayEdit ? (
         <div className={styles.infoBox}>
-          <p>You can view templates, but changing them needs the “leads:edit” permission.</p>
+          <p>{flags.templates ? "You can view and preview your team’s templates. Your manager changes them." : "You can view templates, but changing them needs the “leads:edit” permission."}</p>
         </div>
       ) : null}
 
@@ -183,6 +188,7 @@ export default function Templates() {
               <tr>
                 <th scope="col">Template</th>
                 <th scope="col">Subject</th>
+                {flags.templates ? <th scope="col">Team</th> : null}
                 <th scope="col">Status</th>
                 <th scope="col">Actions</th>
               </tr>
@@ -199,6 +205,12 @@ export default function Templates() {
                     <td data-label="Subject" className={styles.wrapText}>
                       {t.subject}
                     </td>
+                    {flags.templates ? (
+                      <td data-label="Team">
+                        {t.team ? teamLabel(t.team) : "-"}
+                        {t.product ? <span className={styles.cellSub}>{productLabel(t.product)}</span> : null}
+                      </td>
+                    ) : null}
                     <td data-label="Status">
                       <span className={styles.stepRow}>
                         <span className={`${styles.badge} ${t.active ? styles.tone_green : styles.tone_gray}`}>{t.active ? "On" : "Off"}</span>

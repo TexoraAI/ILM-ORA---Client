@@ -542,3 +542,6 @@
 .page[data-compact="true"] .headTitle { font-size: 21px; }
 .page[data-compact="true"] .headActions { justify-content: flex-start; width: 100%; }
 .page[data-compact="true"] .card { padding: 14px; }
+/* FIX3B: keep buttons on screen at 100% zoom */
+.topBar, .head, .cardHead { flex-wrap: wrap; }
+.head > *, .cardHead > * { min-width: 0; max-width: 100%; }

@@ -11,6 +11,8 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { getServerMessage } from "@/staff/leads/leadsApi";
 import { previewTemplate, updateTemplate } from "./managerApi";
 import shared from "@/staff/leads/leads.module.css";
+import { useCrmFlags } from "../data/crmFlags";
+import TeamProductFields, { useTemplateTeams } from "./TeamProductFields";
 import styles from "./manager.module.css";
 
 export const TEMPLATE_LIMITS = Object.freeze({ name: 150, subject: 200, html: 50000, text: 20000 });
@@ -62,6 +64,11 @@ export default function TemplateEditor({ template, readOnly = false, onClose, on
   const [subject, setSubject] = useState(template.subject || "");
   const [bodyHtml, setBodyHtml] = useState(template.bodyHtml || "");
   const [bodyText, setBodyText] = useState(template.bodyText || "");
+  const flags = useCrmFlags();
+  const teams = useTemplateTeams();
+  const teamMode = flags.templates && !template.builtIn && Boolean(template.team);
+  const [team, setTeam] = useState(template.team || "SALES");
+  const [product, setProduct] = useState(template.product || "");
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -92,7 +99,8 @@ export default function TemplateEditor({ template, readOnly = false, onClose, on
     (name !== (template.name || "") ||
       subject !== (template.subject || "") ||
       bodyHtml !== (template.bodyHtml || "") ||
-      bodyText !== (template.bodyText || ""));
+      bodyText !== (template.bodyText || "") ||
+      (teamMode && (team !== (template.team || "SALES") || product !== (template.product || ""))));
 
   const setters = { subject: setSubject, bodyHtml: setBodyHtml, bodyText: setBodyText };
   const values = { subject, bodyHtml, bodyText };
@@ -170,6 +178,8 @@ export default function TemplateEditor({ template, readOnly = false, onClose, on
         subject: cleanSubject,
         bodyHtml,
         bodyText,
+        // Built-in templates never send team or product. An empty product clears it.
+        ...(teamMode ? { team, product } : {}),
       });
       if (!mountedRef.current) return;
       onSaved(saved);
@@ -240,6 +250,11 @@ export default function TemplateEditor({ template, readOnly = false, onClose, on
           />
           {errors.name ? <p className={styles.fieldError}>{errors.name}</p> : null}
         </div>
+
+        {teamMode ? (
+          <TeamProductFields uid={uid} team={team} product={product} onTeam={setTeam} onProduct={setProduct}
+            teams={teams.includes(team) ? teams : [team, ...teams]} disabled={readOnly} />
+        ) : null}
 
         <div className={styles.field}>
           <label htmlFor={`${uid}-subject`} className={styles.label}>

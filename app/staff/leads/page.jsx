@@ -6,6 +6,9 @@ import { Suspense } from "react";
 import StaffGate from "@/staff/StaffGate";
 import LeadsList from "@/staff/leads/LeadsList";
 import styles from "@/staff/leads/leads.module.css";
+import ModeSwitch from "@/staff/sales/ModeSwitch";
+import SalesShell from "@/staff/sales/SalesShell";
+import { Leads } from "@/staff/sales/SalesLists";
 
 function LeadsFallback() {
   return (
@@ -23,9 +26,16 @@ function LeadsFallback() {
 export default function StaffLeadsPage() {
   return (
     <StaffGate permission="leads:view">
-      <Suspense fallback={<LeadsFallback />}>
-        <LeadsList />
-      </Suspense>
+      <ModeSwitch
+        teams={["sales", "sm", "super"]}
+        otherwise={
+          <Suspense fallback={<LeadsFallback />}>
+            <LeadsList />
+          </Suspense>
+        }
+      >
+        <SalesShell><Leads /></SalesShell>
+      </ModeSwitch>
     </StaffGate>
   );
 }

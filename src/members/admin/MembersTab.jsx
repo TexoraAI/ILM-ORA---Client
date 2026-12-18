@@ -10,6 +10,11 @@ import {
 } from "@/members/membersApi";
 import { getAllBatches } from "@/services/batchService";
 import AddMemberDialog from "./AddMemberDialog";
+import TrainerSkillsDialog from "./TrainerSkillsDialog";
+import SkillChips from "./SkillChips";
+import useOrgTrainers from "./useOrgTrainers";
+import useSkillCatalog from "./useSkillCatalog";
+import { buildSkillGroups, findTrainer, indexTrainers, matchesSkill } from "./skillFilter";
 import ConfirmDialog, {
   RoleChip,
   describeError,
@@ -59,7 +64,7 @@ function matchesRoleFilter(role, filter) {
   return role === filter;
 }
 
-export default function MembersTab({ onChanged, onManageAdmins }) {
+export default function MembersTab({ onChanged, onManageAdmins, onManageSkills }) {
   const [load, setLoad] = useState({
     status: "loading",
     items: [],
@@ -70,6 +75,7 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
   const [ownEmail, setOwnEmail] = useState("");
   const [notice, setNotice] = useState("");
   const [adding, setAdding] = useState(false);
+  const [skillsFor, setSkillsFor] = useState(null); // trainer whose skills are being edited
   const [removing, setRemoving] = useState(null); // member being confirmed
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState("");
@@ -81,6 +87,14 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
   const busyRef = useRef(false);
   const blockBusyRef = useRef(false);
   const mounted = useRef(true);
+  const [skillFilter, setSkillFilter] = useState(""); // "" = no skill filter
+  const showSkillColumn = Boolean(onManageSkills); // organization admins only
+  const orgTrainers = useOrgTrainers(showSkillColumn);
+  const catalog = useSkillCatalog(showSkillColumn);
+  const skillGroups = useMemo(() => buildSkillGroups(catalog.skills), [catalog.skills]);
+  const trainerIndex = useMemo(() => indexTrainers(orgTrainers.trainers || []), [orgTrainers.trainers]);
+  const trainersReady = orgTrainers.trainers !== null;
+  const activeSkill = showSkillColumn && trainersReady ? skillFilter : "";
 
   const fetchList = useCallback(() => {
     const id = ++reqId.current;
@@ -136,12 +150,16 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
     const q = search.trim().toLowerCase();
     return load.items.filter((m) => {
       if (!matchesRoleFilter(m.role, roleFilter)) return false;
+      if (activeSkill) {
+        if (m.role !== "TRAINER") return false;
+        if (!matchesSkill(findTrainer(trainerIndex, m)?.skills, activeSkill, skillGroups)) return false;
+      }
       if (!q) return true;
       return (
         m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
       );
     });
-  }, [load.items, search, roleFilter]);
+  }, [load.items, search, roleFilter, activeSkill, trainerIndex, skillGroups]);
 
   function canRemove(m) {
     if (m.role !== "STUDENT" && m.role !== "TRAINER") return false;
@@ -264,6 +282,15 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
             Manage admins
           </button>
         ) : null}
+        {onManageSkills ? (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnSecondary}`}
+            onClick={onManageSkills}
+          >
+            Skills
+          </button>
+        ) : null}
         <button
           type="button"
           className={`${styles.btn} ${styles.btnPrimary}`}
@@ -272,6 +299,52 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
           <Plus size={16} aria-hidden="true" /> Add member
         </button>
       </div>
+
+      {showSkillColumn ? (
+        <div className={styles.toolbar}>
+          <select
+            className={styles.select}
+            aria-label="Filter by skill"
+            value={skillFilter}
+            disabled={!trainersReady || catalog.status !== "ready"}
+            onChange={(e) => setSkillFilter(e.target.value)}
+          >
+            <option value="">Filter by skill: all</option>
+            {skillGroups.map((g) =>
+              g.children.length === 0 ? (
+                <option key={g.value} value={g.value}>
+                  {g.label}
+                </option>
+              ) : (
+                <optgroup key={g.value} label={g.name}>
+                  <option value={g.value}>{g.label} (whole skill group)</option>
+                  {g.children.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ),
+            )}
+          </select>
+        </div>
+      ) : null}
+
+      {showSkillColumn && (orgTrainers.error || catalog.status === "error") ? (
+        <div className={`${styles.errBox} ${styles.errGap}`} role="alert">
+          <p className={styles.errText}>Skills could not be loaded. {orgTrainers.error || catalog.message}</p>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSmall}`}
+            onClick={() => {
+              if (orgTrainers.error) orgTrainers.refresh();
+              if (catalog.status === "error") catalog.reload();
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
 
       {load.status === "loading" ? (
         <div
@@ -314,6 +387,7 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
                 <th scope="col">Name</th>
                 <th scope="col">Email</th>
                 <th scope="col">Role</th>
+                {showSkillColumn ? <th scope="col">Skills</th> : null}
                 <th scope="col">Status</th>
                 <th scope="col">Actions</th>
               </tr>
@@ -326,6 +400,18 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
                   <td data-label="Role">
                     <RoleChip role={m.role} />
                   </td>
+                  {showSkillColumn ? (
+                    <td data-label="Skills">
+                      {m.role === "TRAINER" && !trainersReady && !orgTrainers.error ? (
+                        <span className={styles.cellMuted}>Loading…</span>
+                      ) : (
+                        <SkillChips
+                          skills={m.role === "TRAINER" ? findTrainer(trainerIndex, m)?.skills : []}
+                          max={3}
+                        />
+                      )}
+                    </td>
+                  ) : null}
                   <td data-label="Status">
                     <span className={styles.chips}>
                       {m.blocked ? (
@@ -344,6 +430,18 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
                     </span>
                   </td>
                   <td data-label="Actions" className={styles.cellActions}>
+                    {onManageSkills && m.role === "TRAINER" ? (
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSmall}`}
+                        onClick={() => {
+                          setNotice("");
+                          setSkillsFor(m);
+                        }}
+                      >
+                        Skills
+                      </button>
+                    ) : null}{" "}
                     {canBlock(m) ? (
                       <button
                         type="button"
@@ -383,7 +481,26 @@ export default function MembersTab({ onChanged, onManageAdmins }) {
           onClose={() => setAdding(false)}
           onAdded={() => {
             fetchList();
+            if (showSkillColumn) {
+              orgTrainers.refresh(); // a new trainer may have skills
+              catalog.refresh().catch(() => {});
+            }
             if (onChanged) onChanged();
+          }}
+        />
+      ) : null}
+
+      {skillsFor ? (
+        <TrainerSkillsDialog
+          member={skillsFor}
+          onClose={() => setSkillsFor(null)}
+          onSaved={() => {
+            setNotice(`Skills saved for ${displayName(skillsFor)}.`);
+            setSkillsFor(null);
+            if (showSkillColumn) {
+              orgTrainers.refresh();
+              catalog.refresh().catch(() => {}); // a skill may have been added in the dialog
+            }
           }}
         />
       ) : null}

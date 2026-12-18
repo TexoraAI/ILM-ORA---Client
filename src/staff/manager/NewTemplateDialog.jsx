@@ -14,6 +14,8 @@ import { getServerMessage, isStaleConflict } from "@/staff/leads/leadsApi";
 import { createTemplate, setTemplateActive } from "./managerApi";
 import { TEMPLATE_LIMITS } from "./TemplateEditor";
 import shared from "@/staff/leads/leads.module.css";
+import { useCrmFlags } from "../data/crmFlags";
+import TeamProductFields, { useTemplateTeams } from "./TeamProductFields";
 import styles from "./manager.module.css";
 
 const CODE_PATTERN = /^[A-Z0-9_]{3,60}$/; // TemplateRenderer.CODE
@@ -76,6 +78,10 @@ export default function NewTemplateDialog({ existingCodes = [], onClose, onCreat
   const [bodyHtml, setBodyHtml] = useState("");
   const [bodyText, setBodyText] = useState("");
   const [active, setActive] = useState(true);
+  const flags = useCrmFlags();
+  const teams = useTemplateTeams();
+  const [team, setTeam] = useState(teams[0] || "SALES");
+  const [product, setProduct] = useState("");
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -160,7 +166,7 @@ export default function NewTemplateDialog({ existingCodes = [], onClose, onCreat
     setMessage("");
     let created = null;
     try {
-      created = await createTemplate({ code: cleanCode, name: cleanName, subject: cleanSubject, bodyHtml, bodyText });
+      created = await createTemplate({ code: cleanCode, name: cleanName, subject: cleanSubject, bodyHtml, bodyText, ...(flags.templates ? { team, ...(product ? { product } : {}) } : {}) });
     } catch (err) {
       if (mountedRef.current) {
         // 409: duplicate code (or a lost race). The typed values stay in the form.
@@ -256,6 +262,10 @@ export default function NewTemplateDialog({ existingCodes = [], onClose, onCreat
           {errors.name ? <p className={styles.fieldError}>{errors.name}</p> : null}
           <Counter value={name} max={TEMPLATE_LIMITS.name} />
         </div>
+
+        {flags.templates && teams.length ? (
+          <TeamProductFields uid={uid} team={team} product={product} onTeam={setTeam} onProduct={setProduct} teams={teams} />
+        ) : null}
 
         <div className={styles.field}>
           <label htmlFor={`${uid}-subject`} className={styles.label}>

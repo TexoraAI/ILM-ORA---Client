@@ -46,3 +46,6 @@
 .popoverWrap { position: absolute; top: calc(100% + 4px); right: 0; z-index: 200; }
 .popover { background: Canvas; color: CanvasText; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 10px; padding: 14px 16px; min-width: 220px; max-width: 320px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
 .popoverTitle { font-size: 14px; font-weight: 600; margin: 0 0 10px; }
+/* FIX3B: keep buttons on screen at 100% zoom */
+.dialog { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); }
+.dialogActions { position: sticky; bottom: -20px; flex-wrap: wrap; margin-bottom: -20px; padding: 12px 0 20px; background: Canvas; }

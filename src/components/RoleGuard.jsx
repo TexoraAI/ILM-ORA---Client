@@ -17,6 +17,7 @@ import auth from "@/auth";
 
 // Where a rejected role is sent. Roles not listed fall back to "/".
 const ROLE_HOME = {
+  GROUP_ADMIN: "/group-manager",
   STAFF: "/staff",
   SUPER_ADMIN: "/superadmin",
   ADMIN: "/admin",
@@ -63,7 +64,7 @@ export default function RoleGuard({
     }
 
     // 4) If allowedRoles provided, check role
-    if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
+    if ((allowedRoles.length > 0 || role === "GROUP_ADMIN") && !allowedRoles.includes(role)) {
       setStatus("redirecting");
       let target = ROLE_HOME[role] || "/";
       // Never redirect to the area the user is already in (avoids a loop).

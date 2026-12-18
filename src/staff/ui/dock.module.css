@@ -82,3 +82,9 @@
 }
 @keyframes sheetIn { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .aside { animation: none; } }
+/* FIX3B: keep buttons on screen at 100% zoom */
+@media (min-width: 1024px) {
+  .aside:not(.asideExpanded) { flex-shrink: 1; max-width: 55%; }
+  /* A form open in the panel uses the full window height, so its footer is never below the fold */
+  .aside:has(.body :global([class*="backdrop"])) { position: fixed; top: 72px; right: 12px; bottom: 12px; height: auto; max-width: calc(100vw - 24px); z-index: 60; }
+}

@@ -202,6 +202,7 @@ export default function TaskOrbit() {
             }}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
             placeholder="Meeting name (e.g. Ops war room)"
+            maxLength={60}
             autoFocus
             style={{
               width: "100%",
@@ -215,6 +216,16 @@ export default function TaskOrbit() {
               outline: "none",
             }}
           />
+          <p
+            style={{
+              fontSize: 11.5,
+              margin: "4px 0 0",
+              textAlign: "right",
+              color: title.length >= 60 ? "#fecaca" : "rgba(255,255,255,.75)",
+            }}
+          >
+            {title.length}/60
+          </p>
           {titleError && (
             <p style={{ color: "#fecaca", fontSize: 12, margin: "6px 0 0" }}>
               {titleError}

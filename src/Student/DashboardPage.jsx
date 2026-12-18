@@ -57,6 +57,7 @@ import fileService from "@/services/fileService";
 // Shared, real-time greeting + clock strip — same component used by the
 // Trainer and Admin dashboards, so all three stay perfectly in sync.
 import DashboardGreeting from "@/components/DashboardGreeting";
+import MyTasksCard from "@/batches/tasks/MyTasksCard";
 
 // ── Global Design System — single source of truth for colors,
 // typography, spacing, radius, shadows, StatCard, and PageContainer.
@@ -1208,6 +1209,7 @@ const DashboardPage = () => {
             </div>
           </div>
 
+          {activeTab === "overview" && <MyTasksCard t={t} />}
           {activeTab === "overview" && <OverviewPage />}
           {activeTab === "courses" && (
             <CoursesTab

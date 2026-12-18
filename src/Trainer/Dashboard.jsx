@@ -63,6 +63,7 @@ import {
 // Shared, real-time greeting + clock strip — same component used by the
 // Student and Admin dashboards, so all three stay perfectly in sync.
 import DashboardGreeting from "@/components/DashboardGreeting";
+import MyTasksCard from "@/batches/tasks/MyTasksCard";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    PENDING DOUBTS CALCULATOR (unchanged business logic)
@@ -639,6 +640,11 @@ const Dashboard = () => {
             <StatCard stat={s} index={i} loading={loading || (s.live && doubtsLoading)} />
           </div>
         ))}
+      </div>
+
+      {/* ═══ MY TASKS — shared card (src/batches/tasks/MyTasksCard.jsx) ═══ */}
+      <div style={{ marginBottom: 14 }}>
+        <MyTasksCard t={t} />
       </div>
 
       {/* ═══ RECENT CONTENT ROW — reuses the shared auto-fit .courses-grid

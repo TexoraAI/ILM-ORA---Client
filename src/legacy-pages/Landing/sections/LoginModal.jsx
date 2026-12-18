@@ -28,8 +28,8 @@ export default function LoginModal({ onClose }) {
 
   // G1a: use the shared helper so STAFF and any unknown role get its safe
   // default instead of a hand-written switch.
-  const redirectByRole = (role) => {
-    navigate(getRoleHomeRoute(role), { replace: true });
+  const redirectByRole = (role, roleCodes) => {
+    navigate(getRoleHomeRoute(role, roleCodes), { replace: true });
   };
 
   const tryRegisterFcm = () => {
@@ -110,7 +110,7 @@ export default function LoginModal({ onClose }) {
         );
         tryRegisterFcm();
         onClose();
-        redirectByRole(role);
+        redirectByRole(role, check.roleCodes);
         return;
       }
 

@@ -2,6 +2,8 @@
 
 // Staff layout chrome: main sidebar (drawer under 900px), top bar with page search, bell and user menu,
 // and a sub sidebar for the active module (same layout as the Super admin panel).
+import { useCrmFlags } from "./data/crmFlags";
+import { hasServiceAlerts } from "./menu";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -18,7 +20,10 @@ import { useLocation, useNavigate } from "@/lib/routerCompat";
 import auth from "@/auth";
 import apiClient from "@/services/apiClient";
 import { useStaff, formatRoleCode, getDisplayName } from "./StaffContext";
+import { STAFF_MOCK } from "./data/mockFlag";
 import { staffMenu, getVisibleModules, getItemLabel, getMenuItem, isItemActive } from "./menu";
+import ViewAsSelect from "./ViewAsSelect";
+import { useUnread } from "./sales/useUnread";
 import styles from "./staff.module.css";
 
 const UNREAD_PATH = "/auth/sales/alerts/unread-count"; // no "/api" prefix
@@ -208,9 +213,11 @@ function ShellSkeleton() {
 
 export default function StaffShell({ children }) {
   const staff = useStaff();
+  const flags = useCrmFlags();
   const { me, loading, error, errorMessage, refresh, can, isSuperAdmin, roleCodes } = staff;
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const unreadMessages = useUnread();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [unread, setUnread] = useState(null); // null until the first good answer
@@ -259,8 +266,10 @@ export default function StaffShell({ children }) {
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Bell only after the real /staff/me answer, and only with tasks:view (the alerts endpoints need it).
-  const canSeeBell = !loading && !!me && !error && can("tasks:view");
+  // Bell only after the real /staff/me answer. The alerts endpoints need tasks:view, or (while product routing
+  // is on) trainer_applications:view for the reviewer. With routing off the reviewer's call answers 403 and the
+  // bell switches itself off below (bellOff).
+  const canSeeBell = !loading && !!me && !error && (can("tasks:view") || can("trainer_applications:view") || (hasServiceAlerts(flags) && can("issues:view")));
 
   // Close the drawer when the page changes.
   useEffect(() => {
@@ -370,7 +379,7 @@ export default function StaffShell({ children }) {
 
   if (!me) return <ShellSkeleton />;
 
-  const modules = getVisibleModules(staff);
+  const modules = getVisibleModules({ ...staff, flags });
 
   // Active page: the best matching menu item (longest href). Its module is the active module.
   let activeItem = null;
@@ -384,9 +393,24 @@ export default function StaffShell({ children }) {
       }
     }
   }
-  const activeModule =
+  let activeModule =
     (activeItem && modules.find((m) => m.sections.some((sec) => sec.items.some((i) => i.key === activeItem.key)))) ||
     null;
+  if (!activeModule && !STAFF_MOCK) {
+    // Live mode: two items can share one address (real and "Soon" Emails, the two dashboards), so look among the listed items.
+    let bestLen = -1;
+    modules.forEach((m) =>
+      m.sections.forEach((sec) =>
+        sec.items.forEach((i) => {
+          const href = String(i.href).split("?")[0];
+          if (isItemActive({ ...i, href }, pathname) && href.length > bestLen) {
+            bestLen = href.length;
+            activeModule = m;
+          }
+        }),
+      ),
+    );
+  }
   const activeKey = activeModule ? activeModule.key : null;
   if (activeKey && autoOpenedFor !== `${activeKey}|${pathname}`) {
     // Page changed: make sure its module is unfolded (other folds stay as the user left them).
@@ -484,15 +508,18 @@ export default function StaffShell({ children }) {
           <ul className={styles.list}>
             {modules.map((mod) => {
               const Icon = mod.icon;
+              // Live mode: a group with one page is shown under that page's name.
+              const soloLabel =
+                !STAFF_MOCK && mod.itemCount === 1 ? getItemLabel(mod.sections[0].items[0], staff) : mod.label;
               const active = !!activeModule && activeModule.key === mod.key;
 
-              // Nothing clickable in this module yet.
-              if (!mod.href) {
+              // One page only, and it is not ready yet.
+              if (!mod.href && mod.itemCount === 1) {
                 return (
                   <li key={mod.key}>
                     <span className={`${styles.item} ${styles.itemDisabled}`} aria-disabled="true">
                       <Icon size={18} aria-hidden="true" />
-                      <span className={styles.itemLabel}>{mod.label}</span>
+                      <span className={styles.itemLabel}>{soloLabel}</span>
                       <span className={styles.soon}>Soon</span>
                     </span>
                   </li>
@@ -507,11 +534,11 @@ export default function StaffShell({ children }) {
                       href={mod.href}
                       className={`${styles.item} ${active ? styles.itemActive : ""}`}
                       aria-current={active ? "page" : undefined}
-                      title={collapsed ? mod.label : undefined}
+                      title={collapsed ? soloLabel : undefined}
                       onClick={() => setDrawerOpen(false)}
                     >
                       <Icon size={18} aria-hidden="true" />
-                      <span className={styles.itemLabel}>{mod.label}</span>
+                      <span className={styles.itemLabel}>{soloLabel}</span>
                     </Link>
                   </li>
                 );
@@ -532,6 +559,7 @@ export default function StaffShell({ children }) {
                   >
                     <Icon size={18} aria-hidden="true" />
                     <span className={styles.itemLabel}>{mod.label}</span>
+                    {!isOpen && unreadMessages && mod.key === "communication" ? <span className={styles.soon}>{unreadMessages}</span> : null}
                     <ChevronDown
                       size={16}
                       aria-hidden="true"
@@ -569,6 +597,7 @@ export default function StaffShell({ children }) {
                                     onClick={() => setDrawerOpen(false)}
                                   >
                                     <span className={styles.itemLabel}>{label}</span>
+                                    {item.key === "team-messages" && unreadMessages ? <span className={styles.soon}>{unreadMessages}</span> : null}
                                   </Link>
                                 </li>
                               );
@@ -601,6 +630,7 @@ export default function StaffShell({ children }) {
           <PageSearch entries={searchEntries} onGo={(href) => navigate(href)} />
 
           <div className={styles.topRight}>
+            <ViewAsSelect />
             {bell}
             <div className={styles.userWrap} ref={userRef}>
               <button

@@ -2772,3 +2772,273 @@ select.wm-input {
 @media (prefers-reduced-motion: reduce) {
   .workspace-shell { transition: none; }
 }
+
+/* ===== Workspace bug-fix batch (Events / Booking Pages / header) ===== */
+
+/* Header date pill: vertically centred, real date, selectable text */
+.live-pill,
+.date-pill {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+.date-pill {
+  user-select: text;
+  cursor: default;
+}
+
+/* Field-level validation + character counters */
+.wm-field-error {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ef4444;
+}
+.wm-input.is-invalid,
+.wm-textarea.is-invalid,
+.wm-taginput.is-invalid {
+  border-color: #ef4444;
+}
+.wm-input.is-invalid:focus,
+.wm-taginput.is-invalid:focus-within {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+.wm-hint-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wm-counter {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wm-counter.is-max {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+/* Attendee chips: long emails truncate instead of overflowing the panel */
+.wm-taginput {
+  min-width: 0;
+  max-width: 100%;
+}
+.wm-tag {
+  max-width: 100%;
+  min-width: 0;
+}
+.wm-tag-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Hide the browser's hover dropdown arrow on inputs that use a suggestion list */
+.wm-taginput input::-webkit-calendar-picker-indicator,
+.wm-taginput input::-webkit-list-button {
+  display: none !important;
+  opacity: 0;
+}
+
+/* Events: Filters panel */
+.ev-filter-wrap {
+  position: relative;
+}
+.ev-filter-wrap .btn-ghost {
+  gap: 6px;
+}
+.ev-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.ev-filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ev-filter-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.ev-filter-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ev-chip {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ev-chip.is-active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.ev-filter-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ev-filter-dates label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  min-width: 0;
+}
+.ev-filter-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ===== Workspace bug-fix batch 2 ===== */
+
+/* Toast must sit above the right-docked drawer (both were z-index 9999) */
+.toast-stack {
+  z-index: 10050;
+}
+
+/* Empty-state icons centred (inline svg sat on the text baseline) */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.empty-state svg {
+  display: block;
+  flex-shrink: 0;
+  margin: 0 auto 10px;
+}
+
+/* Email stat cards: icon is a direct child, so give it the grid "icon" area */
+.stat-card > .stat-icon {
+  grid-area: icon;
+}
+
+/* Calendar: Today button + Week view */
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cal-week-scroll {
+  overflow-x: auto;
+}
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(110px, 1fr));
+  gap: 8px;
+  min-width: 800px;
+}
+.cal-week-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  min-height: 180px;
+  min-width: 0;
+  background: var(--card);
+}
+.cal-week-col.is-today {
+  border-color: var(--brand);
+}
+.cal-week-col.is-selected {
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.18);
+}
+.cal-week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border: none;
+  background: transparent;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cal-week-head b {
+  font-size: 16px;
+  color: var(--text);
+}
+.cal-week-col.is-today .cal-week-head b {
+  color: var(--brand);
+}
+.cal-week-empty {
+  font-size: 11.5px;
+  color: var(--muted);
+  padding-top: 4px;
+}
+.cal-week-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: rgba(124, 58, 237, 0.1);
+  color: var(--brand-deep);
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+}
+.cal-week-item .t {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.cal-week-item .n {
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Error toast */
+.toast-item.is-error svg {
+  color: #f87171;
+}
+.toast-item span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -191,6 +191,7 @@ export default function InstantMeeting() {
             }}
             onKeyDown={(e) => e.key === "Enter" && handleStart()}
             placeholder="Session name (e.g. Java doubts session)"
+            maxLength={60}
             autoFocus
             style={{
               width: "100%",
@@ -204,6 +205,16 @@ export default function InstantMeeting() {
               outline: "none",
             }}
           />
+          <p
+            style={{
+              fontSize: 11.5,
+              margin: "4px 0 0",
+              textAlign: "right",
+              color: title.length >= 60 ? "#fecaca" : "rgba(255,255,255,.75)",
+            }}
+          >
+            {title.length}/60
+          </p>
           {titleError && (
             <p style={{ color: "#fecaca", fontSize: 12, margin: "6px 0 0" }}>
               {titleError}
@@ -230,6 +241,7 @@ export default function InstantMeeting() {
           <div className="im-join-row">
             <input
               placeholder="Enter meeting ID or link"
+              maxLength={300}
               value={joinId}
               onChange={(e) => {
                 setJoinId(e.target.value);

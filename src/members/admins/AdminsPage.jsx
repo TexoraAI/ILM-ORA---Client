@@ -6,6 +6,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import ConfirmDialog, { ModalShell } from "@/members/admin/ConfirmDialog";
 import shared from "@/members/admin/members.module.css";
 import styles from "./admins.module.css";
+import GroupManagersSection from "./GroupManagersSection";
 import { deleteAdmin, inviteAdmin, listAdmins, setAdminBlocked, transferPrimary } from "./adminsApi";
 
 const MAX_SECONDARY = 3;
@@ -386,6 +387,8 @@ export default function AdminsPage() {
           onCancel={() => { setDeleting(null); setActionError(""); }}
         />
       ) : null}
+
+      <GroupManagersSection isPrimary={isPrimary} />
 
       {transferring ? (
         <TransferDialog

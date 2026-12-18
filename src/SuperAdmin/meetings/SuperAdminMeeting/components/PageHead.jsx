@@ -1,15 +1,25 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 
-export default function PageHead({ eyebrow, title, subtitle, actions, showLive = true }) {
-  const today = new Date("2026-08-23T09:00:00");
-  const dateLabel = today.toLocaleDateString(undefined, {
+const todayLabel = () =>
+  new Date().toLocaleDateString(undefined, {
     weekday: "short",
     month: "short",
     day: "numeric",
     year: "numeric",
   });
+
+export default function PageHead({ eyebrow, title, subtitle, actions, showLive = true }) {
+  // Real "today" (was a hard-coded demo date). Set after mount so server and
+  // client markup match, and refreshed every minute so it rolls over at midnight.
+  const [dateLabel, setDateLabel] = useState("");
+  useEffect(() => {
+    const update = () => setDateLabel(todayLabel());
+    update();
+    const id = setInterval(update, 60000);
+    return () => clearInterval(id);
+  }, []);
 
   return (
     <div className="ws-page-head">
@@ -24,7 +34,11 @@ export default function PageHead({ eyebrow, title, subtitle, actions, showLive =
             <span className="dot" /> Live
           </span>
         )}
-        <span className="date-pill">{dateLabel}</span>
+        {dateLabel && (
+          <span className="date-pill" title="Today's date">
+            {dateLabel}
+          </span>
+        )}
         {actions}
       </div>
     </div>

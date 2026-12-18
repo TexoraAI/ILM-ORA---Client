@@ -9,6 +9,7 @@ import { Check } from "lucide-react";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { DialogShell } from "@/staff/leads/StageDialog";
 import { getServerMessage } from "@/staff/leads/leadsApi";
+import RequiredSkillsField from "@/batches/skills/RequiredSkillsField";
 import { createBatchFromTemplate } from "./templatesApi";
 import shared from "@/staff/leads/leads.module.css";
 import styles from "./templates.module.css";
@@ -38,6 +39,7 @@ export default function CreateBatchDialog({ template, onClose }) {
   const [today] = useState(todayText);
   const [startDate, setStartDate] = useState("");
   const [batchName, setBatchName] = useState("");
+  const [skillKeys, setSkillKeys] = useState([]);
   const [fieldError, setFieldError] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -53,7 +55,7 @@ export default function CreateBatchDialog({ template, onClose }) {
   }, []);
 
   const templateName = typeof template.name === "string" ? template.name : "";
-  const dirty = !created && (startDate !== "" || batchName !== "");
+  const dirty = !created && (startDate !== "" || batchName !== "" || skillKeys.length > 0);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -76,6 +78,7 @@ export default function CreateBatchDialog({ template, onClose }) {
     const body = { templateId: template.id, startDate };
     const name = batchName.trim();
     if (name) body.batchName = name;
+    if (skillKeys.length) body.groupSkills = skillKeys;
 
     sendingRef.current = true;
     setSending(true);
@@ -187,6 +190,14 @@ export default function CreateBatchDialog({ template, onClose }) {
             disabled={sending}
             autoComplete="off"
           />
+        </div>
+
+        <div className={shared.field}>
+          <label htmlFor={`${uid}-skills`} className={shared.label}>
+            Required skills <span className={styles.optional}>(optional)</span>
+          </label>
+          <RequiredSkillsField id={`${uid}-skills`} value={skillKeys} onChange={setSkillKeys} disabled={sending} />
+          <p className={styles.hint}>Leave empty to copy the template's skills.</p>
         </div>
 
         <p className={styles.hint}>The batch is created under your Main branch unless you choose another.</p>

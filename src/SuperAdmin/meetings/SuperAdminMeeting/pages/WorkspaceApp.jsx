@@ -3,7 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 import WorkspaceSidebar from "../components/WorkspaceSidebar";
-import { WorkspaceModalProvider } from "../components/modals/ModalProvider";
+import {
+  WorkspaceModalProvider,
+  useWorkspaceModal,
+} from "../components/modals/ModalProvider";
 
 import Overview from "./workspace/Overview";
 import Events from "./workspace/Events";
@@ -30,8 +33,32 @@ import BookingPages from "./workspace/BookingPages";
 import Integrations from "./workspace/Integrations";
 import WorkspaceSettings from "./workspace/WorkspaceSettings";
 
+// A right-docked drawer (Create Event, Compose Email ...) belongs to the page that
+// opened it, so close it whenever the user switches to another page.
+function CloseModalOnNavigate({ tab }) {
+  const { closeModal } = useWorkspaceModal();
+  useEffect(() => {
+    closeModal();
+  }, [tab, closeModal]);
+  return null;
+}
+
+// Every page id this shell can render. The active one is kept in the URL
+// (?ws=events) so a browser refresh stays on the same sub-page.
+const VALID_TABS = [
+  "overview", "events", "booking-pages", "instant-meeting", "summaries",
+  "meeting-reports", "task-orbit", "nt-ask", "nt-meetings", "nt-notes",
+  "nt-resources", "nt-workflows", "nt-tasks", "nt-activity", "calendar",
+  "calendar-sync", "email", "my-schedules", "shared-with-me", "reminders",
+  "contacts", "availability", "integrations", "workspace-settings",
+];
+const TAB_PARAM = "ws";
+const TAB_STORAGE_KEY = "ws_active_tab";
+
 export default function WorkspaceApp() {
   const [tab, setTab] = useState("overview");
+  // false until the saved tab has been read, so the page never flashes "Overview" first
+  const [tabReady, setTabReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Desktop: inner Workspace sidebar collapsed to an icon rail (page area takes the freed width)
   const [sbCollapsed, setSbCollapsed] = useState(false);
@@ -97,6 +124,43 @@ export default function WorkspaceApp() {
       document.body.style.overflow = prevOverflow;
     };
   }, [sidebarOpen]);
+
+  // ── Restore the sub-page after a browser refresh ───────────────────────
+  useEffect(() => {
+    try {
+      let saved = new URLSearchParams(window.location.search).get(TAB_PARAM);
+      if (!saved) {
+        const nav = performance.getEntriesByType?.("navigation")?.[0];
+        if (nav?.type === "reload") saved = sessionStorage.getItem(TAB_STORAGE_KEY);
+      }
+      if (saved && VALID_TABS.includes(saved)) setTab(saved);
+    } catch (e) {
+      /* storage / URL unavailable — fall back to Overview */
+    }
+    setTabReady(true);
+  }, []);
+
+  // Keep the URL (and a session copy) in step with the active sub-page
+  useEffect(() => {
+    if (!tabReady) return;
+    try {
+      sessionStorage.setItem(TAB_STORAGE_KEY, tab);
+    } catch (e) {
+      /* ignore */
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (tab === "overview") url.searchParams.delete(TAB_PARAM);
+      else url.searchParams.set(TAB_PARAM, tab);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        url.pathname + url.search + url.hash,
+      );
+    } catch (e) {
+      /* ignore */
+    }
+  }, [tab, tabReady]);
 
   // ── Return from Google Calendar OAuth ──────────────────────────────────
   // After the OAuth round-trip the backend 302-redirects the browser back to
@@ -195,6 +259,7 @@ export default function WorkspaceApp() {
 
   return (
     <WorkspaceModalProvider>
+      <CloseModalOnNavigate tab={tab} />
       <div
         className={`workspace-shell${isDark ? " dark" : ""}${sbCollapsed ? " ws-sb-collapsed" : ""}`}
       >
@@ -222,7 +287,7 @@ export default function WorkspaceApp() {
             aria-hidden="true"
           />
         )}
-        {renderPage()}
+        {tabReady ? renderPage() : null}
       </div>
     </WorkspaceModalProvider>
   );

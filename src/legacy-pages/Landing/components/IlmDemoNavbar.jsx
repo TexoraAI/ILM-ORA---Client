@@ -9,6 +9,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { GoogleLogin } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
 import auth from "../../auth";
+import { useGroupAdminRedirect } from "@/utils/groupAdmin";
 import ProfileDetailsForm from "../common/ProfileDetailsForm";
 import { PLAN_SETS } from "../Company/Pricing";
 import CompleteProfile from "../common/CompleteProfile";
@@ -325,6 +326,7 @@ function LoginModal({ onClose, onGoogleSuccess }) {
     const r = (role || "").toUpperCase();
     switch (r) {
       case "SUPER_ADMIN": navigate("/superadmin", { replace: true }); break;
+      case "GROUP_ADMIN": navigate("/group-manager", { replace: true }); break;
       default: navigate("/onboarding", { replace: true });
     }
   };
@@ -623,6 +625,7 @@ function CertMenuItem({ item, onGo }) {
 }
 /* ─── Main Demo Page ─────────────────────────────────────────────────────── */
 export default function IlmOraDemoPage() {
+  useGroupAdminRedirect();
   const navigate = useNavigate();
   const [showLogin, setShowLogin] = useState(false);
   const [showRolePopup, setShowRolePopup] = useState(false);

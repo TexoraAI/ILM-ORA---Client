@@ -14,7 +14,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Ban, Check, Link2, Pencil, Plus, Rocket, Send, X } from "lucide-react";
 import { useStaff } from "@/staff/StaffContext";
 import { normalizeContact } from "./ContactsPanel";
-import { listLeadQuotes, withdrawQuote, dealErrorMessage, getErrorStatus } from "../deal/quotesApi";
+import { listLeadQuotes, withdrawQuote, approveQuote, dealErrorMessage, getErrorStatus } from "../deal/quotesApi";
 import {
   PAYMENT_LINK_STAGES,
   QUOTE_CREATE_STAGES,
@@ -33,6 +33,8 @@ import QuoteDialog from "../deal/QuoteDialog";
 import SendQuoteDialog from "../deal/SendQuoteDialog";
 import PaymentLinkDialog from "../deal/PaymentLinkDialog";
 import StartTrialDialog from "../deal/StartTrialDialog";
+import RejectQuoteDialog from "../deal/RejectQuoteDialog";
+import { useCrmFlags } from "../data/crmFlags";
 import shared from "./leads.module.css";
 import styles from "../deal/deal.module.css";
 
@@ -79,11 +81,13 @@ function trialMessage(result) {
   return `${text} The chosen contact will receive an email to set a password.`;
 }
 
-function QuoteItem({ q, stage, mayQuote, busyId, onEdit, onSend, onLink, onWithdraw }) {
+function QuoteItem({ q, stage, mayQuote, busyId, onEdit, onSend, onLink, onWithdraw, mayApprove, onApprove, onReject, settled }) {
   const status = typeof q.status === "string" ? q.status : "";
   const live = hasLiveLink(q);
   const hasLinkData = typeof q.paymentLinkUrl === "string" && q.paymentLinkUrl !== "";
-  const sendStageOk = QUOTE_SEND_STAGES.includes(stage);
+  const rejected = status === "DRAFT" && Number(q.discountPercent) > 0 && !q.approvedAt;
+  const rejectReason = q.rejectReason || q.rejectionReason || q.rejectedReason || "";
+  const sendStageOk = QUOTE_SEND_STAGES.includes(stage) && !rejected;
   const linkStageOk = PAYMENT_LINK_STAGES.includes(stage);
   const busy = busyId !== "";
   const thisBusy = busyId === String(q.id);
@@ -118,6 +122,30 @@ function QuoteItem({ q, stage, mayQuote, busyId, onEdit, onSend, onLink, onWithd
 
       {typeof q.notes === "string" && q.notes.trim() ? <p className={styles.quoteNotes}>{q.notes}</p> : null}
 
+      {Number(q.discountPercent) > 0 ? (
+        <p className={styles.quoteNotes}>
+          Discount {Number(q.discountPercent)}% on {paiseToDisplay(q.listPricePaise)}
+          {q.approvedAt ? `. Approved ${formatWhenIst(q.approvedAt)}` : ""}
+          {rejected ? ". Not approved. Change the price, discount, plan or seats to ask again." : ""}
+        </p>
+      ) : null}
+
+      {rejected && rejectReason ? <p className={styles.quoteNotes}>Discount rejected: {rejectReason}</p> : null}
+
+      {status === "PENDING_APPROVAL" && (mayApprove || mayQuote) ? (
+        <div className={styles.quoteActions}>
+          {mayApprove ? (
+            <>
+              <button type="button" className={styles.linkBtn} onClick={() => onApprove(q)} disabled={busy}>Approve discount</button>
+              <button type="button" className={`${styles.linkBtn} ${styles.linkBtnDanger}`} onClick={() => onReject(q)} disabled={busy}>Reject</button>
+            </>
+          ) : null}
+          {mayQuote ? (
+            <button type="button" className={`${styles.linkBtn} ${styles.linkBtnDanger}`} onClick={() => onWithdraw(q)} disabled={busy}>Withdraw</button>
+          ) : null}
+        </div>
+      ) : null}
+
       {status === "PAID" ? (
         <p className={styles.paidLine}>
           {q.paidAt ? `Paid on ${formatWhenIst(q.paidAt)}` : "Paid"} &middot; {paidAmount}
@@ -134,7 +162,7 @@ function QuoteItem({ q, stage, mayQuote, busyId, onEdit, onSend, onLink, onWithd
         </p>
       ) : null}
 
-      {mayQuote && status === "DRAFT" ? (
+      {mayQuote && status === "DRAFT" && !settled ? (
         <>
           <div className={styles.quoteActions}>
             <button type="button" className={styles.linkBtn} onClick={() => onEdit(q)} disabled={busy}>
@@ -157,7 +185,7 @@ function QuoteItem({ q, stage, mayQuote, busyId, onEdit, onSend, onLink, onWithd
               {thisBusy ? "Working…" : "Withdraw"}
             </button>
           </div>
-          {!sendStageOk ? <p className={styles.hint}>The lead must be in Proposal or Negotiation to send this quote.</p> : null}
+          {!sendStageOk && !rejected ? <p className={styles.hint}>The lead must be in Proposal or Negotiation to send this quote.</p> : null}
         </>
       ) : null}
 
@@ -187,6 +215,7 @@ function QuoteItem({ q, stage, mayQuote, busyId, onEdit, onSend, onLink, onWithd
 export default function LeadDealPanel({ lead, canWrite, isManager, onChanged }) {
   const titleId = useId();
   const { can } = useStaff();
+  const flags = useCrmFlags();
 
   const leadId = lead && lead.id !== undefined && lead.id !== null ? String(lead.id) : "";
   const stage = lead && typeof lead.stage === "string" ? lead.stage : "";
@@ -285,6 +314,26 @@ export default function LeadDealPanel({ lead, canWrite, isManager, onChanged }) 
   }, [load]);
 
   const closeDialog = () => setDialog(null);
+
+  const approve = async (q) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyId(String(q.id));
+    setActionError("");
+    try {
+      await approveQuote(q.id);
+      if (!mountedRef.current) return;
+      setNotice(`Discount on ${q.quoteNumber || "the quote"} approved.`);
+      refreshAfter();
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setActionError(dealErrorMessage(err));
+      if (getErrorStatus(err) === 409) load({ silent: true });
+    } finally {
+      busyRef.current = false;
+      if (mountedRef.current) setBusyId("");
+    }
+  };
 
   const withdraw = async (q) => {
     if (busyRef.current) return;
@@ -442,12 +491,16 @@ export default function LeadDealPanel({ lead, canWrite, isManager, onChanged }) 
                 key={String(q.id)}
                 q={q}
                 stage={stage}
+                settled={isWon || list.some((item) => item.status === "PAID")}
                 mayQuote={mayQuote}
                 busyId={busyId}
                 onEdit={(quote) => setDialog({ type: "edit", quote })}
                 onSend={(quote) => setDialog({ type: "send", quote })}
                 onLink={(quote) => setDialog({ type: "link", quote })}
                 onWithdraw={withdraw}
+                mayApprove={flags.discount && Boolean(isManager) && !archived && can("quotes:edit")}
+                onApprove={approve}
+                onReject={(quote) => setDialog({ type: "reject", quote })}
               />
             ))}
           </ul>
@@ -455,10 +508,22 @@ export default function LeadDealPanel({ lead, canWrite, isManager, onChanged }) 
       </div>
 
       {dialog && dialog.type === "new" && canNew ? (
-        <QuoteDialog lead={lead} quote={null} onClose={closeDialog} onDone={onQuoteSaved} onStale={refreshAfter} />
+        <QuoteDialog discountOn={flags.discount} lead={lead} quote={null} onClose={closeDialog} onDone={onQuoteSaved} onStale={refreshAfter} />
       ) : null}
       {dialog && dialog.type === "edit" && mayQuote ? (
-        <QuoteDialog lead={lead} quote={dialog.quote} onClose={closeDialog} onDone={onQuoteSaved} onStale={refreshAfter} />
+        <QuoteDialog discountOn={flags.discount} lead={lead} quote={dialog.quote} onClose={closeDialog} onDone={onQuoteSaved} onStale={refreshAfter} />
+      ) : null}
+      {dialog && dialog.type === "reject" ? (
+        <RejectQuoteDialog
+          quote={dialog.quote}
+          onClose={closeDialog}
+          onDone={() => {
+            setDialog(null);
+            setNotice("Discount rejected.");
+            refreshAfter();
+          }}
+          onStale={refreshAfter}
+        />
       ) : null}
       {dialog && dialog.type === "send" && mayQuote ? (
         <SendQuoteDialog

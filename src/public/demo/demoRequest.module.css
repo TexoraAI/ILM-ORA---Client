@@ -348,3 +348,53 @@
   border: 0;
   pointer-events: none;
 }
+
+/* ── CRM lead form: checkbox groups for per-interest questions ──
+   Used only when NEXT_PUBLIC_CRM_LEAD_FORM is "true". */
+.chipGroup {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chipGroup legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--demo-surface, #fff);
+  border: 1.5px solid var(--demo-border, #e5d9c8);
+  border-radius: 10px;
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--demo-text, #1e293b);
+  cursor: pointer;
+}
+
+.chip input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #f97316;
+  cursor: pointer;
+}
+
+.chip:focus-within {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}

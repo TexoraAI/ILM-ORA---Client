@@ -2,10 +2,10 @@
 
 // Picks the frame for the /staff pages.
 //  - Super admin: the pages open INSIDE the Super admin panel (its sidebar + top bar), with a
-//    "Staff" sub sidebar on the left of the content (Sales CRM, Trainer Review, Content Manager,
-//    Super admin modules), exactly like Workspace / Workshops.
+//    "Sales CRM" sub sidebar on the left of the content, exactly like Workspace / Workshops.
 //  - Any other staff user: the normal staff shell (StaffShell), unchanged.
 // UI only. Which items are visible still comes from menu.js (permissions are untouched).
+import { useCrmFlags } from "./data/crmFlags";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Briefcase, Menu as MenuIcon } from "lucide-react";
@@ -18,7 +18,9 @@ import { SaasProvider } from "@/SuperAdmin/context/SaasContext";
 import { useTheme } from "@/SuperAdmin/context/ThemeContext";
 import { useStaff } from "./StaffContext";
 import StaffShell from "./StaffShell";
-import { getVisibleModules, getItemLabel, isItemActive } from "./menu";
+import ViewAsSelect from "./ViewAsSelect";
+import { useUnread } from "./sales/useUnread";
+import { getVisibleMenu, getItemLabel, isItemActive } from "./menu";
 import styles from "./staff.module.css";
 
 const SUBNAV_KEY = "staff_subnav_collapsed";
@@ -102,29 +104,19 @@ function writeFlag(key, value) {
 function SalesSubNav({ staff, dark }) {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const unread = useUnread();
+  const flags = useCrmFlags();
 
   useEffect(() => {
     setCollapsed(readFlag(SUBNAV_KEY));
   }, []);
 
-  // Modules (Overview, Sales CRM, Trainer Review, Content Manager, Super admin) from menu.js.
-  // Each section becomes one block; the first block of a module is titled with the module name.
-  const blocks = [];
-  getVisibleModules(staff).forEach((mod) => {
-    mod.sections.forEach((section, i) => {
-      let title = null;
-      if (mod.key !== "overview") {
-        title = i === 0 ? mod.label : `${mod.label} · ${section.title || "Main"}`;
-      }
-      blocks.push({ key: `${mod.key}-${i}`, title, items: section.items });
-    });
-  });
-
   // Best matching item (longest href) is the active one, so /staff/leads/12 marks "Leads" only.
+  const groups = getVisibleMenu({ ...staff, flags });
   let activeKey = null;
   let activeLen = -1;
-  blocks.forEach((b) =>
-    b.items.forEach((item) => {
+  groups.forEach((g) =>
+    g.items.forEach((item) => {
       if (isItemActive(item, pathname) && item.href.length > activeLen) {
         activeKey = item.key;
         activeLen = item.href.length;
@@ -133,12 +125,12 @@ function SalesSubNav({ staff, dark }) {
   );
 
   return (
-    <nav className={`${styles.sxNav} ${dark ? styles.sxDark : ""} ${collapsed ? styles.sxNavCollapsed : ""}`} aria-label="Staff navigation">
+    <nav className={`${styles.sxNav} ${dark ? styles.sxDark : ""} ${collapsed ? styles.sxNavCollapsed : ""}`} aria-label="Sales CRM navigation">
       <div className={styles.sxHead}>
         <span className={styles.sxHeadIcon} aria-hidden="true">
           <Briefcase size={16} />
         </span>
-        <span className={styles.sxHeadTitle}>Staff</span>
+        <span className={styles.sxHeadTitle}>Sales CRM</span>
         <button
           type="button"
           className={styles.sxToggle}
@@ -154,11 +146,11 @@ function SalesSubNav({ staff, dark }) {
         </button>
       </div>
 
-      {blocks.map((block) => (
-        <div key={block.key} className={styles.sxGroup}>
-          {block.title && <div className={styles.sxGroupTitle}>{block.title}</div>}
+      {groups.map((group) => (
+        <div key={group.key} className={styles.sxGroup}>
+          <div className={styles.sxGroupTitle}>{group.title || "Main"}</div>
           <ul className={styles.list}>
-            {block.items.map((item) => {
+            {group.items.map((item) => {
               const Icon = item.icon;
               const label = getItemLabel(item, staff);
               if (!item.ready) {
@@ -183,6 +175,7 @@ function SalesSubNav({ staff, dark }) {
                   >
                     <Icon size={16} aria-hidden="true" />
                     <span className={styles.itemLabel}>{label}</span>
+                    {item.key === "team-messages" && unread ? <span className={styles.soon}>{unread}</span> : null}
                   </Link>
                 </li>
               );
@@ -201,6 +194,7 @@ function FrameBody({ staff, children }) {
     <div className={`${styles.sxWrap} ${dark ? styles.sxWrapDark : ""}`}>
       <SalesSubNav staff={staff} dark={dark} />
       <main className={styles.sxContent}>
+        <ViewAsSelect />
         <div className={styles.contentInner}>{children}</div>
       </main>
     </div>

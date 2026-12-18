@@ -7,6 +7,9 @@ import { ModalShell, describeError } from "./ConfirmDialog";
 import styles from "./members.module.css";
 import BatchSelect from "./BatchSelect";
 import useBatchOptions from "./useBatchOptions";
+import SkillsField from "./SkillsField";
+import useSkillCatalog from "./useSkillCatalog";
+import { skillServerMessage } from "@/members/skillsApi";
 
 // Batch code rules (the server checks them again).
 const BATCH_CODE_PATTERN = /^[A-Za-z0-9_-]+$/;
@@ -45,6 +48,9 @@ export default function AddMemberDialog({ onClose, onAdded }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState(""); // outcome text, no personal data
   const batchOpts = useBatchOptions();
+  const [skills, setSkills] = useState([]);
+  const isTrainer = role === "TRAINER";
+  const catalog = useSkillCatalog(isTrainer);
   const busyRef = useRef(false);
   const mounted = useRef(true);
 
@@ -61,7 +67,7 @@ export default function AddMemberDialog({ onClose, onAdded }) {
     if (el) el.focus();
   }, [result]);
 
-  const hasData = email.trim() !== "" || name.trim() !== "" || batch.trim() !== "";
+  const hasData = email.trim() !== "" || name.trim() !== "" || batch.trim() !== "" || (isTrainer && skills.length > 0);
   const chosenBatch = batchOpts.options.find((o) => o.code === batch.trim());
   const noTrainerNote = role === "STUDENT" && !!chosenBatch && !chosenBatch.hasTrainer;
   const canDismissByOutside = !hasData && !busy;
@@ -88,6 +94,7 @@ export default function AddMemberDialog({ onClose, onAdded }) {
       setError("Batch code can only use letters, digits, - and _");
       return;
     }
+    const sendSkills = isTrainer && skills.length > 0;
     busyRef.current = true;
     setBusy(true);
     setError("");
@@ -95,16 +102,19 @@ export default function AddMemberDialog({ onClose, onAdded }) {
       const body = { email: cleanEmail, role };
       if (cleanName) body.name = cleanName;
       if (cleanBatch) body.batchRef = cleanBatch;
+      if (sendSkills) body.skills = skills;
       const res = await addMember(body);
       if (!mounted.current) return;
       setResult(outcomeText(res, cleanBatch !== ""));
       setEmail("");
       setName("");
       setBatch("");
+      setSkills([]);
       if (onAdded) onAdded();
     } catch (err) {
       if (!mounted.current) return;
-      setError(batchServerText(err) || describeError(err, "add").message); // typed values stay
+      const skillText = sendSkills ? skillServerMessage(err) : "";
+      setError(batchServerText(err) || skillText || describeError(err, "add").message); // typed values stay
     } finally {
       busyRef.current = false;
       if (mounted.current) setBusy(false);
@@ -197,6 +207,16 @@ export default function AddMemberDialog({ onClose, onAdded }) {
               <option value="TRAINER">Trainer</option>
             </select>
           </div>
+          {isTrainer ? (
+            <SkillsField
+              id="members-add-skills"
+              label="Skills (optional)"
+              catalog={catalog}
+              value={skills}
+              onChange={setSkills}
+              disabled={busy}
+            />
+          ) : null}
           <BatchSelect
             id="members-add-batch"
             value={batch}

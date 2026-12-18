@@ -9,6 +9,7 @@
 // onStale(): a 404/409 answer means the quote or lead changed under us; the panel reloads in the background.
 import { useEffect, useId, useRef, useState } from "react";
 import { DialogShell } from "../leads/StageDialog";
+import { useCrmFlags } from "../data/crmFlags";
 import { createQuote, updateQuote, dealErrorMessage, getErrorStatus } from "./quotesApi";
 import {
   AMOUNT_MAX_PAISE,
@@ -32,12 +33,13 @@ import styles from "./deal.module.css";
 const DEFAULT_VALID_DAYS = 14; // a new quote is pre-filled with a date 14 days ahead (the person can change it)
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function startValues(lead, quote) {
+function startValues(lead, quote, discountOn) {
   if (quote) {
     return {
+      discount: discountOn && quote.discountPercent != null ? String(Number(quote.discountPercent)) : "",
       planCode: matchPlanCode(quote.planCode),
       seats: quote.seats === null || quote.seats === undefined ? "" : String(quote.seats),
-      amount: paiseToRupees(quote.amountPaise),
+      amount: paiseToRupees(discountOn && quote.listPricePaise != null ? quote.listPricePaise : quote.amountPaise),
       validUntil: typeof quote.validUntil === "string" ? quote.validUntil.slice(0, 10) : "",
       notes: typeof quote.notes === "string" ? quote.notes : "",
     };
@@ -45,6 +47,7 @@ function startValues(lead, quote) {
   const plannedSeats = Number(lead && lead.plannedSeats);
   const seatsOk = Number.isInteger(plannedSeats) && plannedSeats >= SEATS_MIN && plannedSeats <= SEATS_MAX;
   return {
+    discount: "",
     planCode: matchPlanCode(lead && lead.plannedPlan),
     seats: seatsOk ? String(plannedSeats) : "",
     amount: "",
@@ -53,10 +56,12 @@ function startValues(lead, quote) {
   };
 }
 
-export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
+export default function QuoteDialog({ lead, quote, onClose, onDone, onStale, discountOn = false }) {
   const uid = useId();
   const editing = Boolean(quote);
-  const original = useRef(startValues(lead, quote));
+  // Step 10C: a plan with a price in CRM settings sets the amount on the server, so no price is typed here.
+  const flags = useCrmFlags();
+  const original = useRef(startValues(lead, quote, discountOn));
   const bounds = useRef({ min: todayIst(), max: addDaysIst(VALID_DAYS_MAX) });
   const [values, setValues] = useState(original.current);
   const [errors, setErrors] = useState({});
@@ -71,6 +76,9 @@ export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
       mountedRef.current = false;
     };
   }, []);
+
+  const planPrice = (flags.prices || {})[String(values.planCode || "").toUpperCase()];
+  const priced = Boolean(planPrice && planPrice.paise > 0 && planPrice.basis);
 
   const dirty = Object.keys(original.current).some((k) => values[k] !== original.current[k]);
   const setValue = (key, value) => {
@@ -96,10 +104,18 @@ export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
       else parsed.seats = n;
     }
 
-    const money = parseRupees(values.amount);
-    if (money.error) found.amount = money.error;
-    else if (money.paise > AMOUNT_MAX_PAISE) found.amount = "The amount is too large";
-    else parsed.amountPaise = money.paise;
+    if (!priced) {
+      const money = parseRupees(values.amount);
+      if (money.error) found.amount = money.error;
+      else if (money.paise > AMOUNT_MAX_PAISE) found.amount = "The amount is too large";
+      else parsed.amountPaise = money.paise;
+    }
+
+    if (discountOn) {
+      const d = values.discount.trim() || "0";
+      if (!/^\d{1,3}(\.\d{1,2})?$/.test(d) || Number(d) > 100) found.discount = "Enter a percentage from 0 to 100";
+      else parsed.discountPercent = Number(d);
+    }
 
     const date = values.validUntil.trim();
     const dateChanged = !editing || date !== original.current.validUntil;
@@ -121,7 +137,7 @@ export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
     const { found, parsed } = check();
     setErrors(found);
     setMessage("");
-    const firstKey = ["planCode", "seats", "amount", "validUntil", "notes"].find((k) => found[k]);
+    const firstKey = ["planCode", "seats", "amount", "discount", "validUntil", "notes"].find((k) => found[k]);
     if (firstKey) {
       const el = document.getElementById(`${uid}-${firstKey}`);
       if (el) el.focus();
@@ -134,7 +150,14 @@ export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
       body = {};
       if (parsed.planCode !== original.current.planCode) body.planCode = parsed.planCode;
       if (parsed.seats !== Number(original.current.seats)) body.seats = parsed.seats;
-      if (parsed.amountPaise !== quote.amountPaise) body.amountPaise = parsed.amountPaise;
+      if (discountOn) {
+        if (priced) {
+          if (values.discount !== original.current.discount) body.discountPercent = parsed.discountPercent;
+        } else if (values.amount !== original.current.amount || values.discount !== original.current.discount) {
+          body.listPricePaise = parsed.amountPaise;
+          body.discountPercent = parsed.discountPercent;
+        }
+      } else if (!priced && parsed.amountPaise !== quote.amountPaise) body.amountPaise = parsed.amountPaise;
       if (parsed.validUntil !== original.current.validUntil) body.validUntil = parsed.validUntil;
       if (notes !== original.current.notes.trim()) body.notes = notes === "" ? null : notes;
       if (Object.keys(body).length === 0) {
@@ -145,7 +168,9 @@ export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
       body = {
         planCode: parsed.planCode,
         seats: parsed.seats,
-        amountPaise: parsed.amountPaise,
+        ...(discountOn
+          ? { ...(priced ? {} : { listPricePaise: parsed.amountPaise }), discountPercent: parsed.discountPercent }
+          : priced ? {} : { amountPaise: parsed.amountPaise }),
         validUntil: parsed.validUntil,
       };
       if (notes) body.notes = notes;
@@ -254,9 +279,17 @@ export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
           )}
         </div>
 
+        {priced ? (
+          <div className={shared.field}>
+            <span className={shared.label}>Price</span>
+            <p className={styles.fieldHint}>
+              {`The price comes from the plan: ${paiseToDisplay(planPrice.paise)} ${planPrice.basis === "PER_SEAT" ? "per seat" : "per plan"} for 12 months. The amount is worked out when you save.`}
+            </p>
+          </div>
+        ) : (
         <div className={shared.field}>
           <label htmlFor={`${uid}-amount`} className={shared.label}>
-            Amount in rupees <span className={shared.req}>*</span>
+            {discountOn ? "List price in rupees" : "Amount in rupees"} <span className={shared.req}>*</span>
           </label>
           <input
             id={`${uid}-amount`}
@@ -280,6 +313,17 @@ export default function QuoteDialog({ lead, quote, onClose, onDone, onStale }) {
             </p>
           )}
         </div>
+        )}
+
+        {discountOn ? (
+          <div className={shared.field}>
+            <label htmlFor={`${uid}-discount`} className={shared.label}>Discount %</label>
+            <input id={`${uid}-discount`} type="text" inputMode="decimal" autoComplete="off"
+              className={`${shared.input} ${errors.discount ? shared.inputError : ""}`}
+              value={values.discount} onChange={(e) => setValue("discount", e.target.value)} />
+            {errors.discount ? <p className={shared.fieldError} role="alert">{errors.discount}</p> : null}
+          </div>
+        ) : null}
 
         <div className={shared.field}>
           <label htmlFor={`${uid}-validUntil`} className={shared.label}>

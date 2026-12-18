@@ -49,6 +49,19 @@ const AVAILABILITY_MAP = {
   "Out of office": "OUT_OF_OFFICE",
 };
 
+// Server messages that expose internals (SQL, stack traces ...) are never shown
+// to the user; they get the friendly fallback instead. The full error is still
+// logged to the console for developers.
+const TECHNICAL_RE =
+  /(could not execute|\bsql\b|exception|error:|insert into|update .* set|constraint|transaction|hibernate|jdbc|stack ?trace|\borg\.|\bjava\.|null ?pointer|\bat [\w.$]+\()/i;
+function friendlyError(err, fallback) {
+  const d = err?.response?.data;
+  const raw = typeof d === "string" ? d : d?.error || d?.message || "";
+  if (!raw || typeof raw !== "string" || raw.length > 160 || TECHNICAL_RE.test(raw))
+    return fallback;
+  return raw;
+}
+
 const WorkspaceModalContext = createContext(null);
 
 export function useWorkspaceModal() {
@@ -72,8 +85,17 @@ export function WorkspaceModalProvider({ children }) {
       setModal({ type: "event", props: { eventToEdit, onCreated } }),
     [],
   );
+  // openScheduleForm(null, onCreated) is how MySchedules calls it, so accept a
+  // refresh callback as the 2nd argument (it used to be dropped silently).
   const openScheduleForm = useCallback(
-    (props) => setModal({ type: "schedule", props: props || {} }),
+    (first, second) =>
+      setModal({
+        type: "schedule",
+        props: {
+          ...(first && typeof first === "object" && !first.nativeEvent ? first : {}),
+          ...(typeof second === "function" ? { onCreated: second } : {}),
+        },
+      }),
     [],
   );
   // const openEmailComposer = useCallback(
@@ -155,8 +177,8 @@ export function WorkspaceModalProvider({ children }) {
             .catch((err) => {
               console.error("Failed to create event:", err);
               showToast(
-                err.response?.data?.error ||
-                  "Could not create event. Please try again.",
+                friendlyError(err, "Could not create event. Please try again."),
+                "error",
               );
             });
         }}
@@ -167,7 +189,7 @@ export function WorkspaceModalProvider({ children }) {
       <ScheduleForm
         onClose={close}
         onSubmit={(data) => {
-          createSchedule(data)
+          return createSchedule(data)
             .then((res) => {
               close();
               const created = res.data;
@@ -181,8 +203,8 @@ export function WorkspaceModalProvider({ children }) {
             .catch((err) => {
               console.error("Failed to create schedule:", err);
               showToast(
-                err.response?.data?.error ||
-                  "Could not create schedule. Please try again.",
+                friendlyError(err, "Could not save the schedule. Please try again."),
+                "error",
               );
             });
         }}
@@ -194,6 +216,7 @@ export function WorkspaceModalProvider({ children }) {
         onClose={close}
         onSubmit={(data) => {
           const form = new FormData();
+          if (data.from) form.append("fromEmail", data.from);
           form.append("subject", data.subject || "");
           form.append("body", data.message || "");
           (data.to || []).forEach((email) => form.append("toEmails", email));
@@ -206,7 +229,8 @@ export function WorkspaceModalProvider({ children }) {
           const request =
             data.action === "draft" ? draftEmail(form) : sendEmail(form);
 
-          request
+          // resolves true/false so the composer can show a busy state and re-enable on failure
+          return request
             .then((res) => {
               close();
               if (data.action === "draft") {
@@ -217,13 +241,15 @@ export function WorkspaceModalProvider({ children }) {
                 showToast("Email sent successfully");
               }
               modal.props.onSent?.(res.data);
+              return true;
             })
             .catch((err) => {
               console.error("Failed to save/send email:", err);
               showToast(
-                err.response?.data?.error ||
-                  "Could not save or send this email. Please try again.",
+                friendlyError(err, "Could not save or send this email. Please try again."),
+                "error",
               );
+              return false;
             });
         }}
       />
@@ -268,10 +294,13 @@ export function WorkspaceModalProvider({ children }) {
                 err,
               );
               showToast(
-                err.response?.data?.error ||
-                  (isEdit
+                friendlyError(
+                  err,
+                  isEdit
                     ? "Could not update contact. Please try again."
-                    : "Could not add contact. Please try again."),
+                    : "Could not add contact. Please try again.",
+                ),
+                "error",
               );
             });
         }}

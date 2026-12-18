@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useRef, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 /* -----------------------------------------------------------------------
  * Shared toast/notification system.
@@ -21,12 +21,14 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const idRef = useRef(0);
 
-  const showToast = useCallback((message) => {
+  // showToast("Saved")            -> success toast (green check)
+  // showToast("Failed", "error")   -> error toast (red X, stays a little longer)
+  const showToast = useCallback((message, type = "success") => {
     const id = ++idRef.current;
-    setToasts((t) => [...t, { id, message }]);
+    setToasts((t) => [...t, { id, message, type }]);
     setTimeout(() => {
       setToasts((t) => t.filter((toast) => toast.id !== id));
-    }, 2600);
+    }, type === "error" ? 5000 : 2600);
   }, []);
 
   return (
@@ -34,8 +36,12 @@ export function ToastProvider({ children }) {
       {children}
       <div className="toast-stack" role="status" aria-live="polite">
         {toasts.map((t) => (
-          <div className="toast-item" key={t.id}>
-            <CheckCircle2 size={16} />
+          <div
+            className={`toast-item${t.type === "error" ? " is-error" : ""}`}
+            key={t.id}
+            role={t.type === "error" ? "alert" : undefined}
+          >
+            {t.type === "error" ? <XCircle size={16} /> : <CheckCircle2 size={16} />}
             <span>{t.message}</span>
           </div>
         ))}

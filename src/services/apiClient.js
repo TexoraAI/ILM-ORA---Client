@@ -1,6 +1,7 @@
 "use client";
 
 import axios from "axios";
+import { blockForGroupAdmin } from "@/utils/groupAdmin";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 
@@ -15,6 +16,7 @@ const PUBLIC_PATHS = [
 ];
 
 const apiClient = axios.create({ baseURL: API_BASE_URL });
+apiClient.interceptors.request.use(blockForGroupAdmin);
 
 // REQUEST: attach Bearer token, unless the call opts out with config.noAuth
 // (same convention as authService.js).
@@ -39,7 +41,7 @@ apiClient.interceptors.response.use(
   (error) => {
     const serverMsg = String(error?.response?.data?.message || "");
     const isInfraError = /redis/i.test(serverMsg);
-    if (error?.response?.status === 401 && typeof window !== "undefined" && !isInfraError) {
+    if (error?.response?.status === 401 && typeof window !== "undefined" && !isInfraError && process.env.NEXT_PUBLIC_STAFF_MOCK !== "true") {
       localStorage.removeItem("lms_token");
       if (!PUBLIC_PATHS.includes(window.location.pathname)) {
         window.location.href = "/login";

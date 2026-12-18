@@ -21,6 +21,7 @@ import {
   stageLabel,
   stageTone,
   sourceLabel,
+  interestLabel,
   priorityLabel,
   priorityTone,
 } from "./leadConstants";
@@ -517,7 +518,9 @@ export default function LeadsList() {
                   <th scope="col">Stage</th>
                   <th scope="col">Priority</th>
                   <th scope="col">Source</th>
+                  <th scope="col">Interest</th>
                   <th scope="col">Owner</th>
+                  <th scope="col">Attempts</th>
                   <th scope="col">Next follow-up</th>
                   <th scope="col">Created</th>
                 </tr>
@@ -550,6 +553,7 @@ export default function LeadsList() {
                       <Badge tone={priorityTone(lead.priority)}>{priorityLabel(lead.priority)}</Badge>
                     </td>
                     <td data-label="Source">{sourceLabel(lead.source)}</td>
+                    <td data-label="Interest">{lead.interest ? interestLabel(lead.interest) : "—"}</td>
                     <td data-label="Owner">
                       {lead.ownerName ? (
                         lead.ownerName
@@ -557,6 +561,7 @@ export default function LeadsList() {
                         <span className={styles.unassigned}>Unassigned</span>
                       )}
                     </td>
+                    <td data-label="Attempts">{Number.isFinite(Number(lead.contactAttempts)) ? Number(lead.contactAttempts) : 0}</td>
                     <td data-label="Next follow-up" className={styles.cellDate}>
                       {formatDate(lead.nextFollowUpAt)}
                     </td>

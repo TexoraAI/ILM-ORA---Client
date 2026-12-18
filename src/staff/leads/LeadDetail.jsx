@@ -31,6 +31,7 @@ import {
   TWO_WAY_ACTIVITY_KINDS,
   activityLabel,
   allowedStageTargets,
+  interestLabel,
   isClosedStage,
   lossReasonLabel,
   priorityLabel,
@@ -41,6 +42,9 @@ import {
 } from "./leadConstants";
 import ContactsPanel from "./ContactsPanel";
 import LeadDealPanel from "./LeadDealPanel";
+import LeadDemosPanel from "./LeadDemosPanel";
+import CallDialog from "./CallDialog";
+import { useCrmFlags } from "../data/crmFlags";
 import LeadTasksPanel from "@/staff/work/LeadTasksPanel";
 import EmailsPanel from "@/staff/work/EmailsPanel";
 import StageDialog from "./StageDialog";
@@ -82,6 +86,37 @@ function formatDateTime(value) {
 
 function isEmpty(value) {
   return value === null || value === undefined || (typeof value === "string" && value.trim() === "");
+}
+
+// Public form answers arrive as "Label: value" lines. Returns { answers: [[label, value]], rest }.
+function splitFormAnswers(text) {
+  const answers = [];
+  const rest = [];
+  String(text || "")
+    .split(/\r?\n/)
+    .forEach((line) => {
+      const match = line.trim().match(/^([A-Za-z][^:]{0,59}):\s+(\S.*)$/);
+      if (!match) {
+        if (line.trim()) rest.push(line);
+        return;
+      }
+      // "startDate" -> "Start date"
+      const words = match[1].replace(/([a-z])([A-Z])/g, (all, a, b) => `${a} ${b.toLowerCase()}`).replace(/_/g, " ");
+      answers.push([words.charAt(0).toUpperCase() + words.slice(1), match[2]]);
+    });
+  return { answers, rest: rest.join("\n") };
+}
+
+function FormAnswers({ answers }) {
+  return (
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, overflowWrap: "anywhere" }}>
+      {answers.map(([label, value], index) => (
+        <li key={index}>
+          <strong>{label}:</strong> {value}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 // The detail answer is the lead fields plus "contacts" and "activities". A nested { lead: {...} } is accepted too.
@@ -263,12 +298,17 @@ function ActivityForm({ leadId, onAdded, onReload }) {
   );
 }
 
+const CALL_OUTCOME_LABELS = { CONNECTED: "Connected", NO_ANSWER: "No answer", WRONG_NUMBER: "Wrong number", NOT_INTERESTED: "Not interested" };
+
 function ActivityItem({ activity }) {
   const kind = typeof activity.kind === "string" ? activity.kind : "";
   const Icon = KIND_ICONS[kind] || Settings;
   const author = activity.actorName || activity.authorName || "";
   const when = activity.occurredAt || activity.createdAt;
   const body = typeof activity.body === "string" ? activity.body : "";
+  const outcome = activity.callOutcome ? CALL_OUTCOME_LABELS[activity.callOutcome] || activity.callOutcome : "";
+  const unverified = kind === "EMAIL" && body.startsWith("UNVERIFIED SENDER");
+  const form = kind === "FORM_SUBMISSION" ? splitFormAnswers(body) : null;
   const stageMove =
     kind === "STAGE_CHANGE" && (activity.fromStage || activity.toStage)
       ? `${activity.fromStage ? stageLabel(activity.fromStage) : "-"} → ${activity.toStage ? stageLabel(activity.toStage) : "-"}`
@@ -282,13 +322,23 @@ function ActivityItem({ activity }) {
         <div className={styles.activityHead}>
           <span className={styles.activityKind}>{activityLabel(kind)}</span>
           {activity.twoWay ? <span className={`${shared.badge} ${shared.tone_teal}`}>Two-way</span> : null}
+          {outcome ? <span className={`${shared.badge} ${shared.tone_gray}`}>{outcome}</span> : null}
+          {unverified ? <span className={`${shared.badge} ${shared.tone_orange}`}>Unverified sender</span> : null}
           <span className={styles.activityMeta}>
             {author ? `${author} · ` : ""}
             {formatDateTime(when)}
           </span>
         </div>
         {stageMove ? <p className={styles.activityStage}>{stageMove}</p> : null}
-        {body ? <p className={styles.activityBody}>{body}</p> : null}
+        {/* Customer replies are plain text from outside: shown as text only, line breaks kept. */}
+        {form?.answers.length ? (
+          <div className={styles.activityBody}>
+            <strong>Form answers</strong>
+            <FormAnswers answers={form.answers} />
+            {form.rest ? <p style={{ whiteSpace: "pre-wrap" }}>{form.rest}</p> : null}
+          </div>
+        ) : null}
+        {body && !form?.answers.length ? <p className={styles.activityBody} style={kind === "EMAIL" || kind === "FORM_SUBMISSION" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere", ...(unverified ? { borderLeft: "3px solid #d97706", paddingLeft: 8 } : null) } : undefined}>{body}</p> : null}
       </div>
     </li>
   );
@@ -301,6 +351,8 @@ export default function LeadDetail({ leadId: leadIdProp, embedded = false, compa
   const leadId = leadIdProp ?? (Array.isArray(rawId) ? rawId[0] : rawId);
 
   const { me, can, isManager, roleCodes } = useStaff();
+  const flags = useCrmFlags();
+  const [callSeq, setCallSeq] = useState(0); // remounts the tasks panel after a call
 
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -461,6 +513,12 @@ export default function LeadDetail({ leadId: leadIdProp, embedded = false, compa
   const website = typeof lead.website === "string" ? lead.website.trim() : "";
   const websiteIsLink = /^https?:\/\//i.test(website);
   const show = (value) => (isEmpty(value) ? "-" : value);
+  const parsed = splitFormAnswers(lead.needSummary);
+  // Only treat the text as form answers when it clearly is one; a single typed "Note: ..." line stays as it is.
+  const fromForm =
+    parsed.answers.length > 1 ||
+    (parsed.answers.length === 1 && (/^WEBSITE_/.test(lead.source || "") || parsed.answers[0][0] === "How they contacted us"));
+  const needText = fromForm ? parsed.rest : lead.needSummary;
 
   return (
     <div className={styles.page} data-compact={compact ? "true" : undefined}>
@@ -505,12 +563,19 @@ export default function LeadDetail({ leadId: leadIdProp, embedded = false, compa
           </div>
           <p className={styles.headMeta}>
             <span>Source: {sourceLabel(lead.source)}</span>
+            <span>Interest: {lead.interest ? interestLabel(lead.interest) : "-"}</span>
+            <span>Contact attempts: {Number.isFinite(Number(lead.contactAttempts)) ? Number(lead.contactAttempts) : 0}</span>
             <span>
               Owner: {lead.ownerName ? lead.ownerName : <span className={shared.unassigned}>Unassigned</span>}
             </span>
             <span>Created: {formatDate(lead.createdAt)}</span>
           </p>
         </div>
+        {flags.calls && canEditDetails && !["WON", "LOST", "DISQUALIFIED"].includes(lead.stage) ? (
+          <div className={styles.headActions}>
+            <button type="button" className={shared.btnPrimary} onClick={() => setDialog("call")}>Log call</button>
+          </div>
+        ) : null}
         {canEditDetails || canMove || canAssign || canMerge ? (
           <div className={styles.headActions}>
             {canEditDetails ? (
@@ -579,6 +644,15 @@ export default function LeadDetail({ leadId: leadIdProp, embedded = false, compa
                   show(lead.website)
                 )}
               </DetailRow>
+              <DetailRow label="Interest">{lead.interest ? interestLabel(lead.interest) : "-"}</DetailRow>
+              <DetailRow label="Contact attempts">{Number.isFinite(Number(lead.contactAttempts)) ? Number(lead.contactAttempts) : 0}</DetailRow>
+              {lead.relatedLeadId ? (
+                <DetailRow label="Related lead">
+                  <Link href={`/staff/leads/${encodeURIComponent(String(lead.relatedLeadId))}`} className={styles.extLink}>
+                    Open related lead
+                  </Link>
+                </DetailRow>
+              ) : null}
               <DetailRow label="Industry">{show(lead.industry)}</DetailRow>
               <DetailRow label="Company size">{show(lead.companySize)}</DetailRow>
               <DetailRow label="Country">{show(lead.country)}</DetailRow>
@@ -600,8 +674,13 @@ export default function LeadDetail({ leadId: leadIdProp, embedded = false, compa
                 </DetailRow>
               ) : null}
               <DetailRow label="Need summary" wide>
-                {isEmpty(lead.needSummary) ? "-" : <span className={styles.pre}>{lead.needSummary}</span>}
+                {isEmpty(needText) ? "-" : <span className={styles.pre}>{needText}</span>}
               </DetailRow>
+              {fromForm ? (
+                <DetailRow label="Form answers" wide>
+                  <FormAnswers answers={parsed.answers} />
+                </DetailRow>
+              ) : null}
             </dl>
           </section>
 
@@ -614,16 +693,25 @@ export default function LeadDetail({ leadId: leadIdProp, embedded = false, compa
           />
 
           <LeadDealPanel lead={lead} canWrite={mayWrite} isManager={isManager} onChanged={() => afterAction("")} />
+          {flags.demos ? (
+            <LeadDemosPanel key={lead.id} lead={lead} canWrite={canEditDetails} isManager={isManager} onChanged={() => afterAction("")} />
+          ) : null}
         </div>
 
         <div className={styles.column}>
           <LeadTasksPanel
+            key={`tasks-${lead.id}-${callSeq}`}
             leadId={lead.id}
             canWrite={mayWrite}
             canAdd={canEditDetails}
             onChanged={() => afterAction("")}
           />
-          <EmailsPanel leadId={lead.id} contacts={lead.contacts} canWrite={mayWrite} onChanged={() => afterAction("")} />
+          {lead.contacts.some((c) => c && c.unsubscribed === true) ? (
+            <p className={shared.notice} role="status">
+              {lead.contacts.filter((c) => c && c.unsubscribed === true).map((c) => c.fullName || c.email).join(", ")} unsubscribed from emails. The server will not send to them.
+            </p>
+          ) : null}
+          <EmailsPanel leadId={lead.id} contacts={lead.contacts} canWrite={canEditDetails} onChanged={() => afterAction("")} />
 
           <section className={styles.card} aria-labelledby="lead-timeline-title">
             <div className={styles.cardHead}>
@@ -647,6 +735,17 @@ export default function LeadDetail({ leadId: leadIdProp, embedded = false, compa
         </div>
       </div>
 
+      {dialog === "call" && flags.calls && canEditDetails ? (
+        <CallDialog
+          leadId={lead.id}
+          canSendEmail={lead.contacts.some((c) => c && typeof c.email === "string" && c.email.trim() !== "")}
+          onClose={() => setDialog(null)}
+          onDone={(message) => {
+            setCallSeq((n) => n + 1);
+            afterAction(message);
+          }}
+        />
+      ) : null}
       {dialog === "edit" && canEditDetails ? (
         <EditLeadDialog
           lead={lead}

@@ -58,7 +58,19 @@ export function buildDetailsBody(input) {
       return;
     }
   });
+  // A list is sent even when empty (empty = clear); not sent = no change.
+  if (Array.isArray(input.groupSkills)) out.groupSkills = input.groupSkills;
   return out;
+}
+
+// The saved required skills of one batch, read from the admin list. Throws when they cannot be read,
+// so that an unknown value is never treated as "no skills" (saving replaces the whole list).
+export async function getGroupSkills(batchId) {
+  const row = (await listBatches()).find((b) => b && String(b.id) === String(batchId));
+  const list = row ? row.groupSkills : undefined;
+  if (list === null) return [];
+  if (!Array.isArray(list) || !list.every((s) => s && s.key)) throw new Error("Unexpected skills answer");
+  return list;
 }
 
 // PUT /batch/admin/batches/{id}/details -> the updated BatchResponseDTO (status is computed by the server).
@@ -83,6 +95,7 @@ export async function getBatchPeople(batchId) {
   const seen = new Set();
   if (map && typeof map === "object" && !Array.isArray(map)) {
     Object.keys(map).forEach((trainer) => {
+      if (trainer === "trainerSkills") return; // extra key (the trainer's skills), not a trainer email
       const t = typeof trainer === "string" ? trainer.trim() : "";
       if (t && t !== EMPTY_MARKER) trainers.push(t);
       const list = Array.isArray(map[trainer]) ? map[trainer] : [];

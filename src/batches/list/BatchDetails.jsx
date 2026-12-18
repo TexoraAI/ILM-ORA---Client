@@ -18,7 +18,9 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import BatchDialog from "./BatchDialog";
 import ConfirmRemove from "./ConfirmRemove";
 import EditBatchDetailsForm from "./EditBatchDetailsForm";
+import ManagedBy from "./ManagedBy";
 import PeoplePicker from "./PeoplePicker";
+import TasksSection from "@/batches/tasks/TasksSection";
 import {
   addStudents,
   addTrainer,
@@ -420,6 +422,10 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
           </>
         ) : null}
       </section>
+
+      <ManagedBy groupId={batchId} />
+
+      <TasksSection batchId={batchId} role="ADMIN" />
 
       <div className={styles.dialogActions}>
         <button type="button" className={styles.btnGhost} onClick={onClose}>

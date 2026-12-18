@@ -1,11 +1,13 @@
 "use client";
 
 import axios from "axios";
+import { blockForGroupAdmin } from "@/utils/groupAdmin";
 import { sanitizePublicRole } from "../utils/signupErrors";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 
 const api = axios.create({ baseURL: API_BASE_URL });
+api.interceptors.request.use(blockForGroupAdmin);
 
 // ✅ REQUEST INTERCEPTOR
 // api.interceptors.request.use(

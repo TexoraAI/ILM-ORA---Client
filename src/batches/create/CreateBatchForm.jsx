@@ -21,6 +21,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createBatch } from "@/services/batchService";
 import { createBatchFromTemplate } from "@/batches/templates/templatesApi";
+import RequiredSkillsField from "@/batches/skills/RequiredSkillsField";
 import useCourseOptions from "./useCourseOptions";
 import useTemplateOptions from "./useTemplateOptions";
 import { readBatchError } from "./batchErrors";
@@ -127,6 +128,7 @@ export default function CreateBatchForm({ branches, onSubmitted, onError, onCanc
     duration: `${uid}-duration`,
     capacity: `${uid}-capacity`,
     branch: `${uid}-branch`,
+    skills: `${uid}-skills`,
   };
 
   const courses = useCourseOptions();
@@ -141,6 +143,7 @@ export default function CreateBatchForm({ branches, onSubmitted, onError, onCanc
   const [mode, setMode] = useState("");
   const [capacity, setCapacity] = useState("");
   const [branchId, setBranchId] = useState("");
+  const [skillKeys, setSkillKeys] = useState([]);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -287,6 +290,7 @@ export default function CreateBatchForm({ branches, onSubmitted, onError, onCanc
       if (usingTemplate) {
         const body = { templateId: template.id, startDate, batchName: name.trim() };
         if (branchValue !== null) body.branchId = branchValue;
+        if (skillKeys.length) body.groupSkills = skillKeys;
         batch = await createBatchFromTemplate(body);
       } else {
         const body = {
@@ -298,6 +302,7 @@ export default function CreateBatchForm({ branches, onSubmitted, onError, onCanc
         if (courseId.trim()) body.landingCourseId = courseId.trim();
         if (branchValue !== null) body.branchId = branchValue;
         if (capacity.trim()) body.capacity = Number(capacity.trim());
+        if (skillKeys.length) body.groupSkills = skillKeys;
         const res = await createBatch(body);
         batch = res && res.data !== undefined ? res.data : res;
       }
@@ -328,6 +333,7 @@ export default function CreateBatchForm({ branches, onSubmitted, onError, onCanc
     setMode("");
     setCapacity("");
     setBranchId("");
+    setSkillKeys([]);
     setErrors({});
     setMessage("");
     setCreated(null);
@@ -641,6 +647,15 @@ export default function CreateBatchForm({ branches, onSubmitted, onError, onCanc
             </select>
           </Field>
         ) : null}
+
+        <Field
+          id={ids.skills}
+          label="Required skills"
+          optional
+          hint={usingTemplate ? "Leave empty to copy the template's skills." : undefined}
+        >
+          <RequiredSkillsField id={ids.skills} value={skillKeys} onChange={setSkillKeys} disabled={saving} />
+        </Field>
 
         <div className={styles.actions}>
           {typeof onCancel === "function" ? (

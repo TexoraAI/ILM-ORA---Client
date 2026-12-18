@@ -11,8 +11,9 @@ export default function LinkedinCallback() {
   const router = useRouter();
   const ran = useRef(false);
 
-    const redirectByRole = (role) => {
-    router.replace(consumeProductRoute(role, getRoleHomeRoute(role)));
+    const redirectByRole = (role, roleCodes) => {
+    const home = getRoleHomeRoute(role, roleCodes);
+    router.replace(home === "/staff" ? home : consumeProductRoute(role, home));
   };
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function LinkedinCallback() {
               organizationId: check.organizationId || null,
             }),
           );
-          redirectByRole(role);
+          redirectByRole(role, check.roleCodes);
           return;
         }
 

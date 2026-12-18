@@ -68,7 +68,7 @@ const TexoraLogin = () => {
     };
   }, []);
 
-   const redirectByRole = (role) => {
+   const redirectByRole = (role, roleCodes) => {
     // Return to the page that sent a student here (e.g. landing "Start free").
     let ret = null;
     try {
@@ -81,8 +81,8 @@ const TexoraLogin = () => {
       navigate(ret, { replace: true });
       return;
     }
-    const target = getRoleHomeRoute(role);
-    if (target === "/superadmin") {
+    const target = getRoleHomeRoute(role, roleCodes);
+    if (target === "/superadmin" || target === "/staff") {
       navigate(target, { replace: true });
     } else {
       // Open the demo shell (left sidebar + right content). IlmOraDemoPage
@@ -157,7 +157,7 @@ const TexoraLogin = () => {
           }),
         );
         tryRegisterFcm();
-        redirectByRole(role);
+        redirectByRole(role, check.roleCodes);
       } else {
         const { status, message } = auth.getLastLoginError();
         setNotice("");
@@ -223,7 +223,7 @@ const TexoraLogin = () => {
           }),
         );
         tryRegisterFcm();
-        redirectByRole(role);
+        redirectByRole(role, check.roleCodes);
         return;
       }
 

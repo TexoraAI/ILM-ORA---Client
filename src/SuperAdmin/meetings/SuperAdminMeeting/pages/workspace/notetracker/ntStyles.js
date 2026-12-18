@@ -46,6 +46,7 @@ export const NT_CSS = `
 .nt-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:${NT_GAP.md}px}
 .nt-form-stack{display:flex;flex-direction:column;gap:${NT_GAP.md}px}
 .nt-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:${NT_GAP.sm}px}
+.nt-note-actions>*{flex:1 1 0;min-width:84px;justify-content:center}
 .nt-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .nt-table{width:100%;border-collapse:collapse;min-width:680px}
 .nt-runs-split{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:${GRID_GAP.dashRowGrid}px;align-items:start}

@@ -1,10 +1,15 @@
-// Staff manager dashboard route. Server component: it only sets the route config and wraps the client screen.
+// Staff dashboard route. Server component: it only sets the route config and wraps the client screen.
+// Sample mode: unchanged. Otherwise LiveDashboard: managers get GET /dashboard, executives GET /dashboard/me.
 export const dynamic = "force-dynamic";
 
 import { Suspense } from "react";
 import StaffGate from "@/staff/StaffGate";
 import DashboardPage from "@/staff/manager/DashboardPage";
 import styles from "@/staff/manager/manager.module.css";
+import ModeSwitch from "@/staff/sales/ModeSwitch";
+import SalesDashboard from "@/staff/sales/SalesDashboard";
+import LiveDashboard from "@/staff/sales/LiveDashboard";
+import { STAFF_MOCK } from "@/staff/data/mockFlag";
 
 function DashboardFallback() {
   return (
@@ -21,10 +26,21 @@ function DashboardFallback() {
 
 export default function StaffDashboardPage() {
   return (
-    <StaffGate managerOnly>
-      <Suspense fallback={<DashboardFallback />}>
-        <DashboardPage />
-      </Suspense>
+    <StaffGate permission={STAFF_MOCK ? "leads:edit" : "leads:view"}>
+      <ModeSwitch
+        teams={["sales", "sm", "super"]}
+        otherwise={
+          STAFF_MOCK ? (
+            <Suspense fallback={<DashboardFallback />}>
+              <DashboardPage />
+            </Suspense>
+          ) : (
+            <LiveDashboard />
+          )
+        }
+      >
+        <SalesDashboard />
+      </ModeSwitch>
     </StaffGate>
   );
 }

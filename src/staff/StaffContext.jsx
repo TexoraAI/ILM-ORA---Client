@@ -13,10 +13,13 @@ import {
   useState,
 } from "react";
 import apiClient, { getApiErrorMessage } from "@/services/apiClient";
+import { ROLE_PERMISSIONS } from "./permissions";
+import { STAFF_MOCK } from "./data/mockFlag";
 
 const ME_PATH = "/auth/staff/me"; // apiClient already adds the "/api" base
 const FOCUS_MIN_GAP_MS = 60 * 1000; // refresh on tab focus at most once a minute
 const NOT_STAFF_MESSAGE = "This account is not a staff account";
+const VIEW_AS_KEY = "staff_view_as"; // mock mode only, remembered for this tab
 
 const StaffContext = createContext(null);
 
@@ -35,6 +38,9 @@ function normalizeMe(raw) {
     role: typeof r.role === "string" ? r.role.trim().toUpperCase() : "",
     roleCodes: toStringList(r.roleCodes),
     permissions: toStringList(r.permissions),
+    products: toStringList(r.products),
+    maxWorkload: Number.isInteger(r.maxWorkload) ? r.maxWorkload : null,
+    away: r.away === true,
   };
 }
 
@@ -76,6 +82,34 @@ export function StaffProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null); // null | "not_staff" | "failed"
   const [errorMessage, setErrorMessage] = useState("");
+  const [viewAs, setViewAsState] = useState(""); // role code, "" = own account
+
+  useEffect(() => {
+    if (!STAFF_MOCK) return;
+    try {
+      const saved = sessionStorage.getItem(VIEW_AS_KEY);
+      if (saved && ROLE_PERMISSIONS[saved]) setViewAsState(saved);
+    } catch (_) {
+      // storage can be blocked; the choice then lasts until reload
+    }
+  }, []);
+
+  const setViewAs = useCallback((code) => {
+    if (!STAFF_MOCK) return;
+    const next = ROLE_PERMISSIONS[code] ? code : "";
+    setViewAsState(next);
+    try {
+      sessionStorage.setItem(VIEW_AS_KEY, next);
+    } catch (_) {
+      // storage can be blocked; the choice then lasts until reload
+    }
+  }, []);
+
+  // "View as" replaces the role, role codes and permissions on screen only.
+  const shownMe = useMemo(() => {
+    if (!STAFF_MOCK || !viewAs || !me) return me;
+    return { ...me, role: "STAFF", roleCodes: [viewAs], permissions: [...ROLE_PERMISSIONS[viewAs]] };
+  }, [me, viewAs]);
 
   const mountedRef = useRef(false);
   const inFlightRef = useRef(null);
@@ -87,6 +121,13 @@ export function StaffProvider({ children }) {
     lastFetchRef.current = Date.now();
 
     const promise = (async () => {
+      // Local sample mode only: let the super admin in without the backend.
+      const local = STAFF_MOCK ? readCachedHint() : null;
+      if (local?.role === "SUPER_ADMIN") {
+        setMe({ ...local, permissions: ["*:*"] });
+        setLoading(false);
+        return;
+      }
       try {
         const res = await apiClient.get(ME_PATH);
         if (!mountedRef.current) return;
@@ -161,9 +202,9 @@ export function StaffProvider({ children }) {
   }, [load]);
 
   const value = useMemo(() => {
-    const permissions = me?.permissions || [];
-    const roleCodes = me?.roleCodes || [];
-    const isSuperAdmin = me?.role === "SUPER_ADMIN";
+    const permissions = shownMe?.permissions || [];
+    const roleCodes = shownMe?.roleCodes || [];
+    const isSuperAdmin = shownMe?.role === "SUPER_ADMIN";
     const isManager = isSuperAdmin || roleCodes.includes("SALES_MANAGER");
 
     // Exact match or the "*:*" wildcard. No prefix or partial matching.
@@ -173,7 +214,10 @@ export function StaffProvider({ children }) {
     const canAny = (list) => Array.isArray(list) && list.some((p) => can(p));
 
     return {
-      me,
+      me: shownMe,
+      viewAs,
+      setViewAs,
+      showUnfinished: isSuperAdmin || (STAFF_MOCK && !!viewAs),
       loading,
       error,
       errorMessage,
@@ -184,7 +228,7 @@ export function StaffProvider({ children }) {
       isSuperAdmin,
       roleCodes,
     };
-  }, [me, loading, error, errorMessage, refresh]);
+  }, [shownMe, viewAs, setViewAs, loading, error, errorMessage, refresh]);
 
   return <StaffContext.Provider value={value}>{children}</StaffContext.Provider>;
 }

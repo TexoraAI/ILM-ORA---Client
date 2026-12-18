@@ -7,6 +7,8 @@ import { Suspense } from "react";
 import StaffGate from "@/staff/StaffGate";
 import ProvisioningList from "@/staff/manager/ProvisioningList";
 import styles from "@/staff/manager/manager.module.css";
+import ProvisioningMock from "@/staff/admin/ProvisioningMock";
+import { STAFF_MOCK } from "@/staff/data/mockFlag";
 
 function ProvisioningFallback() {
   return (
@@ -24,9 +26,9 @@ function ProvisioningFallback() {
 export default function StaffProvisioningPage() {
   return (
     <StaffGate managerOnly>
-      <Suspense fallback={<ProvisioningFallback />}>
+      {STAFF_MOCK ? <ProvisioningMock /> : <Suspense fallback={<ProvisioningFallback />}>
         <ProvisioningList />
-      </Suspense>
+      </Suspense>}
     </StaffGate>
   );
 }

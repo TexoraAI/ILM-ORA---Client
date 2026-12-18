@@ -16,6 +16,7 @@ const DASHBOARD_ROUTES = [
   "/superadmin",
   "/workspace",
   "/calendar",
+  "/staff",
 ];
 
 // /onboarding is a hybrid route: public landing when logged out, and the

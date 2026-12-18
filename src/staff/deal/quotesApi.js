@@ -45,6 +45,17 @@ export async function sendQuote(id, body) {
   return res.data;
 }
 
+// Discount approval (needs quotes:edit; the server checks the manager's limit).
+export async function approveQuote(id) {
+  const res = await apiClient.post(`${quotePath(id)}/approve`);
+  return res.data;
+}
+
+export async function rejectQuote(id, reason) {
+  const res = await apiClient.post(`${quotePath(id)}/reject`, reason ? { reason } : {});
+  return res.data;
+}
+
 // POST /auth/sales/quotes/{id}/withdraw -> QuoteItem (WITHDRAWN). Only DRAFT or SENT quotes.
 export async function withdrawQuote(id) {
   const res = await apiClient.post(`${quotePath(id)}/withdraw`);
@@ -80,6 +91,9 @@ export function dealErrorMessage(error) {
   }
   if (status === 409 && /unsubscribed/i.test(server)) {
     return "This contact has unsubscribed from emails. Choose another contact.";
+  }
+  if (status === 409 && !server) {
+    return "This quote can no longer be changed this way. Reload the page to see how it stands now.";
   }
   return server || getApiErrorMessage(error);
 }

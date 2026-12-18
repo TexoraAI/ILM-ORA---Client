@@ -19,6 +19,7 @@ export const QUOTE_STATUSES = Object.freeze({
   WITHDRAWN: "WITHDRAWN",
   SUPERSEDED: "SUPERSEDED",
   PAID: "PAID",
+  PENDING_APPROVAL: "PENDING_APPROVAL",
 });
 
 export const QUOTE_STATUS_LABELS = {
@@ -28,6 +29,7 @@ export const QUOTE_STATUS_LABELS = {
   WITHDRAWN: "Withdrawn",
   SUPERSEDED: "Superseded",
   PAID: "Paid",
+  PENDING_APPROVAL: "Waiting for approval",
 };
 
 export const QUOTE_STATUS_TONES = {
@@ -37,6 +39,7 @@ export const QUOTE_STATUS_TONES = {
   WITHDRAWN: "gray",
   SUPERSEDED: "gray",
   PAID: "green",
+  PENDING_APPROVAL: "amber",
 };
 
 export function quoteStatusLabel(value) {

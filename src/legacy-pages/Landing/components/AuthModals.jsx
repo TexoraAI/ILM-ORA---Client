@@ -513,8 +513,8 @@ export default function AuthModals({ showLogin, onCloseLogin, onOpenLogin }) {
     return () => window.removeEventListener("resize", fit);
   }, [showLogin]);
 
-   const redirectByRole = (role) => {
-    navigate(getRoleHomeRoute(role), { replace: true });
+   const redirectByRole = (role, roleCodes) => {
+    navigate(getRoleHomeRoute(role, roleCodes), { replace: true });
   };
 
   const handleModalSubmit = async (e) => {
@@ -585,7 +585,7 @@ export default function AuthModals({ showLogin, onCloseLogin, onOpenLogin }) {
           }),
         );
         onCloseLogin();
-        redirectByRole(role);
+        redirectByRole(role, check.roleCodes);
         return;
       }
 

@@ -18,6 +18,9 @@ import {
   stageTone,
 } from "./leadConstants";
 import styles from "./leads.module.css";
+import { plainWords } from "../shared/plainWords";
+import CrmLeadFields from "@/public/demo/CrmLeadFields";
+import { buildCrmPayload, EMPTY_CRM, INTERESTS, TEACHING, validateCrm } from "@/public/demo/crmLeadConfig";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DISCARD_MESSAGE = "Close this form? What you typed will be lost.";
@@ -39,6 +42,18 @@ const LIMITS = {
   currentTool: 150,
   campaign: 150,
   referrerName: 150,
+};
+// Staff cannot enter a teaching request.
+const STAFF_INTERESTS = INTERESTS.filter((i) => i.code !== TEACHING);
+// POST /leads has no field for this, so it is written as the first line of needSummary.
+const CONTACT_WAYS = ["Phone call", "WhatsApp", "Email", "Walk-in", "Website form", "Referral", "Social media", "Other"];
+const needText = (values, how) =>
+  [how ? `How they contacted us: ${how}` : "", values.needSummary.trim()].filter(Boolean).join("\n");
+// The public form's class names, mapped to this dialog's styles.
+const CRM_STYLES = {
+  field: styles.field, label: styles.label, required: styles.req, select: styles.input, input: styles.input,
+  textarea: `${styles.input} ${styles.textarea}`, fieldError: styles.fieldError, inputError: styles.inputError,
+  spanFull: styles.fieldFull, chipRow: styles.formGrid, chip: styles.toggle,
 };
 const COUNT_MAX = 1000000;
 const FIELD_NAMES = {
@@ -65,6 +80,7 @@ const INITIAL = {
   email: "",
   source: "MANUAL",
   priority: "MEDIUM",
+  interest: "",
   referrerName: "",
   contactRole: "",
   phone: "",
@@ -86,7 +102,6 @@ const MORE_FIELDS = [
   { key: "contactRole", label: "Contact role" },
   { key: "phone", label: "Phone", type: "tel" },
   { key: "website", label: "Website", inputMode: "url" },
-  { key: "industry", label: "Industry" },
   { key: "companySize", label: "Company size" },
   { key: "country", label: "Country" },
   { key: "learnersCount", label: "Number of learners", type: "number" },
@@ -124,7 +139,11 @@ const FOCUS_ORDER = [
   "email",
   "source",
   "priority",
+  "interest",
   "referrerName",
+  "industry",
+  "industryOther",
+  "customNeed",
   ...MORE_FIELDS.map((f) => f.key),
 ];
 
@@ -134,7 +153,7 @@ function validate(values) {
   if (!values.contactName.trim()) errors.contactName = "Contact name is required";
   const email = values.email.trim();
   if (!email) errors.email = "Email is required";
-  else if (!EMAIL_RE.test(email)) errors.email = "Enter a valid email address";
+  else if (!EMAIL_RE.test(email)) errors.email = "Please enter a valid email";
 
   // Length limits (the server counts the trimmed text).
   Object.keys(LIMITS).forEach((key) => {
@@ -183,9 +202,10 @@ function readServerErrors(error) {
   const data = error?.response?.data;
   const fields = {};
   const add = (name, message) => {
-    const key = String(name || "").split(".").pop();
+    const last = String(name || "").split(".").pop();
+    const key = last === "contactEmail" ? "email" : last;
     if (FORM_KEYS.has(key) && typeof message === "string" && message.trim() && !fields[key]) {
-      fields[key] = message.trim();
+      fields[key] = /email/i.test(key) ? "Please enter a valid email" : plainWords(`${last} ${message.trim()}`);
     }
   };
   const raw = data?.errors ?? data?.fieldErrors;
@@ -197,7 +217,7 @@ function readServerErrors(error) {
   const hasFields = Object.keys(fields).length > 0;
   return {
     fields,
-    message: hasFields ? "Please fix the highlighted fields." : getApiErrorMessage(error),
+    message: hasFields ? "Please fix the highlighted fields." : plainWords(getApiErrorMessage(error)),
   };
 }
 
@@ -239,6 +259,9 @@ export default function NewLeadDialog({ onClose, onCreated }) {
   const [matches, setMatches] = useState([]);
   const [sending, setSending] = useState(false);
 
+  const [crm, setCrm] = useState(EMPTY_CRM);
+  const [how, setHow] = useState("");
+
   const dialogRef = useRef(null);
   const sendingRef = useRef(false);
   const mountedRef = useRef(true);
@@ -247,7 +270,7 @@ export default function NewLeadDialog({ onClose, onCreated }) {
   const downOnBackdropRef = useRef(false);
 
   onCloseRef.current = onClose;
-  dirtyRef.current = Object.keys(INITIAL).some((key) => values[key] !== INITIAL[key]);
+  dirtyRef.current = Object.keys(INITIAL).some((key) => values[key] !== INITIAL[key]) || Boolean(how || crm.interest || crm.industry);
 
   const requestClose = useCallback(() => {
     if (sendingRef.current) return; // never close while the request is on its way
@@ -333,7 +356,7 @@ export default function NewLeadDialog({ onClose, onCreated }) {
   const focusField = (key) => {
     if (MORE_KEYS.has(key)) setShowMore(true);
     setTimeout(() => {
-      const el = document.getElementById(fieldId(key));
+      const el = document.getElementById(fieldId(key)) || document.getElementById(`demo-crm-${key}`);
       if (el) el.focus();
     }, 0);
   };
@@ -342,8 +365,8 @@ export default function NewLeadDialog({ onClose, onCreated }) {
     if (sendingRef.current) return;
 
     if (!keepBoth) {
-      const found = validate(values);
-      if (Object.keys(found).length > 0) {
+      const found = { ...validate(values), ...validateCrm(crm, needText(values, how)) };
+      if (Object.values(found).some(Boolean)) {
         setErrors(found);
         setFormError("");
         const firstKey = FOCUS_ORDER.find((key) => found[key]);
@@ -356,7 +379,7 @@ export default function NewLeadDialog({ onClose, onCreated }) {
     setSending(true);
     setFormError("");
     try {
-      const created = await createLead(buildBody(values), { keepBoth });
+      const created = await createLead({ ...buildBody(values), ...buildCrmPayload(crm, needText(values, how)) }, { keepBoth });
       if (!mountedRef.current) return;
       onCreated(created);
     } catch (err) {
@@ -571,6 +594,37 @@ export default function NewLeadDialog({ onClose, onCreated }) {
                     ))}
                   </select>
                 </Field>
+
+                <Field id={fieldId("how")} label="How did they contact you?">
+                  <select id={fieldId("how")} className={styles.input} value={how} onChange={(e) => {
+                    const next = e.target.value;
+                    // "Referral" is also a lead source, so keep the two in step.
+                    if (next === "Referral") setValue("source", "REFERRAL");
+                    else if (how === "Referral") setValue("source", "MANUAL");
+                    setHow(next);
+                  }}>
+                    <option value="">Select…</option>
+                    {CONTACT_WAYS.map((w) => (
+                      <option key={w} value={w}>
+                        {w}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <CrmLeadFields
+                  styles={CRM_STYLES}
+                  crm={crm}
+                  setCrm={setCrm}
+                  errors={errors}
+                  interests={STAFF_INTERESTS}
+                  clearError={(key) => setErrors((current) => ({ ...current, [key]: undefined }))}
+                />
+                {errors.needSummary && !showMore ? (
+                  <p className={`${styles.fieldError} ${styles.fieldFull}`} role="alert">
+                    {errors.needSummary}
+                  </p>
+                ) : null}
 
                 {isReferral ? (
                   <Field id={fieldId("referrerName")} label="Referrer name" error={errors.referrerName} full>

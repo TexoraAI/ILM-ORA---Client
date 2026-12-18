@@ -14,6 +14,7 @@
   --st-top-h: 64px;
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--sx-bg-ffffff, #ffffff);
   color: var(--sx-color-1f2937, #1f2937);
   font-family: "Plus Jakarta Sans", "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -27,6 +28,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--sx-bg-ffffff, #ffffff);
@@ -476,6 +478,7 @@
   top: var(--st-top-h);
   align-self: flex-start;
   height: calc(100vh - var(--st-top-h));
+  height: calc(100dvh - var(--st-top-h));
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
@@ -582,6 +585,7 @@
   padding: 26px 24px 40px;
   padding-bottom: max(40px, env(safe-area-inset-bottom, 0px));
   min-height: calc(100vh - var(--st-top-h) - 16px);
+  min-height: calc(100dvh - var(--st-top-h) - 16px);
   background: var(--st-bg);
   border-radius: 16px 16px 0 0;
 }
@@ -772,6 +776,7 @@ a.bell:hover {
 }
 .fullPage {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -975,6 +980,7 @@ a.bell:hover {
   position: sticky;
   top: var(--nav-h, 56px);
   height: calc(100vh - var(--nav-h, 56px));
+  height: calc(100dvh - var(--nav-h, 56px));
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
@@ -1112,6 +1118,7 @@ a.bell:hover {
   margin: 0;
   padding: 18px 24px 32px;
   min-height: calc(100vh - var(--nav-h, 56px));
+  min-height: calc(100dvh - var(--nav-h, 56px));
   background: transparent;
 }
 .sxContent h1 {
@@ -1285,7 +1292,9 @@ a.bell:hover {
 /* ---------- Dark theme tokens for every Sales CRM screen ----------
    All staff CSS reads colours as var(--sx-..., light value). Light mode = the fallback (unchanged).
    Only the dark values are set here, on the wrapper, so every page and dialog inside follows the theme. */
-.sxWrapDark {
+.sxWrapDark,
+:global(html.dark) .shell,
+:global(html[data-theme="dark"]) .shell {
   color-scheme: dark;
   --sx-bg-ccfbf1: rgba(59, 130, 246, 0.16);
   --sx-bg-dbeafe: rgba(59, 130, 246, 0.16);
@@ -1368,6 +1377,65 @@ a.bell:hover {
   --sx-color-d97706: #fcd34d;
   --sx-color-dc2626: #fca5a5;
 }
+/* Plain staff shell in dark mode. The colours above come from the shared token block; these are the shell's own
+   tokens (page background, lines, accent). Same signal as useAutoDarkMode: "dark" class or data-theme="dark" on <html>. */
+:global(html.dark) .shell,
+:global(html[data-theme="dark"]) .shell {
+  --st-bg: #0d0d14;
+  --st-line: rgba(255, 255, 255, 0.09);
+  --st-ink: #f1f5f9;
+  --st-muted: #94a3b8;
+  --st-accent: #a78bfa;
+  --st-accent-ink: #ddd6fe;
+  --st-accent-soft: rgba(124, 58, 237, 0.2);
+  --st-side-active: rgba(124, 58, 237, 0.2);
+  --st-side-active-ink: #ddd6fe;
+}
+:global(html.dark) .shell .brandOra,
+:global(html[data-theme="dark"]) .shell .brandOra {
+  color: #fb923c;
+}
+:global(html.dark) .shell .userMenu,
+:global(html.dark) .shell .searchList,
+:global(html[data-theme="dark"]) .shell .userMenu,
+:global(html[data-theme="dark"]) .shell .searchList {
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* No sideways scroll on phones (the page was 41px wider than a 390px screen). Everything in the shell may shrink,
+   and a long word (email address, meeting link) wraps instead of pushing the page wider.
+   overflow-x: clip does not make a scroll container, so the sticky sidebar and top bar keep working. */
+.main,
+.body,
+.content,
+.contentSolo,
+.contentInner,
+.sxContent {
+  min-width: 0;
+}
+.shell,
+.contentInner {
+  max-width: 100%;
+}
+@supports (overflow: clip) {
+  .shell {
+    overflow-x: clip;
+  }
+}
+@media (max-width: 899px) {
+  .contentInner p,
+  .contentInner li,
+  .contentInner td,
+  .sxContent p,
+  .sxContent li,
+  .sxContent td {
+    overflow-wrap: anywhere;
+  }
+}
+
 .sxWrapDark .sxNav:hover::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.18);
 }
+/* FIX3B: keep buttons on screen at 100% zoom */
+.sidebar, .sxNav, .subnav { overscroll-behavior: contain; }
+.content :where(input, select, textarea, button, a), .sxContent :where(input, select, textarea, button, a) { scroll-margin-top: 80px; }

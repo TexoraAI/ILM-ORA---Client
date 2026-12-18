@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "@/lib/routerCompat";
-import { getTrainerBatchStudents } from "../services/batchService";
+import { getTrainerBatches, getTrainerBatchStudents } from "../services/batchService";
 import { ChevronDown, Users, Search, Mail, ArrowLeft } from "lucide-react";
 
 // ── Global Design System — same tokens as My Batches / Batch Reports.
@@ -18,6 +18,7 @@ import {
   PageContainer,
   Hero,
 } from "@/design-system";
+import RequiredSkillsList from "@/batches/skills/RequiredSkillsList";
 
 const AVATAR_PALETTES = [
   { bg: "#1c1c1c", text: "#fff" },
@@ -57,16 +58,32 @@ const TrainerClassroomPage = () => {
   // This page now opens as an /onboarding *section*
   // (?section=/trainer/batches/:id/students), not a standalone route,
   // so batchId comes from the section value, not useParams().
-    const section =
-    searchParams.get("section") ||
-    (typeof window !== "undefined" ? window.location.pathname : "");
-  const match = section.match(/^\/trainer\/batches\/([^/]+)\/students\/?$/);
+  const section = searchParams.get("section") || "";
+  const match = section.match(/^\/trainer\/batches\/([^/]+)\/students$/);
   const batchId = match ? match[1] : null;
 
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(true);
   const [search, setSearch] = useState("");
+  const [required, setRequired] = useState({ list: [], mine: [], failed: false });
+  const [requiredAttempt, setRequiredAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!batchId) return undefined;
+    let alive = true;
+    setRequired({ list: [], mine: [], failed: false });
+    getTrainerBatches()
+      .then((rows) => {
+        if (!Array.isArray(rows)) throw new Error("Unexpected batch answer");
+        const row = rows.find((b) => String(b.id) === batchId);
+        if (alive) setRequired({ list: row?.groupSkills || [], mine: row?.trainerSkills || [], failed: false });
+      })
+      .catch(() => alive && setRequired({ list: [], mine: [], failed: true }));
+    return () => {
+      alive = false;
+    };
+  }, [batchId, requiredAttempt]);
 
   const [isDark, setIsDark] = useState(
     () =>
@@ -97,8 +114,15 @@ const TrainerClassroomPage = () => {
       .finally(() => setLoading(false));
   }, [batchId]);
 
-    const goBack = () => {
-    window.history.pushState(null, "", "/trainer/batches");
+  const goBack = () => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("section", "/trainer/batches");
+        return next;
+      },
+      { replace: false },
+    );
   };
 
   const filtered = students.filter((e) => e.toLowerCase().includes(search.toLowerCase()));
@@ -138,6 +162,17 @@ const TrainerClassroomPage = () => {
           </div>
         </div>
       </Hero>
+
+      <RequiredSkillsList skills={required.list} t={t} style={{ marginBottom: 16 }} />
+      <RequiredSkillsList skills={required.mine} title="Your skills" t={t} style={{ marginBottom: 16 }} />
+      {required.failed && (
+        <p role="alert" style={{ fontSize: 12, color: t.textMuted, fontFamily: FONT_FAMILY }}>
+          Required skills could not be loaded.{" "}
+          <button type="button" onClick={() => setRequiredAttempt((n) => n + 1)} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "inherit", font: "inherit" }}>
+            Retry
+          </button>
+        </p>
+      )}
 
       {loading ? (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 0" }}>

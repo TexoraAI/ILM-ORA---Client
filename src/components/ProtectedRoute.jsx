@@ -16,13 +16,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import auth from "@/auth";
+import { isGroupAdmin, GROUP_HOME } from "@/utils/groupAdmin";
 
 export default function ProtectedRoute({ children }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState("checking"); // "checking" | "ok" | "redirecting"
 
   useEffect(() => {
-    if (auth.isAuthenticated()) {
+    if (isGroupAdmin() && !window.location.pathname.startsWith(GROUP_HOME)) {
+      window.location.replace(GROUP_HOME);
+    } else if (auth.isAuthenticated()) {
       setStatus("ok");
     } else {
       setStatus("redirecting");

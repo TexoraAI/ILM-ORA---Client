@@ -10,7 +10,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "@/lib/routerCompat";
 
 import {
@@ -19,6 +19,8 @@ import {
   getTrainerStudents,
   removeTrainerFromBatch,
 } from "../services/batchService";
+import { getGroupSkills } from "@/batches/list/batchesApi";
+import { skillLabel } from "@/batches/skills/groupSkills";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,6 +56,23 @@ const AssignTrainerPage = () => {
   const [assignedMap, setAssignedMap] = useState({});
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [matchOnly, setMatchOnly] = useState(false);
+  const [required, setRequired] = useState({ list: [], failed: false });
+  const [requiredAttempt, setRequiredAttempt] = useState(0);
+  const [hasRule, setHasRule] = useState(false);
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    let alive = true;
+    setRequired({ list: [], failed: false });
+    getGroupSkills(batchId)
+      .then((list) => alive && setRequired({ list, failed: false }))
+      .catch(() => alive && setRequired({ list: [], failed: true }));
+    return () => {
+      alive = false;
+    };
+  }, [batchId, requiredAttempt]);
 
   /* ── LOAD (unchanged) ── */
   // const load = async () => {
@@ -69,6 +88,9 @@ const AssignTrainerPage = () => {
   //   }
   // };
   const load = async () => {
+    const request = ++requestRef.current; // an older answer must not replace a newer one
+    setLoading(true);
+    setLoadError("");
     try {
       const map = await getTrainerStudents(batchId);
 
@@ -78,19 +100,25 @@ const AssignTrainerPage = () => {
         return;
       }
 
-      const t = await getAvailableTrainers(batchId);
-      setTrainers(t.data || []);
+      const t = await getAvailableTrainers(batchId, { matchOnly });
+      if (request !== requestRef.current) return;
+      const list = Array.isArray(t.data) ? t.data : [];
+      setTrainers(list);
+      if (list.some((x) => typeof x.matchesGroup === "boolean")) setHasRule(true);
       setAssignedMap(map || {});
     } catch (e) {
       console.error("Failed to load trainers", e);
+      if (request !== requestRef.current) return;
+      setTrainers([]);
+      setLoadError(e?.response?.data?.message || "Trainers could not be loaded.");
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
-  }, [batchId]);
+  }, [batchId, matchOnly]);
 
   /* ── HANDLERS (unchanged) ── */
   const addTrainer = async (trainer) => {
@@ -105,7 +133,7 @@ const AssignTrainerPage = () => {
       );
     } catch (e) {
       console.error(e);
-      alert("Failed to assign trainer");
+      alert(e?.response?.data?.message || "Failed to assign trainer");
     }
   };
 
@@ -178,6 +206,35 @@ const AssignTrainerPage = () => {
         </div>
       </div>
 
+      {/* ═══════ REQUIRED SKILLS ═══════ */}
+      {required.failed && (
+        <p role="alert" className="text-xs text-red-600">
+          Required skills could not be loaded.{" "}
+          <button type="button" className="underline" onClick={() => setRequiredAttempt((n) => n + 1)}>
+            Retry
+          </button>
+        </p>
+      )}
+      {required.list.length > 0 && (
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Required skills</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {required.list.map((s) => (
+              <span key={s.key} className="rounded-lg bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-400">
+                {skillLabel(s)}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">Matches are suggestions. You can assign any trainer.</p>
+        </div>
+      )}
+      {(required.list.length > 0 || hasRule || matchOnly) && (
+        <label className="flex w-fit items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <input type="checkbox" checked={matchOnly} onChange={(e) => setMatchOnly(e.target.checked)} />
+          Matching only
+        </label>
+      )}
+
       {/* ═══════ SEARCH ═══════ */}
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -229,8 +286,17 @@ const AssignTrainerPage = () => {
               </div>
             ))}
 
+          {!loading && loadError && (
+            <div role="alert" className="py-10 text-center text-sm text-red-600">
+              {loadError}{" "}
+              <button type="button" className="underline" onClick={load}>
+                Retry
+              </button>
+            </div>
+          )}
+
           {/* empty state */}
-          {!loading && filtered.length === 0 && (
+          {!loading && !loadError && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-16 gap-3">
               <div
                 className="h-14 w-14 rounded-2xl bg-slate-100 dark:bg-slate-800
@@ -242,7 +308,9 @@ const AssignTrainerPage = () => {
                 No trainers found
               </p>
               <p className="text-xs text-slate-400">
-                Try a different search term
+                {matchOnly && trainers.length === 0
+                  ? "No available trainer has all the required skills. Turn off Matching only to see everyone."
+                  : "Try a different search term"}
               </p>
             </div>
           )}
@@ -283,6 +351,20 @@ const AssignTrainerPage = () => {
                         <Mail className="h-3 w-3" />
                         {t.email}
                       </div>
+
+                      {/* skills, only when the batch has required skills */}
+                      {typeof t.matchesGroup === "boolean" && (
+                        <div className="pt-1 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          <p>Skills: {t.skills?.length ? t.skills.join(", ") : "None listed"}</p>
+                          {t.matchesGroup ? (
+                            <p className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                              <CheckCircle2 className="h-3.5 w-3.5" /> Matches
+                            </p>
+                          ) : t.missingSkills?.length ? (
+                            <p className="text-amber-700 dark:text-amber-400">Missing: {t.missingSkills.join(", ")}</p>
+                          ) : null}
+                        </div>
+                      )}
 
                       {/* assigned badge */}
                       {isAssigned && (

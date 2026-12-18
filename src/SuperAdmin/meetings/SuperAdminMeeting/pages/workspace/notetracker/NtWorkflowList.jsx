@@ -146,10 +146,25 @@ function WorkflowCard({ wf, mode, busy, onEdit, onRun, onRuns, onDuplicate, onDe
  * @param {(info) => void} onFatal
  * @param {() => void} onTemplates  switch to the templates tab (empty-state button)
  */
+const STATUS_FILTERS = [
+  { value: "", label: "All" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "PAUSED", label: "Paused" },
+  { value: "DRAFT", label: "Drafts" },
+];
+
 export default function NtWorkflowList({ mode, onNew, onEdit, onRun, onRuns, onFatal, onTemplates }) {
   const showToast = useToast();
   const [busyId, setBusyId] = useState(null);
-  const list = useNtPagedList(getNoteTrackerWorkflows, {}, { onFatal });
+  const [statusFilter, setStatusFilter] = useState("");
+  const list = useNtPagedList(
+    getNoteTrackerWorkflows,
+    statusFilter ? { status: statusFilter } : {},
+    { onFatal },
+  );
+  // also filter here, so the tab works even if the API ignores the "status" param
+  const shown = statusFilter ? list.items.filter((w) => w.status === statusFilter) : list.items;
+  const filterLabel = (STATUS_FILTERS.find((s) => s.value === statusFilter) || {}).label || "";
 
   const guard = async (wf, work) => {
     setBusyId(wf.id);
@@ -210,11 +225,47 @@ export default function NtWorkflowList({ mode, onNew, onEdit, onRun, onRuns, onF
           </Button>
         }
       >
+        <nav
+          aria-label="Filter workflows by status"
+          style={{ display: "flex", flexWrap: "wrap", gap: NT_GAP.sm, marginBottom: NT_GAP.md }}
+        >
+          {STATUS_FILTERS.map((s) => (
+            <Button
+              key={s.value || "all"}
+              variant={statusFilter === s.value ? "primary" : "secondary"}
+              size="sm"
+              mode={mode}
+              aria-pressed={statusFilter === s.value}
+              onClick={() => setStatusFilter(s.value)}
+            >
+              {s.label}
+            </Button>
+          ))}
+        </nav>
+
         {list.loading && <NtSkeletonRows count={3} height={120} mode={mode} />}
 
         {!list.loading && list.error && <NtApiError error={list.error} mode={mode} onRetry={list.reload} />}
 
-        {!list.loading && !list.error && list.items.length === 0 && (
+        {!list.loading && !list.error && shown.length === 0 && statusFilter && (
+          <NtEmptyState
+            mode={mode}
+            icon={Workflow}
+            title={statusFilter === "DRAFT" ? "No draft workflows" : `No ${filterLabel.toLowerCase()} workflows`}
+            text={
+              statusFilter === "DRAFT"
+                ? "Workflows you add from a template or duplicate are saved as drafts until you activate them."
+                : "Try another status, or show all workflows."
+            }
+            action={
+              <Button variant="secondary" size="sm" mode={mode} onClick={() => setStatusFilter("")}>
+                Show all workflows
+              </Button>
+            }
+          />
+        )}
+
+        {!list.loading && !list.error && list.items.length === 0 && !statusFilter && (
           <NtEmptyState
             mode={mode}
             icon={Workflow}
@@ -233,13 +284,13 @@ export default function NtWorkflowList({ mode, onNew, onEdit, onRun, onRuns, onF
           />
         )}
 
-        {!list.loading && !list.error && list.items.length > 0 && (
+        {!list.loading && !list.error && shown.length > 0 && (
           <>
             <ul
               aria-label="Workflows"
               style={{ display: "flex", flexDirection: "column", gap: NT_GAP.md, margin: 0, padding: 0 }}
             >
-              {list.items.map((wf) => (
+              {shown.map((wf) => (
                 <WorkflowCard
                   key={wf.id}
                   wf={wf}

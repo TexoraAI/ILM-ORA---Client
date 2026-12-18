@@ -5,6 +5,9 @@ import { Suspense } from "react";
 import StaffGate from "@/staff/StaffGate";
 import ImportPage from "@/staff/manager/ImportPage";
 import styles from "@/staff/manager/manager.module.css";
+import ModeSwitch from "@/staff/sales/ModeSwitch";
+import SalesShell from "@/staff/sales/SalesShell";
+import SampleImport from "@/staff/sales/SampleImport";
 
 function ImportFallback() {
   return (
@@ -22,9 +25,16 @@ function ImportFallback() {
 export default function StaffImportsPage() {
   return (
     <StaffGate managerOnly>
-      <Suspense fallback={<ImportFallback />}>
-        <ImportPage />
-      </Suspense>
+      <ModeSwitch
+        teams={["sm", "super"]}
+        otherwise={
+          <Suspense fallback={<ImportFallback />}>
+            <ImportPage />
+          </Suspense>
+        }
+      >
+        <SalesShell><SampleImport /></SalesShell>
+      </ModeSwitch>
     </StaffGate>
   );
 }

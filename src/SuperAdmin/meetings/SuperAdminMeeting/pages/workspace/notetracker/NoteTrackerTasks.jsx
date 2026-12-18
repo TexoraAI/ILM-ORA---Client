@@ -41,6 +41,7 @@ import {
   isFatalError,
   isOverdue,
   sessionLabel,
+  todayIst,
 } from "./ntUtils";
 import useNtPagedList from "./useNtPagedList";
 import NtPage from "./NtPage";
@@ -65,6 +66,12 @@ const STATUS_OPTIONS = [
   { value: "OPEN", label: "Open" },
   { value: "DONE", label: "Done" },
   { value: "", label: "All" },
+];
+
+// Status choices in the Edit drawer (no "All" there)
+const TASK_STATUS_CHOICES = [
+  { value: "OPEN", label: "Open" },
+  { value: "DONE", label: "Done" },
 ];
 
 const EMPTY_TEXT = {
@@ -217,13 +224,21 @@ function TaskFormModal({ task, mode, onClose, onSaved, onFatal }) {
   const [title, setTitle] = useState(task?.title || "");
   const [description, setDescription] = useState(task?.description || "");
   const [dueDate, setDueDate] = useState(task?.dueDate || "");
+  const [status, setStatus] = useState(task?.status || "OPEN");
   const [session, setSession] = useState(null); // create only: PATCH has no sessionId
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState(null);
 
+  // A due date can't be in the past. An already-saved (e.g. overdue) due date may stay as it is.
+  const today = todayIst();
+  const originalDue = task?.dueDate || "";
+  const minDue = originalDue && originalDue < today ? originalDue : today;
+
   const validate = () => {
     const e = {};
+    if (dueDate && dueDate < today && dueDate !== originalDue)
+      e.dueDate = "Due date can't be in the past.";
     const tt = title.trim();
     if (!tt) e.title = "Please enter a title.";
     else if (tt.length > NT_LIMITS.taskTitle)
@@ -248,6 +263,7 @@ function TaskFormModal({ task, mode, onClose, onSaved, onFatal }) {
       if (title.trim() !== (task.title || "")) body.title = title.trim();
       if (description.trim() !== (task.description || "")) body.description = description.trim();
       if (dueDate !== (task.dueDate || "")) body.dueDate = dueDate || CLEAR_VALUE;
+      if (status !== task.status) body.status = status;
       if (Object.keys(body).length === 0) {
         onClose();
         return;
@@ -335,13 +351,33 @@ function TaskFormModal({ task, mode, onClose, onSaved, onFatal }) {
             onChange={(e) => setDescription(e.target.value)}
           />
         </NtField>
+        {isEdit && (
+          <NtField
+            id="nt-task-status"
+            label="Status"
+            hint={task.status === "DONE" ? "Set back to Open to reopen this completed task." : undefined}
+            mode={mode}
+          >
+            <NtSelect
+              mode={mode}
+              value={status}
+              options={TASK_STATUS_CHOICES}
+              onChange={(e) => setStatus(e.target.value)}
+            />
+          </NtField>
+        )}
         <div className="nt-form-row">
-          <NtField id="nt-task-due" label="Due date (optional)" mode={mode}>
+          <NtField id="nt-task-due" label="Due date (optional)" mode={mode} error={errors.dueDate}>
             <NtTextInput
               mode={mode}
               type="date"
+              invalid={!!errors.dueDate}
+              min={minDue}
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              onChange={(e) => {
+                setDueDate(e.target.value);
+                if (errors.dueDate) setErrors((p) => ({ ...p, dueDate: undefined }));
+              }}
             />
           </NtField>
           {isEdit ? (

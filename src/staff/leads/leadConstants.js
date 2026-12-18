@@ -190,6 +190,9 @@ export const LOSS_REASON_LABELS = {
   SPAM: "Spam",
   DUPLICATE: "Duplicate",
   OTHER: "Other",
+  // set by call logging only; not in LOSS_REASON_ORDER, so not pickable by hand
+  UNREACHABLE: "Could not be reached",
+  NOT_INTERESTED: "Not interested",
 };
 
 export function lossReasonLabel(value) {
@@ -226,4 +229,33 @@ export function allowedStageTargets(stage, { isManager = false } = {}) {
   }
   if (CLOSING_STAGES.includes(stage) && isManager) return ["NEW"];
   return targets;
+}
+
+// ----- Interest (the product a lead asked about). Same codes as the staff products. -----
+export const INTEREST_ORDER = [
+  "LMS", "REQUEST_FOR_TEACHING", "CUSTOMIZE_TRAINING", "CORPORATE_TRAINING",
+  "WORKSPACE", "CALENDRY", "WORKSHOP", "CUSTOM",
+];
+
+export const INTEREST_LABELS = {
+  LMS: "LMS",
+  REQUEST_FOR_TEACHING: "Request for teaching",
+  CUSTOMIZE_TRAINING: "Customize training",
+  CORPORATE_TRAINING: "Corporate training",
+  WORKSPACE: "Workspace",
+  CALENDRY: "Calendry",
+  WORKSHOP: "Workshop",
+  CUSTOM: "Custom",
+};
+
+export const TEACHING_INTEREST = "REQUEST_FOR_TEACHING";
+
+// An empty interest is shown as "-" by the screens.
+export function interestLabel(value) {
+  if (!value) return "";
+  return INTEREST_LABELS[value] || String(value);
+}
+
+export function isTeachingLead(lead) {
+  return Boolean(lead) && lead.interest === TEACHING_INTEREST;
 }

@@ -397,3 +397,5 @@
     animation: none;
   }
 }
+/* FIX3B: keep buttons on screen at 100% zoom */
+.blockHead { flex-wrap: wrap; row-gap: 8px; }

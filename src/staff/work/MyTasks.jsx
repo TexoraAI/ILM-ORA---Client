@@ -23,6 +23,7 @@ import {
   taskStatusTone,
 } from "./workConstants";
 import TaskDialog from "./TaskDialog";
+import { STAFF_MOCK } from "@/staff/data/mockFlag";
 import shared from "@/staff/leads/leads.module.css";
 import styles from "./work.module.css";
 
@@ -31,7 +32,7 @@ const SKELETON_ROWS = 6;
 const NOTICE_MS = 6000;
 
 // URL -> filters. Anything unknown falls back to the default (open tasks, own tasks, first page).
-function readFilters(params, isManager) {
+function readFilters(params, isManager, teamDefault) {
   const statusRaw = (params.get("status") || "").toUpperCase();
   const status = TASK_STATUSES.includes(statusRaw) ? statusRaw : "OPEN";
   const dueRaw = params.get("due") || "";
@@ -42,7 +43,7 @@ function readFilters(params, isManager) {
     status,
     overdue: status === "OPEN" && params.get("overdue") === "1",
     due: /^\d{4}-\d{2}-\d{2}$/.test(dueRaw) ? dueRaw : "",
-    all: isManager && !assignee && params.get("all") === "1",
+    all: isManager && !assignee && (params.get("all") === "1" || (teamDefault && params.get("all") !== "0")),
     assignee,
     page: Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 0,
   };
@@ -68,13 +69,15 @@ function TasksSkeleton() {
 }
 
 export default function MyTasks() {
-  const { can, isManager } = useStaff();
+  const { can, isManager, roleCodes } = useStaff();
+  // Live mode: the sales manager starts on "All staff" (team tasks); ?all=0 turns it off.
+  const teamDefault = !STAFF_MOCK && Boolean(roleCodes?.includes("SALES_MANAGER"));
   const mayEdit = can("tasks:edit");
   const mayOpenLeads = can("leads:view");
   const [searchParams, setSearchParams] = useSearchParams();
 
   const spKey = searchParams ? searchParams.toString() : "";
-  const filters = useMemo(() => readFilters(new URLSearchParams(spKey), isManager), [spKey, isManager]);
+  const filters = useMemo(() => readFilters(new URLSearchParams(spKey), isManager, teamDefault), [spKey, isManager, teamDefault]);
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
@@ -303,7 +306,7 @@ export default function MyTasks() {
               <input
                 type="checkbox"
                 checked={filters.all}
-                onChange={(e) => apply({ all: e.target.checked ? "1" : "", assignee: "" })}
+                onChange={(e) => apply({ all: e.target.checked ? "1" : teamDefault ? "0" : "", assignee: "" })}
               />
               <span>All staff</span>
             </label>

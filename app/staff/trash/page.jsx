@@ -3,11 +3,24 @@ export const dynamic = "force-dynamic";
 
 import StaffGate from "@/staff/StaffGate";
 import StaffTrash from "@/staff/trash/StaffTrash";
+import ModeSwitch from "@/staff/sales/ModeSwitch";
+import SalesShell from "@/staff/sales/SalesShell";
+import LostLeads from "@/staff/sales/LostLeads";
 
 export default function StaffTrashPage() {
   return (
     <StaffGate managerOnly>
-      <StaffTrash />
+      <ModeSwitch
+        teams={["sm", "super"]}
+        otherwise={
+          <StaffTrash />
+        }
+      >
+        <SalesShell>
+          <LostLeads />
+          <StaffTrash />
+        </SalesShell>
+      </ModeSwitch>
     </StaffGate>
   );
 }

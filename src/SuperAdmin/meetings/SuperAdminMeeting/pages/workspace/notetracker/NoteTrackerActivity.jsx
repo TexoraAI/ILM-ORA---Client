@@ -22,6 +22,7 @@ import {
   shortId,
   sessionLabel,
   todayIst,
+  PAGE_SIZE,
 } from "./ntUtils";
 import useNtPagedList from "./useNtPagedList";
 import NtPage from "./NtPage";
@@ -192,6 +193,7 @@ export default function NoteTrackerActivity() {
               <table className="nt-table" aria-label="Activity log">
                 <thead>
                   <tr>
+                    <th scope="col" style={{ ...th, width: 64 }}>Sr. No.</th>
                     <th scope="col" style={th}>Time (IST)</th>
                     <th scope="col" style={th}>Action</th>
                     <th scope="col" style={th}>Meeting</th>
@@ -201,8 +203,11 @@ export default function NoteTrackerActivity() {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.items.map((a) => (
+                  {list.items.map((a, idx) => (
                     <tr key={a.id}>
+                      <td style={{ ...td, whiteSpace: "nowrap", color: t.textSub }}>
+                        {list.page * PAGE_SIZE + idx + 1}
+                      </td>
                       <td style={{ ...td, whiteSpace: "nowrap" }}>{fmtDateTimeIst(a.createdAt)}</td>
                       <td style={td}>{actionLabel(a.action)}</td>
                       <td style={td}>

@@ -3,9 +3,12 @@
 export const dynamic = "force-dynamic";
 
 import { Suspense } from "react";
-import StaffGate from "@/staff/StaffGate";
+import AlertsGate from "@/staff/work/AlertsGate";
 import AlertsList from "@/staff/work/AlertsList";
 import styles from "@/staff/leads/leads.module.css";
+import ModeSwitch from "@/staff/sales/ModeSwitch";
+import SalesShell from "@/staff/sales/SalesShell";
+import { Alerts } from "@/staff/sales/SalesLists";
 
 function AlertsFallback() {
   return (
@@ -22,10 +25,17 @@ function AlertsFallback() {
 
 export default function StaffAlertsPage() {
   return (
-    <StaffGate anyOf={["leads:view", "tasks:view"]}>
-      <Suspense fallback={<AlertsFallback />}>
-        <AlertsList />
-      </Suspense>
-    </StaffGate>
+    <AlertsGate>
+      <ModeSwitch
+        teams={["sales"]}
+        otherwise={
+          <Suspense fallback={<AlertsFallback />}>
+            <AlertsList />
+          </Suspense>
+        }
+      >
+        <SalesShell><Alerts /></SalesShell>
+      </ModeSwitch>
+    </AlertsGate>
   );
 }

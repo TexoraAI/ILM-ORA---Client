@@ -1,6 +1,7 @@
 "use client";
 
 import axios from "axios";
+import { blockForGroupAdmin } from "@/utils/groupAdmin";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
@@ -8,6 +9,7 @@ const BASE_URL =
 /* ================= AUTH ================= */
 
 const api = axios.create({ baseURL: BASE_URL });
+api.interceptors.request.use(blockForGroupAdmin);
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("lms_token");
@@ -73,6 +75,12 @@ export const getTrainerBatches = async () => {
   return res.data;
 };
 
+// The calling trainer's own skills: { skills: [{ key, name, parentName, active }] }. TRAINER only.
+export const getMySkills = async () => {
+  const res = await api.get("/auth/me/skills");
+  return Array.isArray(res.data?.skills) ? res.data.skills : [];
+};
+
 /* =====================================================
    STUDENT DASHBOARD
    ===================================================== */
@@ -82,8 +90,11 @@ export const getStudentBatch = async () => {
   return res.data;
 };
 
-export const getAvailableTrainers = (batchId) =>
-  api.get(`/batch/admin/batches/${batchId}/available-trainers`);
+export const getAvailableTrainers = (batchId, { matchOnly = false } = {}) =>
+  api.get(
+    `/batch/admin/batches/${batchId}/available-trainers`,
+    matchOnly ? { params: { matchOnly: true } } : undefined,
+  );
 
 export const removeTrainer = (batchId, trainerEmail) =>
   api.delete(`/batch/admin/batches/${batchId}/trainers/${trainerEmail}`);

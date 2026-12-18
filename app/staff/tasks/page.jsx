@@ -4,8 +4,11 @@ export const dynamic = "force-dynamic";
 
 import { Suspense } from "react";
 import StaffGate from "@/staff/StaffGate";
-import MyTasks from "@/staff/work/MyTasks";
+import TasksHome from "@/staff/work/TasksHome";
 import styles from "@/staff/leads/leads.module.css";
+import ModeSwitch from "@/staff/sales/ModeSwitch";
+import SalesShell from "@/staff/sales/SalesShell";
+import MyTasksPage from "@/staff/sales/MyTasksPage";
 
 function TasksFallback() {
   return (
@@ -23,9 +26,16 @@ function TasksFallback() {
 export default function StaffTasksPage() {
   return (
     <StaffGate permission="tasks:view">
-      <Suspense fallback={<TasksFallback />}>
-        <MyTasks />
-      </Suspense>
+      <ModeSwitch
+        teams={["sales"]}
+        otherwise={
+          <Suspense fallback={<TasksFallback />}>
+            <TasksHome />
+          </Suspense>
+        }
+      >
+        <SalesShell><MyTasksPage /></SalesShell>
+      </ModeSwitch>
     </StaffGate>
   );
 }

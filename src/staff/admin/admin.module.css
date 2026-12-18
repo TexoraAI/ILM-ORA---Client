@@ -1,0 +1,16 @@
+/* Phase F: small extras. Colours come from the shared tokens used by the other staff pages. */
+.stack { display: flex; flex-direction: column; gap: 20px; }
+.sectionTitle { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--sx-color-111827); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.small { padding: 5px 10px; font-size: 13px; }
+.danger { border-color: currentColor; }
+.fieldset { grid-column: 1 / -1; border: 1px solid var(--sx-border-d1d5db); border-radius: 10px; padding: 12px 14px; margin: 0; }
+.legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--sx-border-d1d5db); border-radius: 999px; font-size: 13px; cursor: pointer; }
+.formCard { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; padding: 16px; border: 1px solid var(--sx-border-d1d5db); border-radius: 12px; }
+.wide { grid-column: 1 / -1; }
+.msg { margin: 0; padding: 10px 14px; border: 1px solid var(--sx-border-d1d5db); border-radius: 10px; font-size: 14px; }
+.msgBad { border-color: currentColor; }
+.hint { margin: 0; font-size: 13px; color: var(--sx-color-6b7280); }
+.noAccess { padding: 24px; }

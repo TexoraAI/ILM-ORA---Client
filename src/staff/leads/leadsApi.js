@@ -3,6 +3,7 @@
 // messages with getApiErrorMessage(error). createLead keeps the axios error intact so the caller
 // can read the 409 "matches" (see getDuplicateMatches).
 import apiClient from "@/services/apiClient";
+import { plainWords } from "../shared/plainWords";
 
 const SALES_PATH = "/auth/sales";
 
@@ -141,7 +142,7 @@ export function isStaleConflict(error) {
 // characters, but the stage answer can list many missing items, so the screens use this one first.
 export function getServerMessage(error) {
   const message = error?.response?.data?.message;
-  if (typeof message === "string" && message.trim()) return message.trim().slice(0, 600);
+  if (typeof message === "string" && message.trim()) return plainWords(message.trim().slice(0, 600));
   return "";
 }
 

@@ -2,10 +2,11 @@
 
 // Create and edit form for a staff user (opens in the docked panel, not a popup).
 // create: name + email + role codes (POST /auth/staff; the backend sends the set-password email)
-// edit:   role codes only (PUT /auth/staff/{id}/roles); the backend cannot change name or email.
+// edit:   role codes, products and max workload (PUT /auth/staff/{id}/roles); the backend cannot change name or email.
+// Products are required for DEMO_PERSON, ONBOARDING_AGENT and SERVICE_AGENT. Max workload is the open-lead limit.
 import { useRef, useState, useEffect } from "react";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { createStaff, changeStaffRoles } from "./staffAdminApi";
+import { createStaff, changeStaffRoles, STAFF_PRODUCTS, PRODUCT_REQUIRED_ROLES } from "./staffAdminApi";
 import styles from "./staffadmin.module.css";
 
 const CHANGED_PREFIX = "This record was changed by someone else";
@@ -15,6 +16,8 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
   const [name, setName] = useState(isEdit ? user?.name || "" : "");
   const [email, setEmail] = useState(isEdit ? user?.email || "" : "");
   const [codes, setCodes] = useState(isEdit ? [...(user?.roleCodes || [])] : []);
+  const [products, setProducts] = useState(isEdit ? [...(user?.products || [])] : []);
+  const [workload, setWorkload] = useState(isEdit && user?.maxWorkload != null ? String(user.maxWorkload) : "");
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +36,18 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
   const toggle = (code) =>
     setCodes((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
 
+  const toggleProduct = (code) =>
+    setProducts((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
+
+  // Roles that need a product (server rule). Executives may have none, but get no leads while routing is on.
+  const needsProducts = codes.some((c) => PRODUCT_REQUIRED_ROLES.includes(c));
+  const isExecutive = codes.includes("SALES_EXECUTIVE");
+  const workloadText = workload.trim();
+  const workloadNum = workloadText === "" ? null : Number(workloadText);
+  const workloadErr =
+    workloadNum !== null && (!Number.isInteger(workloadNum) || workloadNum < 1) ? "Enter a whole number, 1 or more" : "";
+  const productsErr = needsProducts && products.length === 0 ? "Choose at least one product for this role" : "";
+
   const nameErr = !isEdit && !name.trim() ? "Name is required" : "";
   const emailTrim = email.trim();
   const emailErr =
@@ -40,7 +55,7 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
       ? "Enter a valid email address"
       : "";
   const rolesErr = codes.length === 0 ? "Choose at least one role" : "";
-  const invalid = Boolean(nameErr || emailErr || rolesErr);
+  const invalid = Boolean(nameErr || emailErr || rolesErr || workloadErr || productsErr);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -53,15 +68,22 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
     setSaving(true);
     try {
       const saved = isEdit
-        ? await changeStaffRoles(user.id, codes)
-        : await createStaff({ name: name.trim(), email: emailTrim, roleCodes: codes });
+        ? await changeStaffRoles(user.id, codes, { products, maxWorkload: workloadNum })
+        : await createStaff({ name: name.trim(), email: emailTrim, roleCodes: codes, products, maxWorkload: workloadNum });
       busy.current = false;
       setSaving(false);
       onSaved(saved, isEdit ? "edit" : "create");
     } catch (err) {
       busy.current = false;
       setSaving(false);
-      const msg = getApiErrorMessage(err);
+      let msg = getApiErrorMessage(err);
+      // Step 10C: 409 can also mean this change would leave the last manager of a role, or the last cover of a product, without cover.
+      if (err?.response?.status === 409 && !msg.startsWith(CHANGED_PREFIX)) {
+        const server = err?.response?.data?.message;
+        msg = typeof server === "string" && server.trim()
+          ? server.trim().slice(0, 600)
+          : "This change would leave a role or product with nobody to cover it. Give the role or product to another person first.";
+      }
       setError(msg); // 409 and every other status: show the server message inside the dialog
       if (msg.startsWith(CHANGED_PREFIX)) setShowReload(true);
     }
@@ -142,12 +164,52 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
             {touched && rolesErr && <span className={styles.fieldError}>{rolesErr}</span>}
             {isEdit && <span className={styles.hint}>Saving replaces all of this user's roles with the ones ticked.</span>}
           </div>
+
+          <div className={styles.field}>
+            <span className={styles.label}>Products{needsProducts ? " (required for the chosen role)" : ""}</span>
+            <div className={styles.roleList}>
+              {STAFF_PRODUCTS.map((p) => {
+                const on = products.includes(p.code);
+                return (
+                  <label key={p.code} className={`${styles.roleOption} ${on ? styles.roleOptionOn : ""}`}>
+                    <input type="checkbox" checked={on} onChange={() => toggleProduct(p.code)} disabled={saving} />
+                    <span className={styles.name}>{p.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {touched && productsErr && <span className={styles.fieldError}>{productsErr}</span>}
+            {isExecutive && products.length === 0 && (
+              <span className={styles.hint}>
+                A sales executive with no product gets no leads while product routing is switched on.
+              </span>
+            )}
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="staff-workload">Max workload (open leads)</label>
+            <input
+              id="staff-workload"
+              type="number"
+              min="1"
+              step="1"
+              className={`${styles.input} ${touched && workloadErr ? styles.inputBad : ""}`}
+              value={workload}
+              onChange={(e) => setWorkload(e.target.value)}
+              disabled={saving}
+              placeholder="Leave empty to use the default"
+            />
+            {touched && workloadErr && <span className={styles.fieldError}>{workloadErr}</span>}
+            {isEdit && user?.maxWorkload != null && workloadText === "" && (
+              <span className={styles.hint}>An empty field keeps the current limit ({user.maxWorkload}).</span>
+            )}
+          </div>
         </div>
 
         <div className={styles.dockFormFoot}>
           <button type="button" className={styles.btn} onClick={onClose} disabled={saving}>Cancel</button>
           <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={saving}>
-            {saving ? "Saving…" : isEdit ? "Save roles" : "Create user"}
+            {saving ? "Saving…" : isEdit ? "Save changes" : "Create user"}
           </button>
         </div>
     </form>

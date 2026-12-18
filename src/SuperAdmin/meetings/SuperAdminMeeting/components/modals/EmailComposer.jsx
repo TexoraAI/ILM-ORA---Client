@@ -12,10 +12,23 @@ import {
   X as XIcon,
 } from "lucide-react";
 import WorkspaceModal from "./WorkspaceModal";
-import { Field, Row, TagInput, Switch } from "./FormControls";
+import { Field, Row, TagInput, Switch, EMAIL_RE } from "./FormControls";
 import { contacts, currentUser } from "../../data/mockData";
+import auth from "../../../../../auth";
 
 const contactEmails = contacts.map((c) => c.email);
+
+// Max lengths (also enforced with maxLength on each input)
+const LIMITS = { subject: 150, recipients: 50, from: 254 };
+
+// Default sender = the logged-in account (falls back to the demo user)
+const defaultFrom = () => {
+  try {
+    return auth.getCurrentUser()?.email || currentUser.email;
+  } catch (e) {
+    return currentUser.email;
+  }
+};
 
 export default function EmailComposer({ onClose, onSubmit }) {
   const [to, setTo] = useState([]);
@@ -26,7 +39,9 @@ export default function EmailComposer({ onClose, onSubmit }) {
   const [attachments, setAttachments] = useState([]);
   const [scheduleSend, setScheduleSend] = useState(false);
   const [sendAt, setSendAt] = useState("");
-  const [error, setError] = useState("");
+  const [from, setFrom] = useState(defaultFrom);
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
   const editorRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -43,8 +58,10 @@ export default function EmailComposer({ onClose, onSubmit }) {
   const removeAttachment = (name) =>
     setAttachments((prev) => prev.filter((a) => a.name !== name));
 
+  const clearErr = (k) => setErrors((p) => (p[k] ? { ...p, [k]: undefined } : p));
+
   const collect = () => ({
-    from: currentUser.email,
+    from: from.trim(),
     to,
     cc,
     bcc,
@@ -55,24 +72,53 @@ export default function EmailComposer({ onClose, onSubmit }) {
     sendAt: scheduleSend ? sendAt : null,
   });
 
+  // Run the request; the composer closes itself on success, otherwise re-enable
+  const submitWith = async (payload) => {
+    setBusy(true);
+    let ok = false;
+    try {
+      ok = await onSubmit(payload);
+    } catch (e) {
+      ok = false;
+    }
+    if (ok === false) setBusy(false);
+  };
+
   const handleSend = () => {
-    if (!to.length) {
-      setError("Add at least one recipient in To.");
+    if (busy) return;
+    const e = {};
+    if (!from.trim()) e.from = "Enter the From address.";
+    else if (!EMAIL_RE.test(from.trim())) e.from = "Enter a valid From email address.";
+    if (!to.length) e.to = "Add at least one recipient in To.";
+    if (!subject.trim()) e.subject = "Add a subject before sending.";
+    if (scheduleSend && !sendAt) e.sendAt = "Pick a date & time to schedule this email.";
+    setErrors(e);
+    const firstKey = ["from", "to", "subject", "sendAt"].find((k) => e[k]);
+    if (firstKey) {
+      const ids = { from: "em-from", subject: "em-subject", sendAt: "em-schedule" };
+      (ids[firstKey]
+        ? document.getElementById(ids[firstKey])
+        : document.querySelector(".wm-taginput input")
+      )?.focus();
       return;
     }
-    if (!subject.trim()) {
-      setError("Add a subject before sending.");
-      return;
-    }
-    if (scheduleSend && !sendAt) {
-      setError("Pick a date & time to schedule this email.");
-      return;
-    }
-    onSubmit({ action: "send", ...collect() });
+    submitWith({ action: "send", ...collect() });
   };
 
   const handleSaveDraft = () => {
-    onSubmit({ action: "draft", ...collect() });
+    if (busy) return;
+    const body = (editorRef.current?.textContent || "").trim();
+    if (!to.length && !cc.length && !bcc.length && !subject.trim() && !body) {
+      setErrors({ draft: "Nothing to save yet. Add a recipient, subject or message first." });
+      return;
+    }
+    if (from.trim() && !EMAIL_RE.test(from.trim())) {
+      setErrors({ from: "Enter a valid From email address." });
+      document.getElementById("em-from")?.focus();
+      return;
+    }
+    setErrors({});
+    submitWith({ action: "draft", ...collect() });
   };
 
   return (
@@ -86,30 +132,57 @@ export default function EmailComposer({ onClose, onSubmit }) {
           <button type="button" className="btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="btn-ghost" onClick={handleSaveDraft}>
-            Save Draft
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={handleSaveDraft}
+            disabled={busy}
+          >
+            {busy ? "Saving…" : "Save Draft"}
           </button>
-          <button type="button" className="btn-primary" onClick={handleSend}>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={handleSend}
+            disabled={busy}
+          >
             {scheduleSend ? "Schedule Send" : "Send"}
           </button>
         </>
       }
     >
-      <Field label="From" id="em-from">
+      <Field label="From" required id="em-from" error={errors.from}>
         <input
           id="em-from"
-          className="wm-input"
-          value={currentUser.email}
-          disabled
+          type="email"
+          className={`wm-input${errors.from ? " is-invalid" : ""}`}
+          maxLength={LIMITS.from}
+          placeholder="you@example.com"
+          value={from}
+          onChange={(e) => {
+            setFrom(e.target.value);
+            clearErr("from");
+          }}
         />
       </Field>
 
-      <Field label="To" required>
+      <Field
+        label="To"
+        required
+        error={errors.to}
+        count={to.length}
+        max={LIMITS.recipients}
+      >
         <TagInput
           value={to}
-          onChange={setTo}
+          onChange={(v) => {
+            setTo(v);
+            clearErr("to");
+          }}
           placeholder="Add recipient email"
           suggestions={contactEmails}
+          validateEmail
+          maxItems={LIMITS.recipients}
         />
       </Field>
 
@@ -123,32 +196,47 @@ export default function EmailComposer({ onClose, onSubmit }) {
         </button>
       ) : (
         <Row cols={2}>
-          <Field label="Cc">
+          <Field label="Cc" count={cc.length} max={LIMITS.recipients}>
             <TagInput
               value={cc}
               onChange={setCc}
               placeholder="Add Cc email"
               suggestions={contactEmails}
+              validateEmail
+              maxItems={LIMITS.recipients}
             />
           </Field>
-          <Field label="Bcc">
+          <Field label="Bcc" count={bcc.length} max={LIMITS.recipients}>
             <TagInput
               value={bcc}
               onChange={setBcc}
               placeholder="Add Bcc email"
               suggestions={contactEmails}
+              validateEmail
+              maxItems={LIMITS.recipients}
             />
           </Field>
         </Row>
       )}
 
-      <Field label="Subject" required id="em-subject">
+      <Field
+        label="Subject"
+        required
+        id="em-subject"
+        error={errors.subject}
+        count={subject.length}
+        max={LIMITS.subject}
+      >
         <input
           id="em-subject"
-          className="wm-input"
+          className={`wm-input${errors.subject ? " is-invalid" : ""}`}
           placeholder="Email subject"
+          maxLength={LIMITS.subject}
           value={subject}
-          onChange={(e) => setSubject(e.target.value)}
+          onChange={(e) => {
+            setSubject(e.target.value);
+            clearErr("subject");
+          }}
         />
       </Field>
 
@@ -254,18 +342,21 @@ export default function EmailComposer({ onClose, onSubmit }) {
         hint="Send this email automatically at a later time."
       />
       {scheduleSend && (
-        <Field label="Send at" id="em-schedule">
+        <Field label="Send at" id="em-schedule" error={errors.sendAt}>
           <input
             id="em-schedule"
             type="datetime-local"
-            className="wm-input"
+            className={`wm-input${errors.sendAt ? " is-invalid" : ""}`}
             value={sendAt}
-            onChange={(e) => setSendAt(e.target.value)}
+            onChange={(e) => {
+              setSendAt(e.target.value);
+              clearErr("sendAt");
+            }}
           />
         </Field>
       )}
 
-      {error && <p className="wm-error">{error}</p>}
+      {errors.draft && <p className="wm-error">{errors.draft}</p>}
     </WorkspaceModal>
   );
 }
