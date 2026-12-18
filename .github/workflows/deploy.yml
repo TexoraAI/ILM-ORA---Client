@@ -98,7 +98,7 @@ jobs:
 
             sleep 5
 
-            if ! curl -fsS --max-time 20 http://127.0.0.1:3000/ -o /dev/null; then
+            if ! curl -fsS --max-time 20 http://127.0.0.1:3040/ -o /dev/null; then
               rm -rf .next
               if [ -d .next-previous ]; then
                 mv .next-previous .next
