@@ -156,8 +156,8 @@ const TexoraLogin = () => {
             organizationId: localStorage.getItem("organizationId") || null,
           }),
         );
-        tryRegisterFcm();
-        redirectByRole(role, check.roleCodes);
+                tryRegisterFcm();
+        redirectByRole(role);
       } else {
         const { status, message } = auth.getLastLoginError();
         setNotice("");
