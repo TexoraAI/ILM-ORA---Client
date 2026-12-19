@@ -8,6 +8,9 @@ import {
   getMyReminders,
   dismissReminder,
 } from "../../../../../services/reminderService";
+import * as reminderApi from "../../../../../services/reminderService";
+import ReminderForm from "../../components/modals/ReminderForm";
+import { callApi } from "../../components/modals/apiCompat";
 
 const TABS = ["All", "Upcoming", "Completed"];
 
@@ -31,7 +34,25 @@ export default function Reminders() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showForm, setShowForm] = useState(false);
   const showToast = useToast();
+
+  const createReminder = (data) =>
+    callApi(reminderApi, "createReminder", data)
+      .then(() => {
+        showToast("Reminder added");
+        setShowForm(false);
+        loadReminders();
+      })
+      .catch((err) => {
+        console.error("Failed to add reminder:", err);
+        showToast(
+          err?.unavailable
+            ? "Adding reminders isn't available yet."
+            : "Could not add the reminder. Please try again.",
+          "error",
+        );
+      });
 
   const loadReminders = () => {
     setLoading(true);
@@ -58,7 +79,7 @@ export default function Reminders() {
       })
       .catch((err) => {
         console.error("Failed to dismiss reminder:", err);
-        showToast("Failed to dismiss reminder");
+        showToast("Failed to dismiss reminder", "error");
       });
   };
 
@@ -76,11 +97,7 @@ export default function Reminders() {
         actions={
           <button
             className="btn-primary"
-            onClick={() =>
-              showToast(
-                "Reminders are created from an Event or Schedule's reminder field",
-              )
-            }
+            onClick={() => setShowForm(true)}
           >
             <Plus size={15} /> Add Reminder
           </button>
@@ -150,6 +167,9 @@ export default function Reminders() {
           })
         )}
       </section>
+      {showForm && (
+        <ReminderForm onClose={() => setShowForm(false)} onSubmit={createReminder} />
+      )}
     </div>
   );
 }

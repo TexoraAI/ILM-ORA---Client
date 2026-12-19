@@ -15,6 +15,8 @@ import ContactForm from "./ContactForm";
 import MeetingSetup from "./MeetingSetup";
 import JoinMeetingModal from "./JoinMeetingModal";
 import { createSchedule } from "../../../../../services/scheduleService";
+import * as scheduleApi from "../../../../../services/scheduleService";
+import { callApi } from "./apiCompat";
 // import { createEvent, updateEvent } from "../../../../../services/eventService";
 // import auth from "../../../../../auth";
 import { createEvent, updateEvent } from "../../../../../services/eventService";
@@ -102,8 +104,13 @@ export function WorkspaceModalProvider({ children }) {
   //   (props) => setModal({ type: "email", props: props || {} }),
   //   [],
   // );
+  // openEmailComposer(onSent, { to: ["a@b.com"] }) -> opens with recipients prefilled
   const openEmailComposer = useCallback(
-    (onSent) => setModal({ type: "email", props: { onSent } }),
+    (onSent, initial) =>
+      setModal({
+        type: "email",
+        props: { onSent: typeof onSent === "function" ? onSent : undefined, initialTo: initial?.to },
+      }),
     [],
   );
   const openContactForm = useCallback(
@@ -187,23 +194,32 @@ export function WorkspaceModalProvider({ children }) {
   } else if (modal?.type === "schedule") {
     node = (
       <ScheduleForm
+        scheduleToEdit={modal.props.scheduleToEdit}
         onClose={close}
         onSubmit={(data) => {
-          return createSchedule(data)
+          const editing = modal.props.scheduleToEdit;
+          const request = editing
+            ? callApi(scheduleApi, "updateSchedule", editing.id, data)
+            : createSchedule(data);
+          return request
             .then((res) => {
               close();
-              const created = res.data;
+              const created = res?.data;
               showToast(
-                created?.meetingUrl
-                  ? `Schedule "${data.title}" created — meeting link ready`
-                  : `Schedule "${data.title}" created successfully`,
+                editing
+                  ? `Schedule "${data.title}" updated successfully`
+                  : created?.meetingUrl
+                    ? `Schedule "${data.title}" created — meeting link ready`
+                    : `Schedule "${data.title}" created successfully`,
               );
               modal.props.onCreated?.(created);
             })
             .catch((err) => {
               console.error("Failed to create schedule:", err);
               showToast(
-                friendlyError(err, "Could not save the schedule. Please try again."),
+                err?.unavailable
+                  ? "Updating a schedule isn't available yet."
+                  : friendlyError(err, "Could not save the schedule. Please try again."),
                 "error",
               );
             });
@@ -213,6 +229,7 @@ export function WorkspaceModalProvider({ children }) {
   } else if (modal?.type === "email") {
     node = (
       <EmailComposer
+        initialTo={modal.props.initialTo}
         onClose={close}
         onSubmit={(data) => {
           const form = new FormData();
@@ -260,15 +277,17 @@ export function WorkspaceModalProvider({ children }) {
         contactToEdit={modal.props.contactToEdit}
         onClose={close}
         onSubmit={(data) => {
-          const nameParts = data.name.trim().split(" ");
+          const nameParts = data.name.trim().split(/\s+/);
+          // empty optional fields are sent as null (an empty string can fail
+          // server-side phone/size validation and turn a valid contact into an error)
           const payload = {
             firstName: nameParts[0],
             lastName: nameParts.slice(1).join(" ") || "",
             email: data.email,
-            phone: data.phone,
+            phone: data.phone || null,
             role: data.role,
-            organization: data.organization,
-            notes: data.notes,
+            organization: data.organization || null,
+            notes: data.notes || null,
           };
 
           const isEdit = Boolean(modal.props.contactToEdit);

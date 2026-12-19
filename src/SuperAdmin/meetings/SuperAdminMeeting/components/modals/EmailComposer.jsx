@@ -30,8 +30,8 @@ const defaultFrom = () => {
   }
 };
 
-export default function EmailComposer({ onClose, onSubmit }) {
-  const [to, setTo] = useState([]);
+export default function EmailComposer({ onClose, onSubmit, initialTo }) {
+  const [to, setTo] = useState(() => (Array.isArray(initialTo) ? initialTo.filter(Boolean) : []));
   const [cc, setCc] = useState([]);
   const [bcc, setBcc] = useState([]);
   const [showCcBcc, setShowCcBcc] = useState(false);

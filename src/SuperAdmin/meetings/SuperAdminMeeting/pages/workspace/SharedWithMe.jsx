@@ -4,13 +4,13 @@ import React, { useMemo, useState } from "react";
 import { Share2 } from "lucide-react";
 import PageHead from "../../components/PageHead";
 import { sharedWithMe } from "../../data/mockData";
-import { useToast } from "../../components/Toast";
+import WorkspaceModal from "../../components/modals/WorkspaceModal";
 
 const TABS = ["Events", "Schedules"];
 
 export default function SharedWithMe() {
   const [tab, setTab] = useState("Events");
-  const showToast = useToast();
+  const [selected, setSelected] = useState(null);
 
   const list = useMemo(() => sharedWithMe.filter((s) => s.kind === tab), [tab]);
 
@@ -42,13 +42,34 @@ export default function SharedWithMe() {
                   Shared by {s.sharedBy} · {s.when}
                 </div>
               </div>
-              <button className="btn-ghost btn-sm" onClick={() => showToast(`Opening "${s.title}"`)}>
+              <button className="btn-ghost btn-sm" onClick={() => setSelected(s)}>
                 View
               </button>
             </div>
           ))
         )}
       </section>
+
+      {selected && (
+        <WorkspaceModal
+          title={selected.title}
+          subtitle={`Shared ${selected.kind === "Events" ? "event" : "schedule"}`}
+          onClose={() => setSelected(null)}
+          width={480}
+          footer={
+            <button type="button" className="btn-primary" onClick={() => setSelected(null)}>
+              Close
+            </button>
+          }
+        >
+          <dl className="wm-detail-list">
+            <div><dt>Title</dt><dd>{selected.title}</dd></div>
+            <div><dt>Shared by</dt><dd>{selected.sharedBy}</dd></div>
+            <div><dt>When</dt><dd>{selected.when}</dd></div>
+            <div><dt>Type</dt><dd>{selected.kind === "Events" ? "Event" : "Schedule"}</dd></div>
+          </dl>
+        </WorkspaceModal>
+      )}
     </div>
   );
 }

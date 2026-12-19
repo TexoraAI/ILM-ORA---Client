@@ -62,11 +62,14 @@
 //   );
 // }
 import React, { useEffect, useState } from "react";
-import { Plus, CalendarClock } from "lucide-react";
+import { Plus, CalendarClock, Pencil, Trash2 } from "lucide-react";
 import PageHead from "../../components/PageHead";
 import { useWorkspaceModal } from "../../components/modals/ModalProvider";
 import { useToast } from "../../components/Toast";
 import { getMySchedules } from "../../../../../services/scheduleService";
+import * as scheduleApi from "../../../../../services/scheduleService";
+import ConfirmDialog from "../../components/modals/ConfirmDialog";
+import { callApi } from "../../components/modals/apiCompat";
 
 const TABS = ["Upcoming", "Today", "This Week", "This Month"];
 
@@ -164,6 +167,29 @@ export default function MySchedules() {
   const [error, setError] = useState(null);
   const { openScheduleForm } = useWorkspaceModal();
   const showToast = useToast();
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    callApi(scheduleApi, "deleteSchedule", toDelete.id)
+      .then(() => {
+        showToast(`Deleted "${toDelete.title}"`);
+        setToDelete(null);
+        loadSchedules();
+      })
+      .catch((err) => {
+        console.error("Failed to delete schedule:", err);
+        showToast(
+          err?.unavailable
+            ? "Deleting a schedule isn't available yet."
+            : "Could not delete the schedule. Please try again.",
+          "error",
+        );
+      })
+      .finally(() => setDeleting(false));
+  };
 
   const loadSchedules = () => {
     setLoading(true);
@@ -265,11 +291,41 @@ export default function MySchedules() {
           }) */}
                 <span className="badge">{s.type}</span>
                 {s.meetingUrl ? renderJoinControl(s) : null}
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Edit schedule"
+                    aria-label={`Edit schedule ${s.title}`}
+                    onClick={() => openScheduleForm({ scheduleToEdit: s }, loadSchedules)}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Delete schedule"
+                    aria-label={`Delete schedule ${s.title}`}
+                    onClick={() => setToDelete(s)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
             );
           })
         )}
       </section>
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete this schedule?"
+          message={`"${toDelete.title}" will be permanently removed from your schedules. This can't be undone.`}
+          confirmLabel="Delete"
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => !deleting && setToDelete(null)}
+        />
+      )}
     </div>
   );
 }

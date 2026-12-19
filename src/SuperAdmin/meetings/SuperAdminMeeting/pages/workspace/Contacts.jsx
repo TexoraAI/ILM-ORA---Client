@@ -113,8 +113,11 @@ import {
   getMyContacts,
   deleteContact,
 } from "../../../../../services/contactService";
+import ConfirmDialog from "../../components/modals/ConfirmDialog";
 
-const FILTERS = ["All Contacts", "Mentors", "Students", "Team"];
+const FILTERS = ["All Contacts", "Mentors", "Students", "Team", "Other"];
+const KNOWN_ROLES = ["Mentor", "Student", "Team"];
+const FILTER_ROLE = { Mentors: "Mentor", Students: "Student", Team: "Team" };
 
 const AVATAR_COLORS = ["#7c3aed", "#0d9488", "#0ea5e9", "#db2777", "#b45309"];
 
@@ -135,7 +138,26 @@ export default function Contacts() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const showToast = useToast();
-  const { openContactForm } = useWorkspaceModal();
+  const { openContactForm, openEmailComposer } = useWorkspaceModal();
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = () => {
+    if (!toDelete) return;
+    const c = toDelete;
+    setDeleting(true);
+    deleteContact(c.id)
+      .then(() => {
+        showToast(`Deleted "${`${c.firstName} ${c.lastName || ""}`.trim()}"`);
+        setToDelete(null);
+        loadContacts();
+      })
+      .catch((err) => {
+        console.error("Failed to delete contact:", err);
+        showToast("Could not delete the contact. Please try again.", "error");
+      })
+      .finally(() => setDeleting(false));
+  };
 
   const loadContacts = () => {
     setLoading(true);
@@ -155,11 +177,11 @@ export default function Contacts() {
 
   const list = useMemo(() => {
     let source = contacts;
-    if (filter !== "All Contacts") {
-      const singular = filter.slice(0, -1); // "Mentors" -> "Mentor"
-      source = source.filter(
-        (c) => c.role === singular || (filter === "Team" && c.role === "Team"),
-      );
+    if (filter === "Other") {
+      // anything that isn't Mentor / Student / Team (incl. custom roles)
+      source = source.filter((c) => !KNOWN_ROLES.includes(c.role));
+    } else if (filter !== "All Contacts") {
+      source = source.filter((c) => c.role === FILTER_ROLE[filter]);
     }
     if (query.trim()) {
       source = source.filter((c) =>
@@ -249,22 +271,31 @@ export default function Contacts() {
               <div className="contact-actions">
                 <button
                   className="icon-btn"
-                  title="Email"
-                  onClick={() =>
-                    showToast(`Emailing ${c.firstName} ${c.lastName || ""}`)
-                  }
+                  title={`Email ${c.email}`}
+                  aria-label={`Email ${c.firstName}`}
+                  onClick={() => openEmailComposer(undefined, { to: [c.email] })}
                 >
                   <Mail size={14} />
                 </button>
-                <button
-                  className="icon-btn"
-                  title="Call"
-                  onClick={() =>
-                    showToast(`Calling ${c.firstName} ${c.lastName || ""}`)
-                  }
-                >
-                  <Phone size={14} />
-                </button>
+                {c.phone ? (
+                  <a
+                    className="icon-btn"
+                    href={`tel:${String(c.phone).replace(/[^\d+]/g, "")}`}
+                    title={`Call ${c.phone}`}
+                    aria-label={`Call ${c.firstName}`}
+                  >
+                    <Phone size={14} />
+                  </a>
+                ) : (
+                  <button
+                    className="icon-btn"
+                    title="No phone number saved"
+                    aria-label="No phone number saved"
+                    disabled
+                  >
+                    <Phone size={14} />
+                  </button>
+                )}
                 <button
                   className="icon-btn"
                   title="Edit"
@@ -275,19 +306,8 @@ export default function Contacts() {
                 <button
                   className="icon-btn"
                   title="Delete"
-                  onClick={() => {
-                    deleteContact(c.id)
-                      .then(() => {
-                        showToast(
-                          `Deleted "${c.firstName} ${c.lastName || ""}"`,
-                        );
-                        loadContacts();
-                      })
-                      .catch((err) => {
-                        console.error("Failed to delete contact:", err);
-                        showToast("Failed to delete contact");
-                      });
-                  }}
+                  aria-label={`Delete ${c.firstName}`}
+                  onClick={() => setToDelete(c)}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -295,6 +315,16 @@ export default function Contacts() {
             </div>
           ))}
         </div>
+      )}
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete this contact?"
+          message={`${toDelete.firstName} ${toDelete.lastName || ""} (${toDelete.email}) will be removed from your contacts. This can't be undone.`}
+          confirmLabel="Delete"
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => !deleting && setToDelete(null)}
+        />
       )}
     </div>
   );

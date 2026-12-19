@@ -3042,3 +3042,22 @@ select.wm-input {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---- bug-fix batch 4: confirm dialog, details list, settings ---- */
+.wm-confirm-scrim{position:fixed;inset:0;z-index:10040;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45);padding:16px}
+.wm-confirm{background:var(--card,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e2e8f0);border-radius:12px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.wm-confirm h3{margin:0 0 8px;font-size:16px}
+.wm-confirm p{margin:0;font-size:13.5px;color:var(--muted,#64748b);line-height:1.5}
+.wm-confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.btn-danger{background:#dc2626;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+.btn-danger:hover{background:#b91c1c}
+.btn-danger:disabled{opacity:.6;cursor:not-allowed}
+.wm-detail-list{margin:0;display:flex;flex-direction:column;gap:12px}
+.wm-detail-list dt{font-size:12px;color:var(--muted,#64748b);margin-bottom:2px}
+.wm-detail-list dd{margin:0;font-size:14px;font-weight:500}
+.row-actions{display:flex;gap:6px;margin-left:8px}
+a.icon-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.icon-btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed}
+.form-field .wm-field-error,.avail-time-inputs .wm-field-error{color:#dc2626;font-size:12px;margin:4px 0 0}
+.form-field .wm-hint-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#64748b);margin:4px 0 0}

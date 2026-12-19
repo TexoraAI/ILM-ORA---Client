@@ -35,15 +35,40 @@ const nowTimeStr = () => {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 };
 
-export default function ScheduleForm({ onClose, onSubmit }) {
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [type, setType] = useState(TYPE_OPTIONS[0]);
-  const [location, setLocation] = useState("");
-  const [description, setDescription] = useState("");
-  const [reminder, setReminder] = useState(REMINDER_OPTIONS[2]);
+const REMINDER_LABEL = Object.fromEntries(
+  Object.entries(REMINDER_MAP).map(([label, code]) => [code, label]),
+);
+const hm = (t) => (t || "").slice(0, 5);
+
+export default function ScheduleForm({ onClose, onSubmit, scheduleToEdit }) {
+  const isEdit = Boolean(scheduleToEdit);
+  const [initial] = useState(() => ({
+    title: scheduleToEdit?.title || "",
+    date: scheduleToEdit?.date || "",
+    startTime: hm(scheduleToEdit?.startTime),
+    endTime: hm(scheduleToEdit?.endTime),
+    type: scheduleToEdit?.type || TYPE_OPTIONS[0],
+    location: scheduleToEdit?.location || "",
+    description: scheduleToEdit?.description || "",
+    reminder: REMINDER_LABEL[scheduleToEdit?.reminder] || REMINDER_OPTIONS[2],
+  }));
+  const [title, setTitle] = useState(initial.title);
+  const [date, setDate] = useState(initial.date);
+  const [startTime, setStartTime] = useState(initial.startTime);
+  const [endTime, setEndTime] = useState(initial.endTime);
+  const [type, setType] = useState(initial.type);
+  const [location, setLocation] = useState(initial.location);
+  const [description, setDescription] = useState(initial.description);
+  const [reminder, setReminder] = useState(initial.reminder);
+  const dirty =
+    title.trim() !== initial.title.trim() ||
+    date !== initial.date ||
+    startTime !== initial.startTime ||
+    endTime !== initial.endTime ||
+    type !== initial.type ||
+    location.trim() !== initial.location.trim() ||
+    description.trim() !== initial.description.trim() ||
+    reminder !== initial.reminder;
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -51,9 +76,12 @@ export default function ScheduleForm({ onClose, onSubmit }) {
 
   // Live checks: no past date, end time must be after start time
   const today = todayStr();
+  // when editing, the schedule's own (possibly past) date stays allowed
+  const minDate = isEdit && initial.date && initial.date < today ? initial.date : today;
+  const timeChanged = !isEdit || date !== initial.date || startTime !== initial.startTime;
   const live = {};
-  if (date && date < today) live.date = "Date can't be in the past.";
-  if (!live.date && date === today && startTime && startTime < nowTimeStr())
+  if (date && date < minDate) live.date = "Date can't be in the past.";
+  if (!live.date && date === today && startTime && timeChanged && startTime < nowTimeStr())
     live.startTime = "Start time has already passed.";
   if (startTime && endTime && endTime <= startTime)
     live.endTime = "End time must be after the start time.";
@@ -99,8 +127,12 @@ export default function ScheduleForm({ onClose, onSubmit }) {
 
   return (
     <WorkspaceModal
-      title="Add Schedule"
-      subtitle="Add a personal schedule item to your calendar."
+      title={isEdit ? "Edit Schedule" : "Add Schedule"}
+      subtitle={
+        isEdit
+          ? "Update this schedule item."
+          : "Add a personal schedule item to your calendar."
+      }
       onClose={onClose}
       width={600}
       footer={
@@ -112,9 +144,10 @@ export default function ScheduleForm({ onClose, onSubmit }) {
             type="button"
             className="btn-primary"
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || (isEdit && !dirty)}
+            title={isEdit && !dirty ? "Make a change to enable" : undefined}
           >
-            {saving ? "Saving…" : "Save Schedule"}
+            {saving ? "Saving…" : isEdit ? "Update Schedule" : "Save Schedule"}
           </button>
         </>
       }
@@ -146,7 +179,7 @@ export default function ScheduleForm({ onClose, onSubmit }) {
             id="sc-date"
             type="date"
             className={`wm-input${err("date") ? " is-invalid" : ""}`}
-            min={today}
+            min={minDate}
             value={date}
             onChange={(e) => {
               setDate(e.target.value);

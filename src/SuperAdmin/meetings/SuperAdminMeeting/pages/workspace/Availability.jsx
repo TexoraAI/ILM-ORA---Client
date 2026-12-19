@@ -78,7 +78,7 @@
 //     </div>
 //   );
 // }
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import PageHead from "../../components/PageHead";
 import { useToast } from "../../components/Toast";
 import {
@@ -108,6 +108,9 @@ const DAY_LABELS = {
   SUNDAY: "Sunday",
 };
 
+const sig = (rows) =>
+  JSON.stringify(rows.map((r) => [r.day, !!r.enabled, r.enabled ? r.start : "", r.enabled ? r.end : ""]));
+
 export default function Availability() {
   // rows keyed by day: { slotId, start, end, enabled }
   const [rows, setRows] = useState(
@@ -119,6 +122,7 @@ export default function Availability() {
       enabled: false,
     })),
   );
+  const [baseline, setBaseline] = useState(null); // rows as last loaded/saved
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const showToast = useToast();
@@ -128,8 +132,7 @@ export default function Availability() {
     getMyAvailability()
       .then((res) => {
         const byDay = res.data || {}; // Map<dayOfWeek, AvailabilitySlot[]>
-        setRows(
-          DAYS.map((day) => {
+        const next = DAYS.map((day) => {
             const slots = byDay[day] || [];
             const slot = slots[0];
             return slot
@@ -147,12 +150,13 @@ export default function Availability() {
                   end: "18:00",
                   enabled: false,
                 };
-          }),
-        );
+          });
+        setRows(next);
+        setBaseline(next);
       })
       .catch((err) => {
         console.error("Failed to load availability:", err);
-        showToast("Could not load availability");
+        showToast("Could not load availability", "error");
       })
       .finally(() => setLoading(false));
   };
@@ -165,9 +169,22 @@ export default function Availability() {
   const updateRow = (idx, patch) =>
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
 
+  const dirty = useMemo(() => baseline !== null && sig(rows) !== sig(baseline), [rows, baseline]);
+  const invalidDay = rows.find((r) => r.enabled && (!r.start || !r.end || r.end <= r.start));
+
   const handleSave = () => {
+    if (!dirty) return;
+    if (invalidDay) {
+      showToast(`${DAY_LABELS[invalidDay.day]}: end time must be after start time.`, "error");
+      return;
+    }
     setSaving(true);
-    const ops = rows.map((r) => {
+    const changed = rows.filter((r) => {
+      const b = baseline?.find((x) => x.day === r.day);
+      if (!b) return true;
+      return r.enabled !== b.enabled || (r.enabled && (r.start !== b.start || r.end !== b.end));
+    });
+    const ops = changed.map((r) => {
       if (r.enabled && !r.slotId) {
         // create
         return createAvailability({
@@ -202,7 +219,7 @@ export default function Availability() {
       })
       .catch((err) => {
         console.error("Failed to save availability:", err);
-        showToast("Failed to save availability");
+        showToast("Failed to save availability. Please try again.", "error");
       })
       .finally(() => setSaving(false));
   };
@@ -216,7 +233,8 @@ export default function Availability() {
           <button
             className="btn-primary"
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || !dirty}
+            title={!dirty ? "Make a change to enable" : undefined}
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>
@@ -248,6 +266,9 @@ export default function Availability() {
                   onChange={(e) => updateRow(idx, { end: e.target.value })}
                 />
                 {!r.enabled && <span className="muted">Unavailable</span>}
+                {r.enabled && r.end <= r.start && (
+                  <span className="wm-field-error" role="alert">End must be after start</span>
+                )}
               </div>
               <label className="toggle-switch">
                 <input
