@@ -1,9 +1,15 @@
 ﻿import PersonalityClient from "./client";
 
+
 export const metadata = {
-  title: "Personality Development | ILMORA",
-  description: "Practical 30-day personality development program with self-check, daily tracker and MBTI guide.",
+  title: "Personality Development Course | Build Confidence & Communication Skills | ILM ORA",
+  description:
+    "Improve communication, confidence, body language and time management with the ILM ORA Personality Development Program. Explore practical learning activities and personal growth.",
+  alternates: {
+    canonical: "https://ilmora.texora.ai/personality-development",
+  },
 };
+
 
 export default function Page() {
   return <PersonalityClient />;

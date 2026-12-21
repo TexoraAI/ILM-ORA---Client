@@ -1,11 +1,16 @@
 import PageClient from "./client";
 export const dynamic = "force-dynamic"; // localStorage-dependent render — see Day 2/3 report
 
+
 export const metadata = {
-  title: "Student Hub - Learn, Track and Grow | ILM ORA",
-  description: "Student Hub on ILM ORA gives learners one place for classes, assignments, progress and certificates.",
-  alternates: { canonical: "https://ilmora.texora.ai/student-hub" },
+  title: "Student Learning Hub | Online Classes & Progress Tracking | ILM ORA",
+  description:
+    "Access online classes, assignments, learning progress, certificates and study resources in the ILM ORA Student Hub.",
+  alternates: {
+    canonical: "https://ilmora.texora.ai/student-hub",
+  },
 };
+
 
 export default function Page() {
   return <PageClient />;
