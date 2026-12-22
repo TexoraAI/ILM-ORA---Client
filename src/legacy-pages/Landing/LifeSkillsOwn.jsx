@@ -3,6 +3,7 @@ import { LsShell, Mode, JoinForm, QuickFacts, StorySection, AssessSection, Progr
 
 /* LifeSkillsOwn: sirf is option ka content. Dusre option ka kuch bhi yahan nahi hai. */
 const m = {
+    name: OWN_NAME,
     c: "#0F8F8F",
     ico: "📘",
     hero: ["093", "A learner writing in a journal in front of a self-reflection board"],

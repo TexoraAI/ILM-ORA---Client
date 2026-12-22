@@ -1777,6 +1777,7 @@ function WatchNowGrid({
 export default function WatchNowSection({
   id = "watch-now",
   variant,
+  asPage = false,
   // PublicLayout ke liye (Whiteboard page jaisa)
   theme = "light",
   toggleTheme,
@@ -2055,11 +2056,12 @@ export default function WatchNowSection({
   const closeShare = useCallback(() => setShareItem(null), []);
 
   // Full-width white box: heading + subheading, each on one line
+  const HeadingTag = asPage ? "h1" : "h2";
   const heading = (
     <div className="text-center mb-3 relative left-1/2 -translate-x-1/2 w-screen max-w-none rounded-none border-y border-x-0 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 shadow-sm px-4 sm:px-6 py-2.5 overflow-hidden">
-      <h2 className="text-base sm:text-xl md:text-2xl font-normal text-slate-800 dark:text-white leading-tight m-0 truncate">
+      <HeadingTag className="text-base sm:text-xl md:text-2xl font-normal text-slate-800 dark:text-white leading-tight m-0 truncate">
         Learn Through, <span className="text-[#F97316]">Expert Sessions</span>
-      </h2>
+      </HeadingTag>
       <p className="text-xs sm:text-sm font-normal text-slate-600 dark:text-slate-400 leading-snug mt-0.5 mb-0 truncate">
         Live sessions, career guidance, interview prep and hands-on projects —
         real stories and walkthroughs to help you build skills that count.

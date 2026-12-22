@@ -47,7 +47,6 @@ export default function sitemap() {
     { path: "/life-skills/ai", priority: 0.6 },
     { path: "/personality-development", priority: 0.6 },
     { path: "/storyline", priority: 0.5 },
-    { path: "/syllabus", priority: 0.5 },
     { path: "/toracx-agentic-cx", priority: 0.6 },
     { path: "/watch-now", priority: 0.6 },
 
