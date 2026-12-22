@@ -79,7 +79,7 @@ function getPricing(price) {
   };
 }
  
-function RealCourseCard({ course, onClick, landing }) {
+function RealCourseCard({ course, href, onClick, landing }) {
   const pricing = getPricing(course.price);
   return (
     <div
@@ -106,7 +106,17 @@ function RealCourseCard({ course, onClick, landing }) {
  
       <div className="flex flex-col flex-1 min-w-0 p-2.5 sm:p-3">
         <h3 className="text-sm font-bold text-[#1E293B] dark:text-white mb-1 leading-snug line-clamp-2 min-h-[2.5em] group-hover:text-[#F97316] transition-colors">
-          {course.title}
+                   <a
+            href={href}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+              e.preventDefault();
+              onClick();
+            }}
+          >
+            {course.title}
+          </a>
         </h3>
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-1.5 truncate">
           {course.instructorFull}
@@ -196,7 +206,7 @@ function RealCourseSection({ section, onCourseClick, sectionRef, landing }) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           {section.courses.map((course) => (
-            <RealCourseCard key={course.id} course={course} onClick={() => onCourseClick(course)} landing={landing} />
+                <RealCourseCard key={course.id} course={course} href={`/${getCourseSlug(course)}`} onClick={() => onCourseClick(course)} landing={landing} />
           ))}
         </div>
       )}

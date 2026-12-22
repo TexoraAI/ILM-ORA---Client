@@ -202,8 +202,8 @@ const CAREER_TRACK_ITEMS = [
 const COURSE_CATEGORIES = [
   { key: "all", title: "All Courses", route: "/all-courses" },
   { key: "school-boards", title: "School Boards", route: "/board" },
-  { key: "neet", title: "Competitive Exams – NEET", route: "/competitive/neet" },
-  { key: "jee", title: "Competitive Exams – JEE", route: "/competitive/jee" },
+  // { key: "neet", title: "Competitive Exams – NEET", route: "/competitive/neet" },
+  // { key: "jee", title: "Competitive Exams – JEE", route: "/competitive/jee" },
   // { key: "career-tracks", title: "Career Tracks", route: "/career" },
   { key: "fde-academy", title: "FDE Academy", route: "/fde-academy" },
   { key: "ilm-ora-talk", title: "ILM ORA Talk", route: "/talk" },
@@ -629,21 +629,19 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
   // Single link inside the mega menu panel (used by both grouped and flat layouts)
   const renderMegaItem = (item) => (
     <li key={item.key}>
-      <button
-        type="button"
+         <a
         role="menuitem"
-        disabled={item.comingSoon}
-        onClick={() => {
+        href={item.comingSoon ? undefined : item.route}
+        onClick={(e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          if (item.comingSoon) return;
           setOpenMenu(null);
           navigate(item.route);
         }}
-                className={`flex items-center gap-2 py-1 text-left text-[14px] font-medium bg-transparent border-none ${
+        className={`flex items-center gap-2 py-1 text-left text-[14px] font-medium no-underline ${
           theme === "dark" ? "text-slate-200" : "text-slate-800"
-                } ${
-          item.comingSoon
-            ? "cursor-not-allowed opacity-60"
-            : "cursor-pointer"
-        }`}
+        } ${item.comingSoon ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
       >
         {item.title}
         {item.comingSoon && (
@@ -654,7 +652,7 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
             <Lock className="w-3.5 h-3.5 text-gray-400" />
           </>
         )}
-      </button>
+      </a>
     </li>
   );
 
@@ -1079,10 +1077,11 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
         </div>
 
         {/* ── MEGA MENU PANEL (Maven-style): full-width, white, directly under the nav ── */}
-        {openMenu && MEGA_MENUS[openMenu] && (
+                {((shownMenu) => Object.keys(MEGA_MENUS).map((openMenu) => (
           <div
+            key={openMenu}
             role="menu"
-            className={`hidden lg:block absolute left-0 right-0 top-full border-b shadow-[0_28px_40px_-18px_rgba(0,0,0,0.28)] animate-in fade-in-0 slide-in-from-top-1 duration-200 ${
+            className={`${shownMenu === openMenu ? "hidden lg:block" : "hidden"} absolute left-0 right-0 top-full border-b shadow-[0_28px_40px_-18px_rgba(0,0,0,0.28)] animate-in fade-in-0 slide-in-from-top-1 duration-200 ${
               theme === "dark" ? "bg-[#161616] border-white/10" : "bg-white border-slate-200"
             }`}
           >
@@ -1156,7 +1155,7 @@ export default function Navbar({ theme, toggleTheme, setShowLoginModal }) {
               )}
             </div>
           </div>
-        )}
+               )))(openMenu)}
       </nav>
     </>
   );
