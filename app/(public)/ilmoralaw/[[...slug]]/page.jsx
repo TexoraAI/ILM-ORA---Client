@@ -1,9 +1,13 @@
 import Client from '../client';
 
-export const metadata = {
+export function generateMetadata({ params }) {
+  const path = (params.slug || []).join("/");
+  return {
   title: 'ILM ORA Law | Legal Training, Consulting, Quiz and Assessment',
   description: 'Live legal training, consulting, quizzes, mock assessments, papers and drafts.',
-};
+  alternates: { canonical: "https://ilmora.texora.ai/ilmoralaw" + (path ? "/" + path : "") },
+  };
+}
 
 const SLUGS = ['home', 'training', 'consulting', 'recovery', 'book', 'quiz', 'assessment', 'papers', 'drafts', 'resources', 'about', 'contact', 'legal',
   'legal-drafting-masterclass', 'corporate-compliance-basics', 'judiciary-exam-prep', 'litigation-and-court-procedure', 'legal-research-certification', 'bar-exam-crash-course',
