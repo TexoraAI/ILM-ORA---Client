@@ -1,14 +1,10 @@
 # ILM ORA
 
-> ILM ORA is a live learning platform by Texora AI, offering expert-led classes in Product, Design, Growth and Marketing, plus certification prep, school classes and learning tools.
+> ILM ORA is a live learning platform by Texora AI, offering expert-led classes in Product, Design, Growth and Marketing, plus school classes and learning tools.
 
 ## Learn
 - [All Courses](https://ilmora.texora.ai/all-courses): Browse every live and recorded course
 - [Workshops](https://ilmora.texora.ai/workshops): Live and on-demand workshops
-- [AWS Certification](https://ilmora.texora.ai/aws): AWS exam preparation
-- [Google Certification](https://ilmora.texora.ai/google): Google certification courses
-- [Microsoft Certification](https://ilmora.texora.ai/microsoft): Microsoft certification courses
-- [Cisco Certifications](https://ilmora.texora.ai/cisco): Cisco exams and training
 - [School Classes](https://ilmora.texora.ai/board): Online school classes by subject
 - [Coding Lab](https://ilmora.texora.ai/coding-lab): Practice coding online
 - [Study Abroad](https://ilmora.texora.ai/study-abroad): Study abroad guidance

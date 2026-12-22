@@ -1340,23 +1340,7 @@ const userEmail =
               <button className="d-nav-link" onClick={() => navigate("/mentors")}>
                 Mentors
               </button>
-                            <div className="d-product-menu-wrap" ref={certMenuRef}>
-                <button
-                  type="button"
-                  className="d-nav-link"
-                  aria-haspopup="true"
-                  aria-expanded={certMenuOpen}
-                  onClick={() => setCertMenuOpen((o) => !o)}
-                >
-                  All Certification
-                  <ChevronDown size={13} style={{ marginLeft: 4, transition: "transform .2s", transform: certMenuOpen ? "rotate(180deg)" : "rotate(0deg)" }} />
-                </button>
-                <div className={`d-product-dropdown ${certMenuOpen ? "open" : ""}`} role="menu">
-                                    {NAV_CERT_MENU_ITEMS.map((item) => (
-                    <CertMenuItem key={item.key} item={item} onGo={(route) => { setCertMenuOpen(false); navigate(route); }} />
-                  ))}
-                </div>
-              </div>
+              
             </div>
             
            <div className="d-nav-right">
@@ -1402,24 +1386,7 @@ const userEmail =
     </div>
   </div>
 
-    {/* Certification menu — mobile/tablet trigger (<768px) */}
-  <div className="d-product-menu-wrap d-product-menu-wrap-mobile" ref={certMenuMobileRef}>
-    <button
-      type="button"
-      className="d-product-mobile-trigger"
-      aria-label="Certification menu"
-      aria-haspopup="true"
-      aria-expanded={certMenuOpen}
-      onClick={() => setCertMenuOpen((o) => !o)}
-    >
-      <Award size={18} />
-    </button>
-    <div className={`d-product-dropdown d-product-dropdown-mobile ${certMenuOpen ? "open" : ""}`} role="menu">
-            {NAV_CERT_MENU_ITEMS.map((item) => (
-        <CertMenuItem key={item.key} item={item} onGo={(route) => { setCertMenuOpen(false); navigate(route); }} />
-      ))}
-    </div>
-  </div>
+   
 
     <NavbarSearch />
 

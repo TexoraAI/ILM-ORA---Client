@@ -20,22 +20,20 @@ const nextConfig = {
     ];
   },
 
-    async redirects() {
+      async redirects() {
     return [
-      { source: "/Ilmora-cisco", destination: "/cisco", permanent: true },
+      // Temporary: certification courses are not live yet
+      { source: "/:p(aws|google|microsoft|cisco)", destination: "/all-courses", permanent: false },
+      { source: "/:p(Ilmora-cisco|ilmora-microsoft-certification|ilmora-google-certification|ilmora-aws-certification)", destination: "/all-courses", permanent: false },
+      { source: "/ilmora-aws-certification/:path*", destination: "/all-courses", permanent: false },
+
       { source: "/Ilmora-workshops", destination: "/workshops", permanent: true },
-      { source: "/ilmora-microsoft-certification", destination: "/microsoft", permanent: true },
-      { source: "/ilmora-Microsoft-certification", destination: "/microsoft", permanent: true },
-      { source: "/ilmora-google-certification", destination: "/google", permanent: true },
-      { source: "/ilmora-Google-certification", destination: "/google", permanent: true },
-      { source: "/ilmora-aws-certification", destination: "/aws", permanent: true },
-      { source: "/ilmora-aws-certification/:path*", destination: "/aws/:path*", permanent: true },
       { source: "/ilm-ora-meet", destination: "/calendry", permanent: true },
       { source: "/ilm-ora-gulf/:path*", destination: "/gulf/:path*", permanent: true },
       { source: "/ilm-ora-talk", destination: "/talk", permanent: true },
       { source: "/ilmora-talk", destination: "/talk", permanent: true },
       { source: "/platforms", destination: "/career", permanent: true },
-            { source: "/school-class/:path*", destination: "/board/:path*", permanent: true },
+      { source: "/school-class/:path*", destination: "/board/:path*", permanent: true },
       { source: "/ilm-demo", destination: "/onboarding", permanent: true },
     ];
   },
