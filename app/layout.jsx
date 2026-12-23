@@ -151,12 +151,23 @@ export default function RootLayout({ children }) {
           src="https://www.googletagmanager.com/gtag/js?id=G-VSSXY4LL8P"
           strategy="afterInteractive"
         />
-        <Script id="google-analytics" strategy="afterInteractive">
+                <Script id="google-analytics" strategy="afterInteractive">
           {`
             window.dataLayer = window.dataLayer || [];
             window.gtag = function(){window.dataLayer.push(arguments);};
             window.gtag('js', new Date());
             window.gtag('config', 'G-VSSXY4LL8P');
+          `}
+        </Script>
+
+        {/* Microsoft Clarity Tracking — ILM ORA */}
+        <Script id="microsoft-clarity" strategy="afterInteractive">
+          {`
+            (function(c,l,a,r,i,t,y){
+                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "zx2odx9l1d");
           `}
         </Script>
       </body>
