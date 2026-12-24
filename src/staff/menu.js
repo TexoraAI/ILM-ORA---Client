@@ -102,10 +102,10 @@ export const staffMenu = [
       },
       {
         key: "leads",
-        label: "Leads",
+        label: "All leads",
         labelFor: (ctx) => {
           if (ctx.roleCodes.includes("FINANCE") && !ctx.isManager) return "Won deals";
-          return STAFF_MOCK && ctx.roleCodes.includes("SALES_EXECUTIVE") && !ctx.isManager ? "My leads" : "Leads";
+          return STAFF_MOCK && ctx.roleCodes.includes("SALES_EXECUTIVE") && !ctx.isManager ? "My leads" : "All leads";
         },
         href: "/staff/leads",
         icon: Users,
@@ -156,7 +156,7 @@ export const staffMenu = [
       { ...sample(newItem("demos-booked", "Demos booked", "/staff/sales/demos-booked", CalendarCheck, "leads:edit", "Booked demos, who gives them and their status."), (ctx) => isExecutive(ctx) || (!STAFF_MOCK && ctx.roleCodes.includes("SALES_MANAGER") && !ctx.isSuperAdmin)), flag: "demos" },
       // Executive dashboard: sample numbers in mock mode, GET /dashboard/me otherwise. New lead: the real dialog (POST /leads).
       real(newItem("sales-dashboard", "Dashboard", "/staff/dashboard", Gauge, "leads:edit", "Your numbers today."), (ctx) => isExecutive(ctx) && !ctx.isManager),
-      real(newItem("new-lead", "New lead", "/staff/sales/new-lead", UserPlus, "leads:create", "Add a lead yourself."), (ctx) => ctx.can("leads:create")),
+      real(newItem("new-lead", "Create lead", "/staff/sales/new-lead", UserPlus, "leads:create", "Add a lead yourself."), (ctx) => ctx.can("leads:create")),
       {
         key: "trainer-applications",
         label: "Trainer applications",
@@ -685,7 +685,7 @@ export const LIVE_DEMO_MENU = {
   ],
   SALES_MANAGER: [
     ["Home", [["dashboard", "Dashboard"]]],
-    ["Leads and deals", [["pipeline", "Pipeline"], ["unassigned", "Unassigned"], ["late", "Late"], ["approvals", "Approvals"], ["new-lead", "New lead"]]],
+    ["Leads and deals", [["pipeline", "Pipeline"], ["unassigned", "Unassigned"], ["late", "Late"], ["approvals", "Approvals"], ["new-lead", "Create lead"]]],
     ["Activities", [["team-tasks", "Tasks"], ["demos-booked", "Demos booked"]]],
     ["Communication", [["team-messages", "Team messages"], ["emails", "Emails"], ["templates", "Email templates"]]],
     ["Reports", [["reports", "Reports"]]],
@@ -694,7 +694,7 @@ export const LIVE_DEMO_MENU = {
   ],
   SALES_EXECUTIVE: [
     ["Home", [["sales-dashboard", "Dashboard"], ["today", "Today"], ["alerts", "Alerts"]]],
-    ["Leads and deals", [["leads", "My leads"], ["quotes", "Quotes"], ["new-lead", "New lead"]]],
+    ["Leads and deals", [["leads", "My leads"], ["quotes", "Quotes"], ["new-lead", "Create lead"]]],
     ["Activities", [["tasks", "My tasks"], ["demos-booked", "Demos booked"]]],
     ["Communication", [["team-messages", "Team messages"], ["emails", "Emails"], ["comm-templates", "Email templates"]]],
   ],

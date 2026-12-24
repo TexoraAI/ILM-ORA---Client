@@ -49,7 +49,7 @@ const LIMITS = {
   companySize:    20,
   timeline:       30,
   budgetRange:    60,
-  phone:          40,
+  phone:          20,
   contactRole:    100,
   industry:       100,
   country:        60,
@@ -158,9 +158,15 @@ function validateField(name, value) {
     case "budgetRange":
       if (value && value.length > LIMITS.budgetRange) return `Max ${LIMITS.budgetRange} characters.`;
       return "";
-    case "phone":
-      if (value && value.length > LIMITS.phone) return `Max ${LIMITS.phone} characters.`;
+    case "phone": {
+      const v = (value || "").trim();
+      if (!v) return "";
+      if (v.length > LIMITS.phone) return `Max ${LIMITS.phone} characters.`;
+      const digits = v.replace(/\D/g, "");
+      if (!/^\+?[0-9\s\-()]+$/.test(v) || digits.length < 7 || digits.length > 15)
+        return "Enter a valid phone number (7 to 15 digits).";
       return "";
+    }
     case "contactRole":
       if (value && value.length > LIMITS.contactRole) return `Max ${LIMITS.contactRole} characters.`;
       return "";
@@ -252,7 +258,9 @@ export default function DemoRequestForm({ source = "pricing-page", formType = "D
   const [submitted, setSubmitted] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
-  const [crm, setCrm] = useState(EMPTY_CRM); // only used when CRM_LEAD_FORM_ENABLED
+  const [crm, setCrm] = useState(EMPTY_CRM); // only used when the CRM fields are on
+  // Contact Sales always asks for Industry and Interest (otherwise every lead is saved as "Custom").
+  const crmOn = CRM_LEAD_FORM_ENABLED || type === "CONTACT_SALES";
 
   /* Honeypot ref — not in state so it never causes re-renders */
   const faxRef = useRef(null);
@@ -274,7 +282,8 @@ export default function DemoRequestForm({ source = "pricing-page", formType = "D
   /* ── Field change ── */
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
-    const next = type === "checkbox" ? checked : value;
+    let next = type === "checkbox" ? checked : value;
+    if (name === "phone") next = next.replace(/[^0-9+\-()\s]/g, ""); // digits and + - ( ) only
     setFields((f) => ({ ...f, [name]: next }));
     // clear field error on edit
     if (errors[name]) {
@@ -288,14 +297,18 @@ export default function DemoRequestForm({ source = "pricing-page", formType = "D
     if (sending || redirecting) return;
 
     const errs = validateAll(fields);
-    if (CRM_LEAD_FORM_ENABLED) Object.assign(errs, validateCrm(crm, fields.needSummary));
+    if (crmOn) Object.assign(errs, validateCrm(crm, fields.needSummary));
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       // needSummary lives in the collapsed section; open it so the message can be seen
-      if (CRM_LEAD_FORM_ENABLED && errs.needSummary) setShowDetails(true);
+      if ((crmOn && errs.needSummary) || errs.phone) setShowDetails(true);
       // scroll to first error
-      const first = e.currentTarget.querySelector('[aria-invalid="true"]');
-      if (first) first.focus();
+      const form = e.currentTarget;
+      // wait one frame so a just-opened "more details" section is visible before focusing
+      setTimeout(() => {
+        const first = form.querySelector('[aria-invalid="true"]');
+        if (first) first.focus();
+      }, 0);
       return;
     }
 
@@ -345,7 +358,7 @@ export default function DemoRequestForm({ source = "pricing-page", formType = "D
     }
 
     // CRM lead fields: interest code, industry, and per-interest answers in needSummary
-    if (CRM_LEAD_FORM_ENABLED) {
+    if (crmOn) {
       delete body.industry; // the old optional select is hidden when the flag is on
       Object.assign(body, buildCrmPayload(crm, fields.needSummary));
     }
@@ -532,7 +545,7 @@ export default function DemoRequestForm({ source = "pricing-page", formType = "D
           </div>
 
           {/* Industry + interest + per-interest questions (CRM lead form only) */}
-          {CRM_LEAD_FORM_ENABLED && (
+          {crmOn && (
             <CrmLeadFields
               styles={styles}
               crm={crm}
@@ -605,7 +618,7 @@ export default function DemoRequestForm({ source = "pricing-page", formType = "D
             </div>
 
             {/* Industry (replaced by the required Industry field when CRM lead form is on) */}
-            {!CRM_LEAD_FORM_ENABLED && (
+            {!crmOn && (
               <div className={styles.field}>
                 <label htmlFor="demo-industry" className={styles.label}>Industry</label>
                 <div className={styles.selectWrap}>
@@ -682,6 +695,7 @@ export default function DemoRequestForm({ source = "pricing-page", formType = "D
                   type: "tel",
                   placeholder: "+91 98765 43210",
                   maxLength: LIMITS.phone,
+                  inputMode: "tel",
                   autoComplete: "tel",
                 })}
               />

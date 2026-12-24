@@ -203,7 +203,7 @@ const ResetPassword = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:opacity-90 text-white font-semibold py-3 rounded-xl shadow-lg transition duration-300 disabled:opacity-50"
+                className="w-full cursor-pointer bg-gradient-to-r from-orange-500 to-orange-600 hover:opacity-90 text-white font-semibold py-3 rounded-xl shadow-lg transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? "Resetting…" : "Reset Password"}
               </button>
@@ -212,7 +212,7 @@ const ResetPassword = () => {
             <div className="mt-6 text-center">
               <button
                 onClick={() => navigate("/login")}
-                className="text-sm bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent hover:underline"
+                className="cursor-pointer text-sm bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent hover:underline"
               >
                 ← Back to Login
               </button>

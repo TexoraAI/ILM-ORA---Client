@@ -248,6 +248,13 @@ function StaffUsersScreen() {
 
   const rows = users;
 
+  // The success message is a toast that goes away by itself.
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   const onSaved = (saved, kind) => {
     setDialog(null);
     setNotice(kind === "create" ? `Staff user ${saved.email} created. A set-password email was sent.` : `Roles updated for ${saved.email}.`);
@@ -304,7 +311,7 @@ function StaffUsersScreen() {
           </div>
 
           {notice && (
-            <div className={`${styles.banner} ${styles.bannerOk}`} role="status">
+            <div className={`${styles.banner} ${styles.bannerOk} ${styles.toast}`} role="status" aria-live="polite">
               <span>{notice}</span>
               <button className={styles.linkBtn} onClick={() => setNotice("")}>Dismiss</button>
             </div>

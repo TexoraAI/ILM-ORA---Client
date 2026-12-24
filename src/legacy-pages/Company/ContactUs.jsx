@@ -333,9 +333,10 @@ const ContactUs = ({ theme, toggleTheme, setShowLoginModal, scrollToSection }) =
     if (!compact && !form.org.trim()) e.org = "Organisation name is required.";
     if (!form.interest) e.interest = "Please choose an option.";
     if (!compact && !isTeaching && !form.industry) e.industry = "Please choose your industry.";
-    if (compact) {
+    // Phone: required in the short form, optional otherwise - but never accepts text.
+    {
       const digits = form.phone.replace(/\D/g, "");
-      if (!form.phone.trim()) e.phone = "Phone number is required.";
+      if (!form.phone.trim()) { if (compact) e.phone = "Phone number is required."; }
       else if (!/^\+?[0-9\s\-()]+$/.test(form.phone.trim()) || digits.length < 7 || digits.length > 15)
         e.phone = "Enter a valid phone number (7 to 15 digits).";
     }
@@ -351,7 +352,9 @@ const ContactUs = ({ theme, toggleTheme, setShowLoginModal, scrollToSection }) =
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+    if (name === "phone") value = value.replace(/[^0-9+\-()\s]/g, "").slice(0, 20); // digits and + - ( ) only
     setForm((p) =>
       name === "interest" && value !== p.interest
         ? { ...p, interest: value, details: {} }
@@ -478,12 +481,12 @@ const ContactUs = ({ theme, toggleTheme, setShowLoginModal, scrollToSection }) =
       <div className="form-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <div>
           <label className="f-label">Full name <span style={{ color: T.errText }}>*</span></label>
-          <input name="name" type="text" value={form.name} onChange={handleChange} placeholder="Ali Hassan" className={`con-input${errors.name ? " err" : ""}`} />
+          <input name="name" type="text" maxLength={100} value={form.name} onChange={handleChange} placeholder="Ali Hassan" className={`con-input${errors.name ? " err" : ""}`} />
           {errors.name && <p style={errStyle}>{errors.name}</p>}
         </div>
         <div>
           <label className="f-label">Email <span style={{ color: T.errText }}>*</span></label>
-          <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="ali@company.com" className={`con-input${errors.email ? " err" : ""}`} />
+          <input name="email" type="email" maxLength={254} value={form.email} onChange={handleChange} placeholder="ali@company.com" className={`con-input${errors.email ? " err" : ""}`} />
           {errors.email && <p style={errStyle}>{errors.email}</p>}
         </div>
       </div>
@@ -491,13 +494,13 @@ const ContactUs = ({ theme, toggleTheme, setShowLoginModal, scrollToSection }) =
       <div className="form-row" style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "1fr 1fr", gap: 16 }}>
         <div>
           <label className="f-label">Phone{compact && <span style={{ color: T.errText }}> *</span>}</label>
-          <input name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="+91 9205299338" className={`con-input${errors.phone ? " err" : ""}`} />
+          <input name="phone" type="tel" inputMode="tel" maxLength={20} value={form.phone} onChange={handleChange} placeholder="+91 9205299338" className={`con-input${errors.phone ? " err" : ""}`} />
           {errors.phone && <p style={errStyle}>{errors.phone}</p>}
         </div>
         {!compact && (
           <div>
             <label className="f-label">Organisation name <span style={{ color: T.errText }}>*</span></label>
-            <input name="org" type="text" value={form.org} onChange={handleChange} placeholder="Your company / institute" className={`con-input${errors.org ? " err" : ""}`} />
+            <input name="org" type="text" maxLength={150} value={form.org} onChange={handleChange} placeholder="Your company / institute" className={`con-input${errors.org ? " err" : ""}`} />
             {errors.org && <p style={errStyle}>{errors.org}</p>}
           </div>
         )}

@@ -31,7 +31,9 @@ const NUMBER_FIELDS = [
   { key: "plannedSeats", label: "Planned seats" },
 ];
 
-const text = (v) => (typeof v === "string" ? v : v === null || v === undefined ? "" : String(v));
+// Line endings are normalised: a textarea always reports "\n", so a saved "\r\n" would look edited.
+const text = (v) =>
+  (typeof v === "string" ? v : v === null || v === undefined ? "" : String(v)).replace(/\r\n?/g, "\n");
 const num = (v) => (v === null || v === undefined || v === "" ? "" : String(v));
 
 // "2026-12-01T10:30:00.123" -> "2026-12-01T10:30" (value of a datetime-local input). Anything else -> "".
@@ -198,7 +200,12 @@ export default function EditLeadDialog({ lead, onClose, onDone, onReload }) {
           <button type="button" className={shared.btnGhost} onClick={onClose} disabled={sending}>
             Cancel
           </button>
-          <button type="submit" className={shared.btnPrimary} disabled={sending}>
+          <button
+            type="submit"
+            className={shared.btnPrimary}
+            disabled={sending || !dirty}
+            title={!dirty ? "Change something to enable" : undefined}
+          >
             {sending ? "Saving…" : "Save changes"}
           </button>
         </>

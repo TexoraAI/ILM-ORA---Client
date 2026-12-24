@@ -23,6 +23,13 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
   const [error, setError] = useState("");
   const [showReload, setShowReload] = useState(false);
   const busy = useRef(false); // blocks a second submit before state updates
+  const errorRef = useRef(null);
+  // What the form looked like when it opened (to tell whether anything changed).
+  const start = useRef({
+    codes: isEdit ? [...(user?.roleCodes || [])].sort().join("|") : "",
+    products: isEdit ? [...(user?.products || [])].sort().join("|") : "",
+    workload: isEdit && user?.maxWorkload != null ? String(user.maxWorkload) : "",
+  });
 
   // Escape closes the dialog unless a save is running.
   useEffect(() => {
@@ -32,6 +39,13 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // A failed submit puts the message at the top of the scrolling form: bring it into view.
+  useEffect(() => {
+    if (!error) return;
+    const el = errorRef.current;
+    if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [error]);
 
   const toggle = (code) =>
     setCodes((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
@@ -56,6 +70,10 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
       : "";
   const rolesErr = codes.length === 0 ? "Choose at least one role" : "";
   const invalid = Boolean(nameErr || emailErr || rolesErr || workloadErr || productsErr);
+  const changed =
+    [...codes].sort().join("|") !== start.current.codes ||
+    [...products].sort().join("|") !== start.current.products ||
+    workload.trim() !== start.current.workload;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -94,7 +112,7 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
     <form className={styles.dockForm} onSubmit={submit} noValidate>
         <div className={styles.dockFormBody}>
           {error && (
-            <div className={`${styles.banner} ${styles.bannerBad}`} role="alert">
+            <div ref={errorRef} className={`${styles.banner} ${styles.bannerBad}`} role="alert">
               <span>{error}</span>
               {showReload && (
                 <button type="button" className={styles.linkBtn} onClick={onReload}>
@@ -208,7 +226,12 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
 
         <div className={styles.dockFormFoot}>
           <button type="button" className={styles.btn} onClick={onClose} disabled={saving}>Cancel</button>
-          <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={saving}>
+          <button
+            type="submit"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            disabled={saving || (isEdit && !changed)}
+            title={isEdit && !changed ? "Change something to enable" : undefined}
+          >
             {saving ? "Saving…" : isEdit ? "Save changes" : "Create user"}
           </button>
         </div>

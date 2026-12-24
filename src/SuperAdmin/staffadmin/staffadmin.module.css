@@ -170,3 +170,5 @@
 }
 @media (max-width: 640px) { .root { padding: 14px; } .hero { padding: 14px; } }
 @media (prefers-reduced-motion: reduce) { .dock { animation: none; } }
+
+.toast { position: fixed; top: 72px; right: 20px; z-index: 10000; max-width: 380px; margin: 0; box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 1px solid var(--ok); background: var(--okBg); }

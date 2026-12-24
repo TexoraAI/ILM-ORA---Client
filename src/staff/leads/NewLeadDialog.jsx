@@ -34,7 +34,7 @@ const LIMITS = {
   companySize: 20,
   timeline: 30,
   budgetRange: 60,
-  phone: 40,
+  phone: 20,
   contactRole: 100,
   industry: 100,
   country: 60,
@@ -163,6 +163,13 @@ function validate(values) {
       errors[key] = `${FIELD_NAMES[key]} is too long (max ${LIMITS[key]} characters)`;
     }
   });
+
+  const phone = values.phone.trim();
+  if (phone && !errors.phone) {
+    const digits = phone.replace(/\D/g, "");
+    if (!/^\+?[0-9\s\-()]+$/.test(phone)) errors.phone = "Phone can only contain digits, spaces, + - ( )";
+    else if (digits.length < 7 || digits.length > 15) errors.phone = "Phone must have 7 to 15 digits";
+  }
 
   const website = values.website.trim();
   if (website && !errors.website && !/^https?:\/\//i.test(website)) {
@@ -680,7 +687,9 @@ export default function NewLeadDialog({ onClose, onCreated }) {
                         maxLength={LIMITS[f.key]}
                         className={`${styles.input} ${errors[f.key] ? styles.inputError : ""}`}
                         value={values[f.key]}
-                        onChange={(e) => setValue(f.key, e.target.value)}
+                        onChange={(e) =>
+                          setValue(f.key, f.key === "phone" ? e.target.value.replace(/[^0-9+\-()\s]/g, "") : e.target.value)
+                        }
                         autoComplete="off"
                         {...errorProps(f.key)}
                       />

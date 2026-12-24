@@ -65,12 +65,19 @@ const PLANS = [
 ];
 const PRICE_KEYS = PLANS.flatMap((p) => [p[2], p[3]]);
 const toRupees = (paise) => (paise === "" || paise == null || Number.isNaN(Number(paise)) ? "" : String(Number(paise) / 100));
+const PRICE_MAX_RUPEES = 10000000; // ₹1 crore
+const PRICE_INPUT_MAX = 11; // digits, one dot and two decimals
+// "x" = not a valid amount, "big" = above the limit. Plain digits only, so no 1e+21 style numbers.
 const toPaise = (rupees) => {
   const t = String(rupees).trim();
   if (!t) return "";
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(t)) return "x";
   const n = Number(t);
-  return Number.isFinite(n) && n > 0 ? String(Math.round(n * 100)) : "x";
+  if (!(n > 0)) return "x";
+  if (n > PRICE_MAX_RUPEES) return "big";
+  return String(Math.round(n * 100));
 };
+const TEXT_MAX = 60;
 
 const isBool = (v) => v === "true" || v === "false";
 function labelFor(key) {
@@ -88,6 +95,7 @@ export default function CrmSettingsPage() {
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
+  const bannerRef = useRef(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,6 +114,13 @@ export default function CrmSettingsPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // After a failed (or successful) save, bring the banner at the top into view.
+  useEffect(() => {
+    if (!saveError && !notice) return;
+    const el = bannerRef.current;
+    if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [saveError, notice]);
 
   const keys = saved ? Object.keys(saved).sort() : [];
   const showPrices = saved ? PRICE_KEYS.some((k) => k in saved) : false;
@@ -134,7 +149,8 @@ export default function CrmSettingsPage() {
     const [, name, pk, bk] = plan;
     const p = draft[pk] ?? "";
     const b = draft[bk] ?? "";
-    if (p === "x") return `${name}: enter the price as a number above 0.`;
+    if (p === "x") return `${name}: enter the price as a number above 0, with up to 2 decimals.`;
+    if (p === "big") return `${name}: the price cannot be more than ₹${PRICE_MAX_RUPEES.toLocaleString("en-IN")}.`;
     if ((p === "") !== (b === "")) return `${name}: set both the price and how it is charged, or clear both.`;
     return "";
   }).find(Boolean);
@@ -142,7 +158,12 @@ export default function CrmSettingsPage() {
   const save = async (e) => {
     e.preventDefault();
     if (busy.current || changedCount === 0) return;
-    if (priceProblem) return setSaveError(priceProblem);
+    if (priceProblem) {
+      // The message already shows under the price fields; do not repeat it in the banner.
+      const bad = document.querySelector('[data-price-problem]');
+      if (bad && typeof bad.scrollIntoView === "function") bad.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     busy.current = true;
     setSaving(true);
     setSaveError("");
@@ -170,6 +191,7 @@ export default function CrmSettingsPage() {
         </div>
       </div>
 
+      <div ref={bannerRef} />
       {notice ? (
         <div className={styles.notice} role="status">
           <Check size={16} aria-hidden="true" />
@@ -213,11 +235,11 @@ export default function CrmSettingsPage() {
               <span className={styles.subtitle}>When a plan has a price, quotes use it and the typed price is ignored. Leave both empty to type the price on each quote.</span>
               {PLANS.map((plan) => {
                 const [id, name, pk, bk] = plan;
-                const rupees = draft[pk] === "x" ? "" : toRupees(draft[pk]);
+                const rupees = draft[pk] === "x" || draft[pk] === "big" ? "" : toRupees(draft[pk]);
                 return (
                   <div key={id} className={styles.filters}>
                     <label className={styles.label} htmlFor={`crm-${pk}`}>{name} price (₹)</label>
-                    <input id={`crm-${pk}`} className={styles.input} inputMode="decimal" defaultValue={rupees} key={`${pk}-${saved[pk]}`}
+                    <input id={`crm-${pk}`} className={styles.input} inputMode="decimal" maxLength={PRICE_INPUT_MAX} defaultValue={rupees} key={`${pk}-${saved[pk]}`}
                       onChange={(e) => setPrice(plan, "price", toPaise(e.target.value))} disabled={saving} />
                     <label className={styles.label} htmlFor={`crm-${bk}`}>{name} charged</label>
                     <select id={`crm-${bk}`} className={styles.select} value={draft[bk] ?? ""} onChange={(e) => setPrice(plan, "basis", e.target.value)} disabled={saving}>
@@ -225,11 +247,11 @@ export default function CrmSettingsPage() {
                       <option value="PER_PLAN">Per plan</option>
                       <option value="PER_SEAT">Per seat</option>
                     </select>
-                    <span className={styles.subtitle}>Saved as {draft[pk] && draft[pk] !== "x" ? `${draft[pk]} paise` : "empty"}.</span>
+                    <span className={styles.subtitle}>Saved as {draft[pk] && draft[pk] !== "x" && draft[pk] !== "big" ? `${draft[pk]} paise` : "empty"}.</span>
                   </div>
                 );
               })}
-              {priceProblem ? <span className={styles.fieldError}>{priceProblem}</span> : null}
+              {priceProblem ? <span className={styles.fieldError} data-price-problem role="alert">{priceProblem}</span> : null}
             </fieldset>
           ) : null}
           {keys.filter((k) => !PRICE_KEYS.includes(k)).map((key) => {
@@ -255,6 +277,7 @@ export default function CrmSettingsPage() {
                       id={id}
                       className={styles.input}
                       value={value}
+                      maxLength={TEXT_MAX}
                       onChange={(e) => set(key, e.target.value)}
                       disabled={saving}
                     />
