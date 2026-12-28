@@ -9173,6 +9173,7 @@ import {
   Folder,
   GitBranch,
   GraduationCap,
+  Layers,
   Library,
   Lock,
   Mail,
@@ -9186,6 +9187,7 @@ import {
   User,
   Users,
   X,
+  
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10489,40 +10491,35 @@ const Badge = ({ cfg }) => {
   );
 };
 
-const StatMini = ({ value, label, color, dark, onClick }) => (
+const StatMini = ({ value, label, color, dark, onClick, Icon }) => (
   <button
     type="button"
     className="org-stat-mini"
     onClick={onClick}
     style={{
-      border: "1px solid transparent",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 12,
       cursor: "pointer",
       fontFamily: "inherit",
-      textAlign: "center",
-      padding: "14px 18px",
-      borderRadius: 10,
-      background: dark ? "rgba(255,255,255,0.04)" : "#f8fafc",
+      padding: "12px 14px",
+      borderRadius: 12,
+      border: `1px solid ${color}33`,
+      background: `${color}0f`,
     }}
   >
-    <div
-      style={{
-        fontSize: 26,
-        fontWeight: 800,
-        color: color || (dark ? "#f1f5f9" : "#0f172a"),
-        lineHeight: 1,
-      }}
-    >
-      {value ?? 0}
-    </div>
-    <div
-      style={{
-        fontSize: 11,
-        color: dark ? "#64748b" : "#94a3b8",
-        marginTop: 3,
-      }}
-    >
-      {label}
-    </div>
+    {Icon && (
+      <span style={{ display: "flex", padding: 10, borderRadius: "50%", background: `${color}1a`, color }}>
+        <Icon size={20} strokeWidth={1.75} />
+      </span>
+    )}
+    <span style={{ textAlign: "left" }}>
+      <span style={{ display: "block", fontSize: 24, fontWeight: 500, color, lineHeight: 1.1 }}>
+        {value ?? 0}
+      </span>
+      <span style={{ fontSize: 12, color: dark ? "#94a3b8" : "#64748b" }}>{label}</span>
+    </span>
   </button>
 );
 
@@ -17398,7 +17395,7 @@ const DETAILS_CSS = `
   }
 `;
 
-const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false, onOrgChanged, openUsersSignal = 0, footer = null, initialOrg = null }) => {
+const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false, onOrgChanged, openUsersSignal = 0, footer = null, initialOrg = null, heroActions = null, heroCards = null }) => {
   const routeParams = useParams();
   const orgId = orgIdProp ?? routeParams?.orgId;
   const navigate = useNavigate();
@@ -17749,9 +17746,10 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
             fontSize: 13,
           }}
         >
-          Back to Organizations
+                   Back to Organizations
         </button>
-        {footer}
+        {heroActions}
+        {typeof heroCards === "function" ? heroCards({ batchCount: 0 }) : heroCards}
       </div>
     );
 
@@ -17988,11 +17986,12 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
                 ],
               ].map(([label, val]) => (
                 <span key={label} style={{ fontSize: 11, color: txtSub }}>
-                  {label}: {dash(val)}
+                                  {label}: {dash(val)}
                 </span>
               ))}
             </div>
           </div>
+          {heroActions}
         </div>
         <div
           style={{
@@ -18035,12 +18034,13 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           />
           <StatMini
             value={usersLoading || usersError ? "—" : users.length}
-            label="Total Users"
+                       label="Total Users" Icon={Users}
             onClick={() => openTab("users")}
-            color="#6366f1"
+            color="#f59e0b"
             dark={dark}
           />
         </div>
+        {typeof heroCards === "function" ? heroCards({ batchCount: batches.length }) : heroCards}
       </div>
 
       {/* Tab Navigation */}

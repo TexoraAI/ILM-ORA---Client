@@ -2721,7 +2721,7 @@
 
 // export default OrganizationPage;
 // OrganizationPage.jsx — connected to real backend API
-import { useState, useMemo, useEffect, } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   X, Plus, Pencil, Save, AlertTriangle, Building2, Eye, Archive, RotateCcw,
 } from "lucide-react";
@@ -3038,7 +3038,9 @@ const OrgDetailsPanel = ({
   busy,
 }) => {
   const [capacity, setCapacity] = useState(null);
-  const [usersReq, setUsersReq] = useState(0); // owner card -> All Users tab
+    const [usersReq, setUsersReq] = useState(0); // owner card -> All Users tab
+  const [panel, setPanel] = useState(null);
+  const editRef = useRef(null);
 
   // ── NEW: inline edit state ──
   const [editing, setEditing] = useState(false);
@@ -3259,7 +3261,7 @@ const OrgDetailsPanel = ({
 
   // shown by the details page itself, so it never appears before the header
   const manage = (
-      <div className="org-manage" style={{ background: panelBg, border: `1px solid ${divClr}` }}>
+      <div className="org-manage" data-open={panel || undefined} style={{ background: panelBg, border: `1px solid ${divClr}` }}>
 
         {/* Owner / Manager info */}
         <div
@@ -3315,24 +3317,7 @@ const OrgDetailsPanel = ({
               </div>
             </div>
           </div>
-          <button
-            onClick={(e) => { e.stopPropagation(); handleResendInvite(); }}
-            disabled={resending || !org.managerEmail || org.managerEmail === "—"}
-            style={{
-              marginTop: 10,
-              padding: "6px 12px",
-              borderRadius: 7,
-              fontSize: 11,
-              fontWeight: 700,
-              border: "1px solid #6366f140",
-              background: "#6366f10d",
-              color: "#6366f1",
-              cursor: resending ? "not-allowed" : "pointer",
-              opacity: resending ? 0.6 : 1,
-            }}
-          >
-            {resending ? "Sending..." : "Resend invite"}
-          </button>
+          
         </div>
         {/* ── Organization Details ── */}
         <div
@@ -3365,8 +3350,9 @@ const OrgDetailsPanel = ({
             </div>
 
             {/* ── EDIT / SAVE / CANCEL buttons ── */}
-            {!editing ? (
+                        {!editing ? (
               <button
+                ref={editRef}
                 onClick={() => {
                   // setEditForm({
                   //   name: org.name,
@@ -4035,62 +4021,65 @@ const OrgDetailsPanel = ({
             </div>
           )}
 
-        {/* Actions */}
-        <div
-          className="org-actionbar"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-            gridColumn: "1 / -1",
-          }}
-        >
-          {(rules.showStatusToggle || rules.showClose) && (
-            <div style={{ display: "flex", gap: 8 }}>
-              {rules.showStatusToggle && (
-                <button
-                  onClick={() => onStatusToggle(org)}
-                  disabled={busy}
-                  style={{
-                    flex: 1,
-                    padding: "8px 0",
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: busy ? "not-allowed" : "pointer",
-                    opacity: busy ? 0.6 : 1,
-                    border: "none",
-                    background: org.status === "active" ? "#fee2e2" : "#dcfce7",
-                    color: org.status === "active" ? "#dc2626" : "#16a34a",
-                  }}
-                >
-                  {org.status === "active" ? "Deactivate" : "Activate"}
-                </button>
-              )}
-              {rules.showClose && (
-                <button
-                  onClick={() => onDeleteClick(org)}
-                  disabled={busy}
-                  style={{
-                    flex: 1,
-                    padding: "8px 0",
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: busy ? "not-allowed" : "pointer",
-                    opacity: busy ? 0.6 : 1,
-                    border: "none",
-                    background: "#fee2e2",
-                    color: "#dc2626",
-                  }}
-                >
-                  {CLOSE_BUTTON}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+              </div>
+  );
+
+   const btn = { padding: "8px 14px", borderRadius: 8, border: "1px solid #6366f155", background: "transparent", color: "#6366f1", fontSize: 12, cursor: "pointer" };
+
+  const actions = (
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginLeft: "auto" }}>
+      <button type="button" style={btn} onClick={handleResendInvite}
+        disabled={resending || !org.managerEmail || org.managerEmail === "—"}>
+        {resending ? "Sending..." : "Resend invite"}
+      </button>
+            <button type="button" style={btn} onClick={() => { setPanel("details"); editRef.current?.click(); }}>
+        Edit
+      </button>
+      {rules.showStatusToggle && (
+        <button type="button" disabled={busy} onClick={() => onStatusToggle(org)}
+          style={{ ...btn, color: org.status === "active" ? "#dc2626" : "#16a34a" }}>
+          {org.status === "active" ? "Deactivate" : "Activate"}
+        </button>
+      )}
+      {rules.showClose && (
+        <button type="button" disabled={busy} onClick={() => onDeleteClick(org)}
+          style={{ ...btn, background: "#dc2626", borderColor: "#dc2626", color: "#fff" }}>
+          {CLOSE_BUTTON}
+        </button>
+      )}
+    </div>
+  );
+
+  const count = (now, max) => (capacity ? `${now ?? 0} / ${max ?? "∞"}` : "—");
+
+  const heroCards = ({ batchCount }) => (
+    <>
+      <style>{`
+        .org-manage { grid-template-columns:minmax(0,1fr) !important; margin-top:12px; }
+        .org-manage:not([data-open]), .org-manage > * { display:none !important; }
+        .org-manage[data-open] > div:not(.org-actionbar) { height:auto; max-height:460px; }
+        .org-manage[data-open="owner"] > :nth-child(1),
+        .org-manage[data-open="owner"] > :nth-child(5),
+        .org-manage[data-open="details"] > :nth-child(2),
+        .org-manage[data-open="products"] > :nth-child(3),
+        .org-manage[data-open="members"] > :nth-child(4) { display:block !important; }
+      `}</style>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(230px,100%),1fr))", gap: 10, marginTop: 12 }}>
+        {[
+          ["owner", "Organization Owner", "#6366f1", [org.managerName, org.managerEmail]],
+          ["details", "Organization Details", "#3b82f6", [`Domain: ${capacity?.domain || "-"}`, `Industry: ${capacity?.industry || "-"}`]],
+          ["products", "Products & Roles", "#16a34a", [(org.products || []).map((p) => productLabel(p.product)).join(", ") || "No products assigned yet."]],
+          ["members", "Members", "#f59e0b", [`Trainers: ${count(capacity?.currentTrainers, capacity?.maxTrainers)}`, `Students: ${count(capacity?.currentStudents, capacity?.maxStudents)}`, `Batches: ${batchCount}`]],
+        ].map(([key, title, color, lines]) => (
+          <button type="button" key={key} onClick={() => setPanel(panel === key ? null : key)}
+            style={{ display: "flex", flexDirection: "column", gap: 8, textAlign: "left", padding: 14, borderRadius: 12, cursor: "pointer", border: `1px solid ${panel === key ? color : color + "33"}`, background: color + "0f", color: txtMain, fontSize: 12, overflowWrap: "anywhere" }}>
+            <span style={{ fontSize: 14, color }}>{title} ›</span>
+            {lines.map((line, i) => <span key={i}>{line}</span>)}
+          </button>
+        ))}
       </div>
+      {manage}
+    </>
   );
 
   return (
@@ -4098,8 +4087,7 @@ const OrgDetailsPanel = ({
       <button type="button" className="org-back" onClick={onClose}>
         ← Back to organizations
       </button>
-      {/* key: re-read after Activate/Deactivate so the header is not stale */}
-      <OrganizationDetailsPage key={`${org.id}-${org.status}`} orgId={org.id} initialOrg={org} embedded onOrgChanged={onOrgChanged} openUsersSignal={usersReq} footer={manage} />
+      <OrganizationDetailsPage key={`${org.id}-${org.status}`} orgId={org.id} initialOrg={org} embedded onOrgChanged={onOrgChanged} openUsersSignal={usersReq} heroActions={actions} heroCards={heroCards} />
     </div>
   );
 };
