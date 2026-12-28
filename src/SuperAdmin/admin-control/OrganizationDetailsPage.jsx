@@ -9117,7 +9117,6 @@
 
 
 
-
 "use client";
 
 // pages/OrganizationDetailsPage.jsx
@@ -10490,9 +10489,15 @@ const Badge = ({ cfg }) => {
   );
 };
 
-const StatMini = ({ value, label, color, dark }) => (
-  <div
+const StatMini = ({ value, label, color, dark, onClick }) => (
+  <button
+    type="button"
+    className="org-stat-mini"
+    onClick={onClick}
     style={{
+      border: "1px solid transparent",
+      cursor: "pointer",
+      fontFamily: "inherit",
       textAlign: "center",
       padding: "14px 18px",
       borderRadius: 10,
@@ -10518,7 +10523,7 @@ const StatMini = ({ value, label, color, dark }) => (
     >
       {label}
     </div>
-  </div>
+  </button>
 );
 
 const TabBtn = ({ label, active, count, onClick, dark }) => (
@@ -10713,7 +10718,7 @@ const PersonRow = ({
         {formatDate(person.createdAt)}
       </td>
       <td style={{ padding: "11px 16px" }}>
-        <button
+        {onClick && <button
           style={{
             display: "flex",
             alignItems: "center",
@@ -10733,7 +10738,7 @@ const PersonRow = ({
           }}
         >
           View details →
-        </button>
+        </button>}
       </td>
     </tr>
   );
@@ -10957,6 +10962,7 @@ const ServiceFeatureDrawer = ({
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -30,
               right: -30,
               width: 120,
@@ -12253,6 +12259,7 @@ const CourseServiceDrawer = ({
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -30,
               right: -30,
               width: 120,
@@ -12689,6 +12696,7 @@ const VideoServiceDrawer = ({
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -30,
               right: -30,
               width: 120,
@@ -13124,6 +13132,7 @@ const FileServiceDrawer = ({
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -30,
               right: -30,
               width: 120,
@@ -13559,6 +13568,7 @@ const ChatServiceDrawer = ({
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -30,
               right: -30,
               width: 120,
@@ -13995,6 +14005,7 @@ const AttendanceServiceDrawer = ({
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -30,
               right: -30,
               width: 120,
@@ -14430,6 +14441,7 @@ const AssessmentServiceDrawer = ({
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -30,
               right: -30,
               width: 120,
@@ -15025,6 +15037,7 @@ const UserPermissionsDrawer = ({ user, roleHint, orgId, dark, onClose }) => {
                   <div
                     style={{
                       position: "absolute",
+                      pointerEvents: "none",
                       top: -30,
                       right: -30,
                       width: 120,
@@ -15400,6 +15413,7 @@ const UserPermissionsDrawer = ({ user, roleHint, orgId, dark, onClose }) => {
           <div
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: -20,
               right: -20,
               width: 100,
@@ -17369,6 +17383,9 @@ const uniqueUsers = (list) => {
 
 const DETAILS_CSS = `
   [style*="drawerSlide"] { max-width:100vw !important; z-index:1100 !important; overflow-y:auto; }
+  .org-stat-mini:hover { border-color:#6366f1 !important; }
+  .org-stat-mini:focus-visible, .org-contact:focus-visible { outline:2px solid #6366f1; outline-offset:2px; }
+  .org-contact { cursor:pointer; border-radius:6px; }
   .org-hero span, .org-hero h1 { overflow-wrap:anywhere; }
   @media (max-width: 640px) {
     .org-resize-h { display:none !important; }
@@ -17381,7 +17398,7 @@ const DETAILS_CSS = `
   }
 `;
 
-const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false, onOrgChanged }) => {
+const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false, onOrgChanged, openUsersSignal = 0, footer = null, initialOrg = null }) => {
   const routeParams = useParams();
   const orgId = orgIdProp ?? routeParams?.orgId;
   const navigate = useNavigate();
@@ -17395,11 +17412,11 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
   }
 
   const [activeTab, setActiveTab] = useState(defaultTab || "trainers");
-  const [org, setOrg] = useState(null);
+  const [org, setOrg] = useState(initialOrg); // list row: header shows at once
   const [rawUsers, setUsers] = useState([]);
   const users = uniqueUsers(rawUsers);
   const [capacity, setCapacity] = useState(null);
-  const [orgLoading, setOrgLoading] = useState(true);
+  const [orgLoading, setOrgLoading] = useState(!initialOrg);
   const [usersLoading, setUsersLoading] = useState(true);
   const [orgError, setOrgError] = useState(null);
   const [usersError, setUsersError] = useState(null);
@@ -17472,7 +17489,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
       setOrgLoading(false);
       return;
     }
-    setOrgLoading(true);
+    setOrgLoading(!initialOrg);
     authService
       .getOrganizationById(orgId)
       .then((data) => {
@@ -17515,6 +17532,15 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
       });
   }, [orgId]);
 
+  const tabsRef = useRef(null);
+  const openTab = (key) => {
+    setActiveTab(key);
+    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  useEffect(() => {
+    if (openUsersSignal > 0) openTab("users");
+  }, [openUsersSignal]);
+
   const trainers = users.filter((u) =>
     u.roles?.toUpperCase().includes("TRAINER"),
   );
@@ -17553,6 +17579,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
   const heroBdr = dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #ece9fb";
 
   const tabs = [
+    { key: "users", label: "All Users", count: users.length },
     { key: "trainers", label: "Trainers", count: trainers.length },
     { key: "admins", label: "Admins", count: undefined },
     { key: "students", label: "Students", count: students.length },
@@ -17619,14 +17646,17 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
                 </td>
               </tr>
             ) : (
-              list.map((person) => (
+              list.map((person) => {
+                const role = person.roles?.toUpperCase() || "";
+                const hint = roleHint || (role.includes("TRAINER") ? "TRAINER" : role.includes("STUDENT") ? "STUDENT" : null);
+                return (
                 <PersonRow
                   key={person.id}
                   person={person}
-                  onClick={() => {
+                  onClick={hint ? () => {
                     setDrawerUser(person);
-                    setDrawerRole(roleHint);
-                  }}
+                    setDrawerRole(hint);
+                  } : undefined}
                   roleBadge={
                     <span
                       style={{
@@ -17635,13 +17665,13 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
                         padding: "2px 8px",
                         borderRadius: 99,
                         background:
-                          roleHint === "TRAINER"
+                          hint === "TRAINER"
                             ? "rgba(139,92,246,0.12)"
                             : "rgba(20,184,166,0.12)",
-                        color: roleHint === "TRAINER" ? "#7c3aed" : "#0d9488",
+                        color: hint === "TRAINER" ? "#7c3aed" : "#0d9488",
                       }}
                     >
-                      {roleHint === "TRAINER" ? "Trainer" : "Student"}
+                      {hint === "TRAINER" ? "Trainer" : hint ? "Student" : role.includes("ADMIN") ? "Admin" : person.roles || "—"}
                     </span>
                   }
                   dark={dark}
@@ -17649,7 +17679,8 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
                   txtMain={txtMain}
                   txtSub={txtSub}
                 />
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
@@ -17720,6 +17751,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
         >
           Back to Organizations
         </button>
+        {footer}
       </div>
     );
 
@@ -17890,7 +17922,10 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
               }}
             >
               {org.email && (
-                <span style={{ fontSize: 12, color: txtSub }}>
+                <span className="org-contact" role="button" tabIndex={0} title="Show all users"
+                  onClick={() => openTab("users")}
+                  onKeyDown={(e) => e.key === "Enter" && openTab("users")}
+                  style={{ fontSize: 12, color: txtSub }}>
                   <Mail size={13} style={ICON_INLINE} /> {org.email}
                 </span>
               )}
@@ -17970,6 +18005,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           <StatMini
             value={`${trainers.length}${capacity?.maxTrainers != null ? ` / ${capacity.maxTrainers}` : ""}`}
             label="Trainers"
+            onClick={() => openTab("trainers")}
             color={
               capacity?.maxTrainers != null &&
               trainers.length >= capacity.maxTrainers
@@ -17981,6 +18017,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           <StatMini
             value={`${students.length}${capacity?.maxStudents != null ? ` / ${capacity.maxStudents}` : ""}`}
             label="Students"
+            onClick={() => openTab("students")}
             color={
               capacity?.maxStudents != null &&
               students.length >= capacity.maxStudents
@@ -17992,12 +18029,14 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           <StatMini
             value={batches.length}
             label="Batches"
+            onClick={() => openTab("batches")}
             color="#3b82f6"
             dark={dark}
           />
           <StatMini
             value={usersLoading || usersError ? "—" : users.length}
             label="Total Users"
+            onClick={() => openTab("users")}
             color="#6366f1"
             dark={dark}
           />
@@ -18005,7 +18044,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
       </div>
 
       {/* Tab Navigation */}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div ref={tabsRef} style={{ scrollMarginTop: 90, display: "flex", gap: 8, flexWrap: "wrap" }}>
         {tabs.map((tab) => (
           <TabBtn
             key={tab.key}
@@ -18028,6 +18067,16 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           overflowY: "hidden",
         }}
       >
+        {activeTab === "users" && (
+          <>
+            <div style={{ padding: "14px 18px", borderBottom: `1px solid ${divClr}`, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: txtMain }}>All Users</div>
+              <div style={{ fontSize: 12, color: txtSub }}>{users.length} total</div>
+            </div>
+            {renderUsersTable(users, null, "No users found for this organization")}
+          </>
+        )}
+
         {activeTab === "trainers" && (
           <>
             <div
@@ -18107,6 +18156,8 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           <FeatureControlsTab orgId={orgId} dark={dark} />
         )}
       </div>
+
+      {footer}
 
       {drawerUser && (
         <UserPermissionsDrawer

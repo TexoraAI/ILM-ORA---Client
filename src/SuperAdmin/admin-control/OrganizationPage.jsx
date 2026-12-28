@@ -2721,10 +2721,11 @@
 
 // export default OrganizationPage;
 // OrganizationPage.jsx — connected to real backend API
-import { useState, useMemo, useEffect, lazy, Suspense } from "react";
+import { useState, useMemo, useEffect, } from "react";
 import {
   X, Plus, Pencil, Save, AlertTriangle, Building2, Eye, Archive, RotateCcw,
 } from "lucide-react";
+import OrganizationDetailsPage from "./OrganizationDetailsPage";
 import { useNavigate } from "@/lib/routerCompat";
 import authService from "../../services/authService";
 import userService from "../../services/userService";
@@ -2740,8 +2741,6 @@ import {
 import PurgeOrganizationDialog, { PurgeButton } from "./PurgeOrganizationDialog";
 
 const ICON_INLINE = { display: "inline-block", verticalAlign: "-2px", marginRight: 4, flexShrink: 0 };
-// Full details open inside the docked panel (no page change)
-const OrganizationDetailsPage = lazy(() => import("./OrganizationDetailsPage"));
 
 const ORG_FONT =
   "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -2803,11 +2802,16 @@ const LAYOUT_CSS = `
   @container (max-width: 420px) { .org-row { grid-template-columns:minmax(0,1fr) !important; } }
   .org-full { display:flex; flex-direction:column; gap:16px; min-width:0; }
   .org-back { align-self:flex-start; min-height:40px; padding:0 14px; border-radius:8px; border:1px solid #6366f140; background:#6366f10d; color:#6366f1; cursor:pointer; }
-  .org-manage { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:16px; align-items:start; padding:16px; border-radius:14px; }
+  .org-manage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:16px; border-radius:14px; }
+  .org-manage > div:not(.org-actionbar) { height:420px; overflow-y:auto; }
+  .org-owner { cursor:pointer; }
+  .org-owner:hover, .org-owner:focus-visible { outline:2px solid #6366f1; outline-offset:-2px; }
+  @media (max-width: 900px) { .org-manage { grid-template-columns:minmax(0,1fr); } }
   .org-manage > * { min-width:0; }
   @media (max-width: 640px) {
     .org-ui input, .org-ui select, .org-ui textarea { font-size:16px !important; }
     .org-manage { padding:10px; }
+    .org-manage > div:not(.org-actionbar) { height:auto; }
   }
 `;
 
@@ -3034,6 +3038,7 @@ const OrgDetailsPanel = ({
   busy,
 }) => {
   const [capacity, setCapacity] = useState(null);
+  const [usersReq, setUsersReq] = useState(0); // owner card -> All Users tab
 
   // ── NEW: inline edit state ──
   const [editing, setEditing] = useState(false);
@@ -3252,19 +3257,18 @@ const OrgDetailsPanel = ({
     color: "#64748b",
   };
 
-  return (
-    <div className="org-full">
-      <button type="button" className="org-back" onClick={onClose}>
-        ← Back to organizations
-      </button>
-      <Suspense fallback={<div role="status" style={{ padding: 40, textAlign: "center", color: txtSub }}>Loading…</div>}>
-        {/* key: re-read after Activate/Deactivate so the header is not stale */}
-        <OrganizationDetailsPage key={`${org.id}-${org.status}`} orgId={org.id} embedded onOrgChanged={onOrgChanged} />
-      </Suspense>
+  // shown by the details page itself, so it never appears before the header
+  const manage = (
       <div className="org-manage" style={{ background: panelBg, border: `1px solid ${divClr}` }}>
 
         {/* Owner / Manager info */}
         <div
+          className="org-owner"
+          role="button"
+          tabIndex={0}
+          title="Show all users"
+          onClick={() => setUsersReq((n) => n + 1)}
+          onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setUsersReq((n) => n + 1); } }}
           style={{
             background: dark ? "rgba(99,102,241,0.08)" : "#f0f0ff",
             border: `1px solid ${dark ? "rgba(99,102,241,0.25)" : "#c7d2fe"}`,
@@ -3312,7 +3316,7 @@ const OrgDetailsPanel = ({
             </div>
           </div>
           <button
-            onClick={handleResendInvite}
+            onClick={(e) => { e.stopPropagation(); handleResendInvite(); }}
             disabled={resending || !org.managerEmail || org.managerEmail === "—"}
             style={{
               marginTop: 10,
@@ -4033,6 +4037,7 @@ const OrgDetailsPanel = ({
 
         {/* Actions */}
         <div
+          className="org-actionbar"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -4086,6 +4091,15 @@ const OrgDetailsPanel = ({
           )}
         </div>
       </div>
+  );
+
+  return (
+    <div className="org-full">
+      <button type="button" className="org-back" onClick={onClose}>
+        ← Back to organizations
+      </button>
+      {/* key: re-read after Activate/Deactivate so the header is not stale */}
+      <OrganizationDetailsPage key={`${org.id}-${org.status}`} orgId={org.id} initialOrg={org} embedded onOrgChanged={onOrgChanged} openUsersSignal={usersReq} footer={manage} />
     </div>
   );
 };
