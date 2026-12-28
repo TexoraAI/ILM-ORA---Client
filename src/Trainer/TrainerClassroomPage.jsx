@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "@/lib/routerCompat";
+import { useLocation, useSearchParams } from "@/lib/routerCompat";
 import { getTrainerBatches, getTrainerBatchStudents } from "../services/batchService";
 import { ChevronDown, Users, Search, Mail, ArrowLeft } from "lucide-react";
 
@@ -58,7 +58,9 @@ const TrainerClassroomPage = () => {
   // This page now opens as an /onboarding *section*
   // (?section=/trainer/batches/:id/students), not a standalone route,
   // so batchId comes from the section value, not useParams().
-  const section = searchParams.get("section") || "";
+  // Without ?section= (the rewritten /trainer/batches/:id/students URL) the path is the section.
+  const { pathname } = useLocation();
+  const section = searchParams.get("section") || pathname || "";
   const match = section.match(/^\/trainer\/batches\/([^/]+)\/students$/);
   const batchId = match ? match[1] : null;
 

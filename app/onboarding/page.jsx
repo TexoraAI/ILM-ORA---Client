@@ -5,12 +5,15 @@
 export const dynamic = "force-dynamic"; // page reads localStorage/auth, same as the student pages
 
 import ProtectedRoute from "@/components/ProtectedRoute";
+import TrainerShellGuard from "@/components/TrainerShellGuard";
 import IlmOraDemoPage from "@/legacy-pages/Student/IlmOraDemoPage";
 
 export default function Page() {
   return (
     <ProtectedRoute>
-      <IlmOraDemoPage />
+      <TrainerShellGuard>
+        <IlmOraDemoPage />
+      </TrainerShellGuard>
     </ProtectedRoute>
   );
 }

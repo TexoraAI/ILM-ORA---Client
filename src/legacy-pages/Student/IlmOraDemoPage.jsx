@@ -4988,6 +4988,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { GoogleLogin } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
 import auth from "../../auth";
+import userService from "../../services/userService";
+import { syncAccountCache } from "../../utils/accountCache";
 import { getAuthProvider } from "@/utils/authProvider";
 import WorkspaceProfilePage from "@/components/product-profiles/WorkspaceProfilePage";
 import CalendarProfilePage from "@/components/product-profiles/CalendarProfilePage";
@@ -7436,11 +7438,45 @@ if (!target || target === "/onboarding") return;
       window.removeEventListener("storage", bump);
     };
   }, []);
+  // Trainers: show the profile name (same source as DashboardLayout),
+  // not the values saved at login.
+  syncAccountCache();
+  const trainerToken =
+    userRole === "trainer" ? localStorage.getItem("lms_token") || "" : "";
+  const [trainerProfile, setTrainerProfile] = useState({ token: "", name: "" });
+  useEffect(() => {
+    if (!trainerToken) return;
+    let cancelled = false;
+    const load = () => {
+      userService
+        .getMyProfile()
+        .then((res) => {
+          if (cancelled || localStorage.getItem("lms_token") !== trainerToken)
+            return;
+          const name = (res.data?.displayName || res.data?.name || "").trim();
+          if (!name) return;
+          localStorage.setItem("userName", name);
+          setTrainerProfile({ token: trainerToken, name });
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("ilmora:full-name-updated", load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("ilmora:full-name-updated", load);
+    };
+  }, [trainerToken]);
   let roleScopedName = "";
   try {
     roleScopedName = localStorage.getItem(`ilmora_full_name:${userRole}`) || "";
   } catch {}
-  const userName = roleScopedName || accountName;
+  const trainerName = trainerToken
+    ? (trainerProfile.token === trainerToken && trainerProfile.name) ||
+      localStorage.getItem("userName") ||
+      ""
+    : "";
+  const userName = trainerName || roleScopedName || accountName;
   const userInitial = (userName || "U").trim().charAt(0).toUpperCase();
   const featureRoleKey =
     userRole === "admin"
@@ -9911,9 +9947,9 @@ const renderMegaTrigger = (key) => {
                     <div className="d-sidebar-offset">
 
                        <OnboardingLanding
-              key={isLoggedIn ? "onb-auth:" + getLoggedInDisplayName() : "onb-guest"}
+              key={isLoggedIn ? "onb-auth:" + (trainerName || getLoggedInDisplayName()) : "onb-guest"}
               theme={theme}
-              userName={isLoggedIn ? getLoggedInDisplayName() : ""}
+              userName={isLoggedIn ? trainerName || getLoggedInDisplayName() : ""}
               onRoleSelect={(key) => (isLoggedIn ? handleRoleChosen(key) : setShowLogin(true))}
               onLogin={() => (isLoggedIn ? setShowRolePopup(true) : setShowLogin(true))}
             />

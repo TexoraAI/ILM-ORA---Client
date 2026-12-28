@@ -42,6 +42,7 @@ import {
 } from "../services/notificationService";
 import userService from "../services/userService";
 import auth from "../auth";
+import { syncAccountCache } from "../utils/accountCache";
 import TopNavbar from "../components/TopNavbar";
 import BottomNav from "../components/BottomNav";
 import { CLAUDE_ACCENT, CLAUDE_ACCENT_HOVER } from "@/design-system";
@@ -609,6 +610,7 @@ const userEmail = localStorage.getItem("email");
   const notifPath = `${base}/notifications`;
 
   // ✅ Avatar initial + full name — fetched fresh from API, cached in localStorage
+  syncAccountCache();
   const [userName, setUserName] = useState(
     localStorage.getItem("userName") || "User",
   );

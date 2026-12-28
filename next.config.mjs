@@ -45,14 +45,25 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: "/student", destination: "/onboarding" },
-        // { source: "/trainer", destination: "/onboarding" },
+        // Trainer: only paths that ilmDemoContentRegistry.js can render. Every
+        // other /trainer/* page keeps its own app/trainer route (and layout).
+        { source: "/trainer", destination: "/onboarding" },
+        {
+          source:
+            "/trainer/:section(batches|workspace|upload-videos|course-management|trash|assessments|templates|attendance|doubts-management|feedback|live|whiteboard|ai-companion|student-reports|batch-reports|performance|skill-analytics|compiler|study-plan|roadmap-upgraded)",
+          destination: "/onboarding",
+        },
+        { source: "/trainer/batches/:batchId/students", destination: "/onboarding" },
+        { source: "/trainer/course/:courseId/modules", destination: "/onboarding" },
+        // :id also covers /new
+        { source: "/trainer/templates/:id", destination: "/onboarding" },
+        { source: "/trainer/roadmap-upgraded/:id", destination: "/onboarding" },
         { source: "/admin", destination: "/onboarding" },
         { source: "/business", destination: "/onboarding" },
         // /admin/workspace, /student/roadmap etc. bhi isi shell me khulenge
         // (login pages ko chhod kar, jaise /admin/login)
         {
-          // source: "/:role(student|trainer|admin|business)/:path((?!login).+)",
-                    source: "/:role(student|admin|business)/:path((?!login).+)",
+          source: "/:role(student|admin|business)/:path((?!login).+)",
           destination: "/onboarding",
         },
       ],

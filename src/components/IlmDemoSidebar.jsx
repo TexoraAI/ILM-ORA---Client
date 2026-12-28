@@ -54,6 +54,7 @@ import { Phone } from "lucide-react";
 import { useLocation, useNavigate } from "@/lib/routerCompat";
 import auth from "../auth";
 import userService from "../services/userService";
+import { syncAccountCache } from "../utils/accountCache";
 import authService from "../services/authService";
 import { useAvatarContext } from "../context/AvatarContext";
 // ── Sidebar styling — colors matched 1:1 to the Workspace sidebar
@@ -664,6 +665,8 @@ const IlmDemoSidebar = ({
     menus = [...adminMenus, INTERN_ADMIN_GROUP];
   }
   const role = roleConfig[roleKey] || roleConfig.student;
+  // Must run before the cached logo / portal name are read below.
+  syncAccountCache();
   // Role-specific Brand Logo
   React.useEffect(() => {
     let active = true;
@@ -679,7 +682,8 @@ const IlmDemoSidebar = ({
     const loadBackendProfile = async () => {
       syncLocalProfile();
 
-      if (!localStorage.getItem("lms_token")) return;
+      const token = localStorage.getItem("lms_token");
+      if (!token) return;
 
       try {
         let profile = {};
@@ -690,6 +694,21 @@ const IlmDemoSidebar = ({
         } else if (roleKey === "trainer") {
           const res = await userService.getTrainerProfile();
           profile = res.data || {};
+
+          // No logo of their own: use the trainer's organisation's branding.
+          const orgId = localStorage.getItem("organizationId");
+          if (orgId && !profile.brandLogoUrl) {
+            try {
+              const org = await authService.getOrgCapacity(orgId);
+              profile = {
+                ...profile,
+                brandLogoUrl: org?.brandLogoUrl,
+                portalName: profile.portalName || org?.portalName,
+              };
+            } catch (error) {
+              console.error("Organisation branding load failed:", error);
+            }
+          }
         } else if (roleKey === "admin") {
           const orgId = localStorage.getItem("organizationId");
           if (!orgId) return;
@@ -697,7 +716,8 @@ const IlmDemoSidebar = ({
           profile = await authService.getOrgCapacity(orgId);
         }
 
-        if (!active) return;
+        // Ignore a reply that arrives after the account has changed.
+        if (!active || localStorage.getItem("lms_token") !== token) return;
 
         if (profile.portalName) {
           localStorage.setItem(portalNameStorageKey, profile.portalName);
