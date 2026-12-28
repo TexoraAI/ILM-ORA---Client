@@ -2723,7 +2723,7 @@
 // OrganizationPage.jsx — connected to real backend API
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
-  X, Plus, Pencil, Save, AlertTriangle, Building2, Eye, Archive, RotateCcw,
+  X, Plus, Pencil, Save, AlertTriangle, Building2, Eye, Archive, RotateCcw, User, Users, Package,
 } from "lucide-react";
 import OrganizationDetailsPage from "./OrganizationDetailsPage";
 import { useNavigate } from "@/lib/routerCompat";
@@ -2801,7 +2801,7 @@ const LAYOUT_CSS = `
   }
   @container (max-width: 420px) { .org-row { grid-template-columns:minmax(0,1fr) !important; } }
   .org-full { display:flex; flex-direction:column; gap:16px; min-width:0; }
-  .org-back { align-self:flex-start; min-height:40px; padding:0 14px; border-radius:8px; border:1px solid #6366f140; background:#6366f10d; color:#6366f1; cursor:pointer; }
+    .org-back { align-self:flex-start; min-height:30px; padding:0 10px; border-radius:8px; border:1px solid #6366f140; background:#6366f10d; color:#6366f1; font-size:12px; cursor:pointer; }
   .org-manage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:16px; border-radius:14px; }
   .org-manage > div:not(.org-actionbar) { height:420px; overflow-y:auto; }
   .org-owner { cursor:pointer; }
@@ -3219,7 +3219,7 @@ const OrgDetailsPanel = ({
     }
   };
 
-  const panelBg = dark ? "#14141a" : "#ffffff";
+    const panelBg = dark ? "#111117" : "#ffffff";
 
   const txtMain = dark ? "#e5e7eb" : "#1e293b";
   const txtSub = dark ? "#94a3b8" : "#64748b";
@@ -4024,7 +4024,7 @@ const OrgDetailsPanel = ({
               </div>
   );
 
-   const btn = { padding: "8px 14px", borderRadius: 8, border: "1px solid #6366f155", background: "transparent", color: "#6366f1", fontSize: 12, cursor: "pointer" };
+    const btn = { padding: "6px 10px", borderRadius: 8, border: "1px solid #6366f140", background: "#6366f10d", color: "#6366f1", fontSize: 11, fontWeight: 600, cursor: "pointer" };
 
   const actions = (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginLeft: "auto" }}>
@@ -4064,17 +4064,22 @@ const OrgDetailsPanel = ({
         .org-manage[data-open="products"] > :nth-child(3),
         .org-manage[data-open="members"] > :nth-child(4) { display:block !important; }
       `}</style>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(230px,100%),1fr))", gap: 10, marginTop: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(200px,100%),1fr))", gap: 10, marginTop: 10 }}>
         {[
-          ["owner", "Organization Owner", "#6366f1", [org.managerName, org.managerEmail]],
-          ["details", "Organization Details", "#3b82f6", [`Domain: ${capacity?.domain || "-"}`, `Industry: ${capacity?.industry || "-"}`]],
-          ["products", "Products & Roles", "#16a34a", [(org.products || []).map((p) => productLabel(p.product)).join(", ") || "No products assigned yet."]],
-          ["members", "Members", "#f59e0b", [`Trainers: ${count(capacity?.currentTrainers, capacity?.maxTrainers)}`, `Students: ${count(capacity?.currentStudents, capacity?.maxStudents)}`, `Batches: ${batchCount}`]],
-        ].map(([key, title, color, lines]) => (
+          ["owner", "Organization Owner", User, "#6366f1", [org.managerName, org.managerEmail]],
+          ["details", "Organization Details", Building2, "#3b82f6", [`Domain: ${capacity?.domain || "-"}`, `Industry: ${capacity?.industry || "-"}`]],
+          ["products", "Products & Roles", Package, "#16a34a", [(org.products || []).map((p) => productLabel(p.product)).join(", ") || "No products assigned yet."]],
+          ["members", "Members", Users, "#ca8a04", [`Trainers: ${count(capacity?.currentTrainers, capacity?.maxTrainers)}`, `Students: ${count(capacity?.currentStudents, capacity?.maxStudents)}`, `Batches: ${batchCount}`]],
+        ].map(([key, title, Icon, color, lines]) => (
           <button type="button" key={key} onClick={() => setPanel(panel === key ? null : key)}
-            style={{ display: "flex", flexDirection: "column", gap: 8, textAlign: "left", padding: 14, borderRadius: 12, cursor: "pointer", border: `1px solid ${panel === key ? color : color + "33"}`, background: color + "0f", color: txtMain, fontSize: 12, overflowWrap: "anywhere" }}>
-            <span style={{ fontSize: 14, color }}>{title} ›</span>
-            {lines.map((line, i) => <span key={i}>{line}</span>)}
+            style={{ display: "flex", alignItems: "flex-start", gap: 10, textAlign: "left", padding: "10px 12px", borderRadius: 12, cursor: "pointer", minWidth: 0, border: `1px solid ${panel === key ? color : dark ? "#1f1f25" : "#eef0f3"}`, background: dark ? "#1a1a20" : "#ffffff" }}>
+            <span style={{ display: "flex", padding: 7, borderRadius: 9, background: color + "1a", color }}>
+              <Icon size={16} />
+            </span>
+            <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, overflowWrap: "anywhere" }}>
+              <span style={{ fontSize: 13, color: txtMain }}>{title}</span>
+              {lines.map((line, i) => <span key={i} style={{ fontSize: 11, color: txtSub }}>{line}</span>)}
+            </span>
           </button>
         ))}
       </div>

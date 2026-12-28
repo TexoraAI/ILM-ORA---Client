@@ -10492,33 +10492,17 @@ const Badge = ({ cfg }) => {
 };
 
 const StatMini = ({ value, label, color, dark, onClick, Icon }) => (
-  <button
-    type="button"
-    className="org-stat-mini"
-    onClick={onClick}
-    style={{
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 12,
-      cursor: "pointer",
-      fontFamily: "inherit",
-      padding: "12px 14px",
-      borderRadius: 12,
-      border: `1px solid ${color}33`,
-      background: `${color}0f`,
-    }}
-  >
+  <button type="button" className="org-stat-mini" onClick={onClick}
+    style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 12, cursor: "pointer", textAlign: "left",
+      border: `1px solid ${dark ? "#1f1f25" : "#eef0f3"}`, background: dark ? "#1a1a20" : "#ffffff" }}>
     {Icon && (
-      <span style={{ display: "flex", padding: 10, borderRadius: "50%", background: `${color}1a`, color }}>
-        <Icon size={20} strokeWidth={1.75} />
+      <span style={{ display: "flex", padding: 8, borderRadius: 10, background: `${color}1a`, color }}>
+        <Icon size={16} />
       </span>
     )}
-    <span style={{ textAlign: "left" }}>
-      <span style={{ display: "block", fontSize: 24, fontWeight: 500, color, lineHeight: 1.1 }}>
-        {value ?? 0}
-      </span>
-      <span style={{ fontSize: 12, color: dark ? "#94a3b8" : "#64748b" }}>{label}</span>
+    <span>
+      <span style={{ display: "block", fontSize: 18, fontWeight: 500, lineHeight: 1.2, color: dark ? "#e5e7eb" : "#1e293b" }}>{value ?? 0}</span>
+      <span style={{ display: "block", fontSize: 12, color: dark ? "#94a3b8" : "#64748b" }}>{label}</span>
     </span>
   </button>
 );
@@ -17563,17 +17547,17 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
       .finally(() => setBatchLoading(false));
   }, [orgId, activeTab]);
 
-  const cardBg = dark ? "rgba(255,255,255,0.03)" : "#ffffff";
-  const cardBdr = dark ? "rgba(255,255,255,0.08)" : "#eef0f3";
+  const cardBg = dark ? "#1a1a20" : "#ffffff";
+  const cardBdr = dark ? "#1f1f25" : "#eef0f3";
   const thBg = dark ? "rgba(255,255,255,0.04)" : "#f8fafc";
   const thColor = dark ? "#94a3b8" : "#64748b";
   const txtMain = dark ? "#e5e7eb" : "#1e293b";
   const txtSub = dark ? "#94a3b8" : "#64748b";
   const divClr = dark ? "rgba(255,255,255,0.06)" : "#eef0f3";
   const heroBg = dark
-    ? "linear-gradient(120deg, rgba(139,92,246,0.14) 0%, rgba(56,189,248,0.08) 100%)"
+      ? "#111117"
     : "linear-gradient(120deg, #f5f3ff 0%, #f0f9ff 100%)";
-  const heroBdr = dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #ece9fb";
+  const heroBdr = dark ? "1px solid #1f1f25" : "1px solid #ece9fb";
 
   const tabs = [
     { key: "users", label: "All Users", count: users.length },
@@ -17771,7 +17755,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
       style={{
         display: "flex",
         flexDirection: "column",
-        gap: 16,
+        gap: 10,
         width: "100%",
         maxWidth: 1600,
         margin: "0 auto",
@@ -17816,7 +17800,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           background: heroBg,
           border: heroBdr,
           borderRadius: 14,
-          padding: "20px 22px",
+          padding: "14px 16px",
         }}
       >
         <div
@@ -17829,9 +17813,9 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
         >
           <div
             style={{
-              width: 64,
-              height: 64,
-              borderRadius: 14,
+              width: 48,
+              height: 48,
+              borderRadius: 12,
               flexShrink: 0,
               background: `linear-gradient(135deg,${a},${b})`,
               display: "flex",
@@ -17855,7 +17839,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
             >
               <h1
                 style={{
-                  fontSize: 22,
+                  fontSize: 18,
                   fontWeight: 800,
                   color: txtMain,
                   margin: 0,
@@ -17998,12 +17982,12 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
             gap: 10,
-            marginTop: 20,
+            marginTop: 12,
           }}
         >
           <StatMini
             value={`${trainers.length}${capacity?.maxTrainers != null ? ` / ${capacity.maxTrainers}` : ""}`}
-            label="Trainers"
+           label="Trainers" Icon={Users}
             onClick={() => openTab("trainers")}
             color={
               capacity?.maxTrainers != null &&
@@ -18015,7 +17999,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           />
           <StatMini
             value={`${students.length}${capacity?.maxStudents != null ? ` / ${capacity.maxStudents}` : ""}`}
-            label="Students"
+            label="Students" Icon={GraduationCap}
             onClick={() => openTab("students")}
             color={
               capacity?.maxStudents != null &&
@@ -18027,7 +18011,7 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
           />
           <StatMini
             value={batches.length}
-            label="Batches"
+           label="Batches" Icon={Building2}
             onClick={() => openTab("batches")}
             color="#3b82f6"
             dark={dark}
