@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DemoCalendarGrid from "./DemoCalendarGrid";
 import DoneDemoDialog from "./DoneDemoDialog";
-import { listMyDemos, markNoShow, DEMO_STATUS_LABELS } from "./demosApi";
+import { listMyDemos, markNoShow, sendDemoReminder, DEMO_STATUS_LABELS } from "./demosApi";
 import { dealErrorMessage } from "../deal/quotesApi";
 import { formatWhenIst, parseServerDateTime } from "../deal/quoteConstants";
 import { interestLabel } from "../leads/leadConstants";
@@ -20,6 +20,7 @@ function List({ mode }) {
   const [error, setError] = useState("");
   const [doneFor, setDoneFor] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const request = useRef(0);
   const [only, setOnly] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -30,6 +31,25 @@ function List({ mode }) {
   const tooEarly = (d) => {
     const start = parseServerDateTime(d.startsAt);
     return Boolean(start) && now < start.getTime() - OPENS_BEFORE_MS;
+  };
+
+  const started = (d) => {
+    const start = parseServerDateTime(d.startsAt);
+    return Boolean(start) && now >= start.getTime();
+  };
+  const remind = async (d) => {
+    if (busy || !window.confirm(`Email a demo reminder to ${d.company}?`)) return;
+    setBusy(true);
+    setNotice("");
+    setError("");
+    try {
+      const r = await sendDemoReminder(d.id);
+      setNotice(r.email === "SENT" ? `Reminder sent to ${d.company}.` : `Reminder for ${d.company} was not sent as a normal email. Status: ${r.email}.`);
+    } catch (err) {
+      window.alert(dealErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const load = useCallback(async () => {
@@ -94,6 +114,7 @@ function List({ mode }) {
           <button type="button" className={shared.btnGhost} onClick={load}>Retry</button>
         </div>
       ) : null}
+      {notice ? <p role="status">{notice}</p> : null}
       {!demos && !error ? <p>Loading…</p> : null}
       {mode === "calendar" && demos ? <DemoCalendarGrid demos={demos} date={date} /> : null}
       {demos && demos.length === 0 ? <p className={styles.emptyText}>{only ? "No cancelled demos" : "No demos"}</p> : null}
@@ -118,12 +139,22 @@ function List({ mode }) {
               ))}
             </dl>
             {d.need ? <p className={styles.quoteNotes}>Need: {d.need}</p> : null}
+            {d.status === "DONE" ? (
+              <>
+                <p className={styles.quoteNotes}>Interest level: {d.interestLevel ? d.interestLevel.charAt(0) + d.interestLevel.slice(1).toLowerCase() : "-"}</p>
+                <p className={styles.quoteNotes}>Notes: {d.notes || "-"}</p>
+                <p className={styles.quoteNotes}>Promised features: {d.promisedFeatures || "-"}</p>
+              </>
+            ) : null}
             {d.status === "SCHEDULED" && d.meetingLink && /^https?:\/\//i.test(d.meetingLink) ? (
               <p><a className={shared.btnPrimary} href={d.meetingLink} target="_blank" rel="noopener noreferrer">Join meeting</a></p>
             ) : null}
             {d.status === "SCHEDULED" ? (
               <>
                 <div className={styles.quoteActions}>
+                  {!started(d) ? (
+                    <button type="button" className={styles.linkBtn} onClick={() => remind(d)} disabled={busy}>Email reminder to customer</button>
+                  ) : null}
                   <button type="button" className={styles.linkBtn} onClick={() => setDoneFor(d)} disabled={busy || tooEarly(d)}>Mark done</button>
                   <button type="button" className={styles.linkBtn} onClick={() => noShow(d)} disabled={busy || tooEarly(d)}>No show</button>
                 </div>

@@ -1,5 +1,9 @@
 "use client";
 
+import { INTERN_ADMIN_GROUP } from "@/interns/adminMenu";
+import InternMenuCount from "@/interns/shell/InternMenuCount";
+import { canAccess, getStoredRole } from "@/interns/roles";
+
 import {
   Activity,
   Award,
@@ -654,6 +658,10 @@ const IlmDemoSidebar = ({
   } else if (isBusiness) {
     menus = businessMenus;
     roleKey = "business";
+  }
+  // Intern Management: only the real TENANT_ADMIN role sees this group.
+  if (menus === adminMenus && canAccess("admin", getStoredRole())) {
+    menus = [...adminMenus, INTERN_ADMIN_GROUP];
   }
   const role = roleConfig[roleKey] || roleConfig.student;
   // Role-specific Brand Logo
@@ -1427,6 +1435,8 @@ const IlmDemoSidebar = ({
                               }}
                             >
                               {child.name}
+                              <InternMenuCount path={child.path} />
+                              {child.soon && <small style={{ marginLeft: 6, opacity: 0.6 }}>Soon</small>}
                             </span>
                           </button>
                         );
@@ -1462,6 +1472,8 @@ const IlmDemoSidebar = ({
                               }}
                             >
                               {child.name}
+                              <InternMenuCount path={child.path} />
+                              {child.soon && <small style={{ marginLeft: 6, opacity: 0.6 }}>Soon</small>}
                             </span>
                           </button>
                         );

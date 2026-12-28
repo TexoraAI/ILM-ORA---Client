@@ -14,6 +14,11 @@
 "use client";
 
 import { lazy } from "react";
+import { INTERN_ADMIN_PATHS } from "@/interns/adminMenu";
+
+const InternAdminSection = lazy(
+  () => import("@/interns/admin/AdminInternSection.jsx"),
+);
 
 // --- Dynamic Trainer Classroom ---
 const TrainerClassroomComponent = lazy(
@@ -181,6 +186,7 @@ const TrainerSections = {
 /* --- Admin ("Business & Partnership") sidebar items --- */
 const AdminSections = {
   "/admin": RoleHome.admin,
+  ...Object.fromEntries(INTERN_ADMIN_PATHS.map((p) => [p, InternAdminSection])),
   // "/admin/workspace": lazy(() =>
   //   import("../../Admin/AdminMeetings.jsx"),
   // ),

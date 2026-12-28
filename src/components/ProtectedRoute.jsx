@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import auth from "@/auth";
 import { isGroupAdmin, GROUP_HOME } from "@/utils/groupAdmin";
+import { getStoredRole, internHomeFor } from "@/interns/roles";
 
 export default function ProtectedRoute({ children }) {
   const navigate = useNavigate();
@@ -25,6 +26,8 @@ export default function ProtectedRoute({ children }) {
   useEffect(() => {
     if (isGroupAdmin() && !window.location.pathname.startsWith(GROUP_HOME)) {
       window.location.replace(GROUP_HOME);
+    } else if (internHomeFor(getStoredRole())) {
+      window.location.replace(internHomeFor(getStoredRole()));
     } else if (auth.isAuthenticated()) {
       setStatus("ok");
     } else {

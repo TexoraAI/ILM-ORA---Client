@@ -731,7 +731,7 @@ export const LIVE_DEMO_MENU = {
   ],
   // The demo has no group for these two roles' pages, so its code files them under the default group "Customers".
   TRAINER_REVIEWER: [
-    ["Customers", [["trainer-applications", "Trainer applications"], ["waitlist-demand", "Waitlist demand"]]],
+    ["Customers", [["trainer-applications", "Trainer applications"], ["teaching-requests", "Teaching requests"], ["waitlist-demand", "Waitlist demand"]]],
   ],
   CONTENT_MANAGER: [
     ["Customers", [["catalog", "Catalog courses"], ["batch-templates", "Batch templates"], ["waitlist-demand", "Waitlist demand"]]],

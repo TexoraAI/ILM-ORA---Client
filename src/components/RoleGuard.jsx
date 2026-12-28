@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "@/lib/routerCompat";
 import auth from "@/auth";
+import { getStoredRole, internHomeFor } from "@/interns/roles";
 
 // Where a rejected role is sent. Roles not listed fall back to "/".
 const ROLE_HOME = {
@@ -24,6 +25,9 @@ const ROLE_HOME = {
   STUDENT: "/student",
   TRAINER: "/trainer",
   BUSINESS: "/business",
+  INTERN_MANAGER: "/interns/manager",
+  OBSERVER: "/interns/observer",
+  INTERN: "/interns/intern",
 };
 
 // strict (default false): when true, the "ADMIN passes every guard" rule is
@@ -42,6 +46,14 @@ export default function RoleGuard({
     if (!auth.isAuthenticated()) {
       setStatus("redirecting");
       navigate("/login", { replace: true });
+      return;
+    }
+
+    // Intern Management roles never open old role pages, even with no allowedRoles.
+    const internHome = internHomeFor(getStoredRole());
+    if (internHome) {
+      setStatus("redirecting");
+      window.location.replace(internHome);
       return;
     }
 

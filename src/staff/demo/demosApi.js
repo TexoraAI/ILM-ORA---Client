@@ -9,6 +9,7 @@ export const bookDemo = (leadId, body) => data(apiClient.post(`${BASE}/leads/${e
 export const cancelDemo = (id) => data(apiClient.post(`${BASE}/demos/${enc(id)}/cancel`));
 export const listMyDemos = (params) => data(apiClient.get(`${BASE}/demos`, { params }));
 export const markDone = (id, body) => data(apiClient.post(`${BASE}/demos/${enc(id)}/done`, body));
+export const sendDemoReminder = (id) => data(apiClient.post(`${BASE}/demos/${enc(id)}/remind`));
 export const markNoShow = (id) => data(apiClient.post(`${BASE}/demos/${enc(id)}/no-show`));
 export const listTeam = () => data(apiClient.get(`${BASE}/team`, { params: { page: 0, size: 100 } }));
 

@@ -5024,6 +5024,8 @@ import AllCoursesPage from "../Landing/AllCourses";
 import OnboardingLanding from "./OnboardingLanding";
 import AdminRoadmapUpgradedWizard from "@/Admin/AdminRoadmapUpgradedWizard";
 import AdminRoadmapUpgradedDetail from "@/Admin/AdminRoadmapUpgradedDetail";
+import withInternRedirect from "@/interns/guards/withInternRedirect";
+import { internHomeFor } from "@/interns/roles";
 // ═══ REAL PRODUCTION CONTENT ═══
 // getRoleHomeComponent()/getSectionComponent() resolve the same
 // production components used by the main application.
@@ -5633,6 +5635,8 @@ function LoginModal({ onClose, onGoogleSuccess, onAuthenticated }) {
   }, []);
 
      const redirectByRole = (role) => {
+    const internHome = internHomeFor(role);
+    if (internHome) return window.location.replace(internHome);
     onClose();
     const target = getRoleHomeRoute(role);
     if (target === "/onboarding" || target === "/superadmin") {
@@ -6972,7 +6976,7 @@ function NavbarSearch({ theme }) {
   );
 }
 /* ─── Main Demo Page ─────────────────────────────────────────────────────── */
-export default function IlmOraDemoPage() {
+function IlmOraDemoPage() {
   const navigate = useNavigate();
   const location = useLocation();
   // Which sidebar section is shown in the content area, e.g.
@@ -9961,3 +9965,5 @@ const renderMegaTrigger = (key) => {
     </>
   );
 }
+
+export default withInternRedirect(IlmOraDemoPage);

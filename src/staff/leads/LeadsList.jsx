@@ -243,6 +243,7 @@ export default function LeadsList() {
   const handleCreated = useCallback((lead) => {
     const name = lead && typeof lead.companyName === "string" ? lead.companyName.trim() : "";
     setDialogOpen(false);
+    if (lead && lead.id) setOpenLeadId(String(lead.id)); // open the new lead at once
     setNotice({
       text: name ? `Lead "${name}" was created.` : "Lead was created.",
       id: lead && lead.id ? String(lead.id) : "",

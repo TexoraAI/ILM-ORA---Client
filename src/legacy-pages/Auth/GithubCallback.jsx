@@ -1,5 +1,6 @@
 "use client";
 
+import { internHomeFor } from "@/interns/roles";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import authService from "../../services/authService";
@@ -12,6 +13,8 @@ export default function GithubCallback() {
   const ran = useRef(false);
 
     const redirectByRole = (role, roleCodes) => {
+      const internHome = internHomeFor(role);
+      if (internHome) return window.location.replace(internHome);
    const home = getRoleHomeRoute(role, roleCodes);
     router.replace(home === "/staff" ? home : consumeProductRoute(role, home));
   };

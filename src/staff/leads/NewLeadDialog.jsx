@@ -8,7 +8,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, ExternalLink, X } from "lucide-react";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { createLead, getDuplicateMatches } from "./leadsApi";
+import { createLead, getDuplicateMatches, assignLead, listOwners, getServerMessage } from "./leadsApi";
+import { useStaff } from "@/staff/StaffContext";
 import {
   MANUAL_SOURCES,
   PRIORITY_ORDER,
@@ -100,7 +101,6 @@ const INITIAL = {
 // Optional fields shown under "More details", in display order.
 const MORE_FIELDS = [
   { key: "contactRole", label: "Contact role" },
-  { key: "phone", label: "Phone", type: "tel" },
   { key: "website", label: "Website", inputMode: "url" },
   { key: "companySize", label: "Company size" },
   { key: "country", label: "Country" },
@@ -137,6 +137,7 @@ const FOCUS_ORDER = [
   "companyName",
   "contactName",
   "email",
+  "phone",
   "source",
   "priority",
   "interest",
@@ -163,6 +164,10 @@ function validate(values) {
       errors[key] = `${FIELD_NAMES[key]} is too long (max ${LIMITS[key]} characters)`;
     }
   });
+
+  if (values.source === "REFERRAL" && !values.referrerName.trim()) {
+    errors.referrerName = "Referrer name is required for a referral";
+  }
 
   const phone = values.phone.trim();
   if (phone && !errors.phone) {
@@ -268,6 +273,22 @@ export default function NewLeadDialog({ onClose, onCreated }) {
 
   const [crm, setCrm] = useState(EMPTY_CRM);
   const [how, setHow] = useState("");
+
+  // Managers may pick the owner. Empty means the server assigns as before.
+  const { isManager } = useStaff();
+  const [owners, setOwners] = useState([]);
+  const [ownerId, setOwnerId] = useState("");
+  useEffect(() => {
+    if (!isManager) return undefined;
+    let live = true;
+    listOwners().then(
+      (list) => live && setOwners(Array.isArray(list) ? list.filter((o) => o && o.id != null) : []),
+      () => {}, // no list: the dropdown stays hidden
+    );
+    return () => {
+      live = false;
+    };
+  }, [isManager]);
 
   const dialogRef = useRef(null);
   const sendingRef = useRef(false);
@@ -387,8 +408,17 @@ export default function NewLeadDialog({ onClose, onCreated }) {
     setFormError("");
     try {
       const created = await createLead({ ...buildBody(values), ...buildCrmPayload(crm, needText(values, how)) }, { keepBoth });
+      let result = created;
+      if (ownerId && created?.id && String(created.ownerId) !== ownerId) {
+        try {
+          result = await assignLead(created.id, Number(ownerId));
+        } catch (err) {
+          // The lead exists already, so the form must not be sent again.
+          window.alert(`The lead was created, but the owner could not be set: ${getServerMessage(err) || getApiErrorMessage(err)}`);
+        }
+      }
       if (!mountedRef.current) return;
-      onCreated(created);
+      onCreated(result);
     } catch (err) {
       if (!mountedRef.current) return;
       const duplicates = getDuplicateMatches(err);
@@ -570,6 +600,19 @@ export default function NewLeadDialog({ onClose, onCreated }) {
                   />
                 </Field>
 
+                <Field id={fieldId("phone")} label="Phone" error={errors.phone}>
+                  <input
+                    id={fieldId("phone")}
+                    type="tel"
+                    className={`${styles.input} ${errors.phone ? styles.inputError : ""}`}
+                    value={values.phone}
+                    onChange={(e) => setValue("phone", e.target.value.replace(/[^0-9+\-()\s]/g, ""))}
+                    maxLength={LIMITS.phone}
+                    autoComplete="off"
+                    {...errorProps("phone")}
+                  />
+                </Field>
+
                 <Field id={fieldId("source")} label="Source" error={errors.source}>
                   <select
                     id={fieldId("source")}
@@ -619,6 +662,19 @@ export default function NewLeadDialog({ onClose, onCreated }) {
                   </select>
                 </Field>
 
+                {isManager && owners.length > 0 ? (
+                  <Field id={fieldId("owner")} label="Assign to">
+                    <select id={fieldId("owner")} className={styles.input} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+                      <option value="">Automatic</option>
+                      {owners.map((o) => (
+                        <option key={String(o.id)} value={String(o.id)}>
+                          {o.name || `User ${o.id}`}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                ) : null}
+
                 <CrmLeadFields
                   styles={CRM_STYLES}
                   crm={crm}
@@ -634,7 +690,7 @@ export default function NewLeadDialog({ onClose, onCreated }) {
                 ) : null}
 
                 {isReferral ? (
-                  <Field id={fieldId("referrerName")} label="Referrer name" error={errors.referrerName} full>
+                  <Field id={fieldId("referrerName")} label="Referrer name" required error={errors.referrerName} full>
                     <input
                       id={fieldId("referrerName")}
                       type="text"
@@ -687,9 +743,7 @@ export default function NewLeadDialog({ onClose, onCreated }) {
                         maxLength={LIMITS[f.key]}
                         className={`${styles.input} ${errors[f.key] ? styles.inputError : ""}`}
                         value={values[f.key]}
-                        onChange={(e) =>
-                          setValue(f.key, f.key === "phone" ? e.target.value.replace(/[^0-9+\-()\s]/g, "") : e.target.value)
-                        }
+                        onChange={(e) => setValue(f.key, e.target.value)}
                         autoComplete="off"
                         {...errorProps(f.key)}
                       />

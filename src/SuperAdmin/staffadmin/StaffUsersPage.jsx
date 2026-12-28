@@ -2,11 +2,12 @@
 
 // Super admin: staff users list. Backend (StaffController) has list, roles, create and change roles.
 // Block/unblock uses PATCH /auth/users/{id}/block (not in backend_ref, see staffAdminApi.js).
-// There is no resend-password endpoint, so that action is not built.
+// Resend set-password uses POST /auth/admin/users/{id}/resend-set-password.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Search, Pencil, Ban, CheckCircle2, Users, UserCheck, UserX, ShieldCheck, Plane, Trash2 } from "lucide-react";
+import { Plus, Search, Pencil, Ban, CheckCircle2, Users, UserCheck, UserX, ShieldCheck, Plane, Trash2, Mail } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { getApiErrorMessage } from "@/services/apiClient";
+import authService from "@/services/authService";
 import {
   listStaffRoles, setStaffBlocked, productLabel,
   getStaffStatus, setStaffAway, blockStaff, unblockStaff, removeStaff, summarizeReassigned, AWAY_REASON_MAX,
@@ -255,6 +256,21 @@ function StaffUsersScreen() {
     return () => clearTimeout(t);
   }, [notice]);
 
+  const [resendingId, setResendingId] = useState(null);
+  const resend = async (u) => {
+    setNotice("");
+    setResendingId(u.id);
+    try {
+      await authService.adminResendSetPasswordEmail(u.id);
+      setNotice(`Set-password email requested for ${u.email}.`);
+    } catch (err) {
+      // For example: "This user has already set their password".
+      window.alert(getServerMessage(err) || getApiErrorMessage(err));
+    } finally {
+      setResendingId(null);
+    }
+  };
+
   const onSaved = (saved, kind) => {
     setDialog(null);
     setNotice(kind === "create" ? `Staff user ${saved.email} created. A set-password email was sent.` : `Roles updated for ${saved.email}.`);
@@ -396,6 +412,16 @@ function StaffUsersScreen() {
                         <button className={`${styles.btn} ${styles.btnSmall}`} onClick={() => { setNotice(""); setBlockTarget(null); setLifeAction(null); setDialog({ mode: "edit", user: u }); }}>
                           <Pencil size={13} /> Edit
                         </button>
+                        {canAct && !removed && !blocked && (
+                          <button
+                            className={`${styles.btn} ${styles.btnSmall}`}
+                            style={{ marginLeft: 6 }}
+                            disabled={resendingId === u.id}
+                            onClick={() => resend(u)}
+                          >
+                            <Mail size={13} /> {resendingId === u.id ? "Sending…" : "Resend password link"}
+                          </button>
+                        )}
                         {canAct && !lifecycle && !removed && (
                           <button
                             className={`${styles.btn} ${styles.btnSmall}`}
@@ -434,10 +460,6 @@ function StaffUsersScreen() {
                 </div>
               </div>
             )}
-          </div>
-
-          <div className={`${styles.banner} ${styles.bannerInfo}`} style={{ marginTop: 14 }}>
-            <span>Resend set-password is not available: the backend has no endpoint for it yet.</span>
           </div>
 
           {roles.length > 0 && (

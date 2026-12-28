@@ -7,6 +7,7 @@ import { jwtDecode } from "jwt-decode";
 import auth from "../../../auth";
 import authService from "../../../services/authService";
 import { getSpecialErrorMessage } from "@/utils/signupErrors";
+import { internHomeFor } from "@/interns/roles";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
 import { registerFcmToken } from "../../../services/firebaseService";
 
@@ -29,10 +30,13 @@ export default function LoginModal({ onClose }) {
   // G1a: use the shared helper so STAFF and any unknown role get its safe
   // default instead of a hand-written switch.
   const redirectByRole = (role, roleCodes) => {
+    const internHome = internHomeFor(role);
+    if (internHome) return window.location.replace(internHome);
     navigate(getRoleHomeRoute(role, roleCodes), { replace: true });
   };
 
   const tryRegisterFcm = () => {
+    if (internHomeFor(localStorage.getItem("role"))) return;
     if (Notification.permission === "granted") {
       registerFcmToken().catch(console.error);
     }

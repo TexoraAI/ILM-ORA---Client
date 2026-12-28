@@ -14,6 +14,8 @@ export default function DoneDemoDialog({ demo, onClose, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
+    if (!v.notes.trim()) return setError("Notes are required");
+    if (!v.interestLevel) return setError("Choose an interest level");
     setBusy(true);
     setError("");
     const body = {};
@@ -35,11 +37,11 @@ export default function DoneDemoDialog({ demo, onClose, onDone }) {
       </>}>
       {error ? <div className={shared.dialogError} role="alert">{error}</div> : null}
       <label className={shared.field}>
-        <span className={shared.label}>Notes</span>
-        <textarea className={`${shared.input} ${shared.textarea}`} rows={3} value={v.notes} onChange={set("notes")} />
+        <span className={shared.label}>Notes <span className={shared.req}>*</span></span>
+        <textarea className={`${shared.input} ${shared.textarea}`} rows={3} required maxLength={4000} value={v.notes} onChange={set("notes")} />
       </label>
       <label className={shared.field}>
-        <span className={shared.label}>Interest level</span>
+        <span className={shared.label}>Interest level <span className={shared.req}>*</span></span>
         <select className={shared.input} value={v.interestLevel} onChange={set("interestLevel")}>
           <option value="">Choose</option>
           <option value="HOT">Hot</option>

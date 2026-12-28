@@ -6,7 +6,7 @@
 // Products are required for DEMO_PERSON, ONBOARDING_AGENT and SERVICE_AGENT. Max workload is the open-lead limit.
 import { useRef, useState, useEffect } from "react";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { createStaff, changeStaffRoles, STAFF_PRODUCTS, PRODUCT_REQUIRED_ROLES } from "./staffAdminApi";
+import { createStaff, changeStaffRoles, STAFF_PRODUCTS, PRODUCT_REQUIRED_ROLES, PRODUCT_ROLES } from "./staffAdminApi";
 import styles from "./staffadmin.module.css";
 
 const CHANGED_PREFIX = "This record was changed by someone else";
@@ -56,8 +56,10 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
   // Roles that need a product (server rule). Executives may have none, but get no leads while routing is on.
   const needsProducts = codes.some((c) => PRODUCT_REQUIRED_ROLES.includes(c));
   const isExecutive = codes.includes("SALES_EXECUTIVE");
+  // Other roles cannot have products or a workload limit (the server answers 400).
+  const takesProducts = codes.some((c) => PRODUCT_ROLES.includes(c));
   const workloadText = workload.trim();
-  const workloadNum = workloadText === "" ? null : Number(workloadText);
+  const workloadNum = !takesProducts || workloadText === "" ? null : Number(workloadText);
   const workloadErr =
     workloadNum !== null && (!Number.isInteger(workloadNum) || workloadNum < 1) ? "Enter a whole number, 1 or more" : "";
   const productsErr = needsProducts && products.length === 0 ? "Choose at least one product for this role" : "";
@@ -84,10 +86,11 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
     if (invalid) return;
     busy.current = true;
     setSaving(true);
+    const sentProducts = takesProducts ? products : [];
     try {
       const saved = isEdit
-        ? await changeStaffRoles(user.id, codes, { products, maxWorkload: workloadNum })
-        : await createStaff({ name: name.trim(), email: emailTrim, roleCodes: codes, products, maxWorkload: workloadNum });
+        ? await changeStaffRoles(user.id, codes, { products: sentProducts, maxWorkload: workloadNum })
+        : await createStaff({ name: name.trim(), email: emailTrim, roleCodes: codes, products: sentProducts, maxWorkload: workloadNum });
       busy.current = false;
       setSaving(false);
       onSaved(saved, isEdit ? "edit" : "create");
@@ -183,6 +186,7 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
             {isEdit && <span className={styles.hint}>Saving replaces all of this user's roles with the ones ticked.</span>}
           </div>
 
+          {takesProducts && (<>
           <div className={styles.field}>
             <span className={styles.label}>Products{needsProducts ? " (required for the chosen role)" : ""}</span>
             <div className={styles.roleList}>
@@ -222,6 +226,7 @@ export default function StaffUserDialog({ mode, user, roles, onClose, onSaved, o
               <span className={styles.hint}>An empty field keeps the current limit ({user.maxWorkload}).</span>
             )}
           </div>
+          </>)}
         </div>
 
         <div className={styles.dockFormFoot}>

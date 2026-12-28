@@ -1,5 +1,6 @@
 "use client";
 
+import { internHomeFor } from "@/interns/roles";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
 import { useEffect, useRef, useState } from "react";
@@ -69,6 +70,8 @@ const TexoraLogin = () => {
   }, []);
 
    const redirectByRole = (role, roleCodes) => {
+     const internHome = internHomeFor(role);
+     if (internHome) return window.location.replace(internHome);
     // Return to the page that sent a student here (e.g. landing "Start free").
     let ret = null;
     try {
@@ -92,6 +95,7 @@ const TexoraLogin = () => {
   };
   /* ─── FCM helper ─────────────────────────────────── */
   const tryRegisterFcm = () => {
+    if (internHomeFor(localStorage.getItem("role"))) return;
     if (Notification.permission === "granted") {
       registerFcmToken().catch(console.error);
     }

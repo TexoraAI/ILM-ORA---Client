@@ -457,6 +457,7 @@ import auth from "../../../auth";
 import authService from "../../../services/authService";
 import SignupModal from "../SignupModal";
 import ForgotPasswordModal from "../ForgotPasswordModal";
+import { internHomeFor } from "@/interns/roles";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
 import { getSpecialErrorMessage } from "@/utils/signupErrors";
 
@@ -514,6 +515,8 @@ export default function AuthModals({ showLogin, onCloseLogin, onOpenLogin }) {
   }, [showLogin]);
 
    const redirectByRole = (role, roleCodes) => {
+     const internHome = internHomeFor(role);
+     if (internHome) return window.location.replace(internHome);
     navigate(getRoleHomeRoute(role, roleCodes), { replace: true });
   };
 
