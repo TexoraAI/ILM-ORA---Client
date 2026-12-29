@@ -591,7 +591,7 @@ const TrainerBatchesPage = () => {
                         }}
                       >
                         <p style={{ fontSize: 12, color: t.textSub, flex: 1, minWidth: 160, margin: 0, fontFamily: FONT_FAMILY }}>
-                          Click <strong style={{ color: t.text }}>Open Classroom</strong> to manage students, content, and more for this batch.
+                          Click <strong style={{ color: t.text }}>Open Classroom</strong> to manage employees, content, and more for this batch.
                         </p>
                         <button
   className="tb-obtn"

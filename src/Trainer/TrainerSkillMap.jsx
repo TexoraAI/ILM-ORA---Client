@@ -508,7 +508,9 @@ const TrainerSkillMap = () => {
                         color: activeTab === tab ? "#a78bfa" : t.textSub,
                       }}
                     >
-                      {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                      {tab === "students"
+                        ? "Employees"
+                        : tab.charAt(0).toUpperCase() + tab.slice(1)}
                     </button>
                   ))}
                 </div>

@@ -3,7 +3,7 @@
 import { internHomeFor } from "@/interns/roles";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import authService from "../../services/authService";
+import authService, { syncOrganizationId } from "../../services/authService";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
 import { getSpecialErrorMessage } from "@/utils/signupErrors";
 import { consumeProductRoute } from "@/utils/productContext";
@@ -42,6 +42,7 @@ export default function LinkedinCallback() {
         localStorage.removeItem("lms_token");
         localStorage.removeItem("lms_user");
         localStorage.removeItem("role");
+        localStorage.removeItem("organizationId");
 
         const check = await authService.checkLinkedinUser({ code });
 
@@ -49,11 +50,7 @@ export default function LinkedinCallback() {
           const role = check.role.toUpperCase();
           localStorage.setItem("lms_token", check.token);
           localStorage.setItem("role", role);
-          if (check.organizationId) {
-          localStorage.setItem("organizationId", check.organizationId);
-          } else {
-            localStorage.removeItem("organizationId");
-          }
+          const organizationId = syncOrganizationId(check);
           localStorage.setItem(
             "lms_user",
             JSON.stringify({
@@ -64,7 +61,7 @@ export default function LinkedinCallback() {
                 : role.toLowerCase(),
               isLinkedinUser: true,
               profileCompleted: true,
-              organizationId: check.organizationId || null,
+              organizationId,
             }),
           );
           redirectByRole(role, check.roleCodes);

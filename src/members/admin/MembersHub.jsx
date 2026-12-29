@@ -107,7 +107,7 @@ export default function MembersHub() {
         <p className={styles.intro}>
           Manage who belongs to your organization. Add people, send and track
           invitations, create invite links or import a list. Members are
-          students or trainers, and every pending invitation reserves a seat.
+          employees or trainers, and every pending invitation reserves a seat.
         </p>
 
         <SeatsCard ref={seatsRef} />

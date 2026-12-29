@@ -228,7 +228,7 @@ export default function BatchAssignmentsTab({ onChanged }) {
         </div>
       </div>
       <p className={styles.help} style={{ margin: "0 0 14px" }}>
-        A student waits in the batch until a trainer is assigned.
+        An employee waits in the batch until a trainer is assigned.
       </p>
 
       {load.status === "loading" ? (

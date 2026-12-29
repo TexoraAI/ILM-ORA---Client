@@ -6,7 +6,7 @@ import { jwtDecode } from "jwt-decode";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/lib/routerCompat";
 import auth from "../../auth";
-import authService from "../../services/authService";
+import authService, { syncOrganizationId } from "../../services/authService";
 import { registerFcmToken } from "../../services/firebaseService";
 import { getRoleHomeRoute } from "@/utils/roleHomeRedirect";
 import WrongAddressNotice from "@/members/WrongAddressNotice";
@@ -191,6 +191,7 @@ const TexoraLogin = () => {
       localStorage.removeItem("lms_token");
       localStorage.removeItem("lms_user");
       localStorage.removeItem("role");
+      localStorage.removeItem("organizationId");
 
       const dec = jwtDecode(res.credential);
       const check = await authService.checkGoogleUser({
@@ -208,11 +209,7 @@ const TexoraLogin = () => {
         localStorage.setItem("lms_token", check.token);
         localStorage.setItem("role", role);
         // ✅ ADD THESE 3 LINES
-        if (check.organizationId) {
-          localStorage.setItem("organizationId", check.organizationId);
-        } else {
-          localStorage.removeItem("organizationId");
-        }
+        const organizationId = syncOrganizationId(check);
         localStorage.setItem(
           "lms_user",
           JSON.stringify({
@@ -223,7 +220,7 @@ const TexoraLogin = () => {
               : role.toLowerCase(),
             isGoogleUser: true,
             profileCompleted: true,
-            organizationId: check.organizationId || null,
+            organizationId,
           }),
         );
         tryRegisterFcm();

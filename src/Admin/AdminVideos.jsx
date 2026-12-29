@@ -452,7 +452,7 @@ const AdminVideos = () => {
   const stats = [
     { label: "Total Videos", numericValue: videos.length, icon: VideoIcon, colorKey: "blue", change: "All uploaded lectures" },
     { label: "Uploaded Files", numericValue: uploadedFileCount, icon: UploadCloud, colorKey: "purple", change: "Direct file uploads" },
-    { label: "Published", numericValue: publishedCount, icon: HardDrive, colorKey: "green", change: "Live for students" },
+    { label: "Published", numericValue: publishedCount, icon: HardDrive, colorKey: "green", change: "Live for employees" },
   ];
 
   const pill = {

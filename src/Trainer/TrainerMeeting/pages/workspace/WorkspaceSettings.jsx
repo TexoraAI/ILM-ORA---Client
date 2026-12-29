@@ -131,7 +131,7 @@ export default function WorkspaceSettings() {
           <div className="settings-toggle-row">
             <div>
               <b>Show my availability to others</b>
-              <span>Let mentors and students see your free/busy status.</span>
+              <span>Let mentors and employees see your free/busy status.</span>
             </div>
             <label className="toggle-switch">
               <input type="checkbox" defaultChecked />

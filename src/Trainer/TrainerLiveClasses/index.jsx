@@ -68,7 +68,7 @@ const TrainerLiveClasses = () => {
     "join-call": {
       title: "Join",
       highlight: "Call",
-      subtitle: "Accept incoming student calls",
+      subtitle: "Accept incoming employee calls",
     },
     "live-history": {
       title: "Session",
@@ -83,7 +83,7 @@ const TrainerLiveClasses = () => {
     "upload-recorded": {
       title: "Upload",
       highlight: "Recorded Video",
-      subtitle: "Publish recorded content for students",
+      subtitle: "Publish recorded content for employees",
     },
     "recorded-list": {
       title: editRecordingId ? "Edit" : "Recorded",

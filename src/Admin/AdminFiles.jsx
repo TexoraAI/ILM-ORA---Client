@@ -868,7 +868,7 @@ const AdminFiles = () => {
   const stats = [
     { label: "Total Files", numericValue: files.length, icon: FileText, colorKey: "blue", change: "All uploaded documents" },
     { label: "Storage Used", numericValue: totalSizeKB, icon: HardDrive, colorKey: "purple", change: "Total size, in KB" },
-    { label: "Published", numericValue: publishedCount, icon: HardDrive, colorKey: "green", change: "Live for students" },
+    { label: "Published", numericValue: publishedCount, icon: HardDrive, colorKey: "green", change: "Live for employees" },
   ];
 
   return (

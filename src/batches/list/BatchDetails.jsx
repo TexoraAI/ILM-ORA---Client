@@ -226,7 +226,7 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
     const n = dialog.count;
     const text =
       n > 0
-        ? `${dialog.trainer} will be taken out of ${batchLabel}. The ${n} ${n === 1 ? "student" : "students"} added under this trainer will be taken out of the batch too. Everyone stays a member of your organization and keeps their seat. You can add them again later.`
+        ? `${dialog.trainer} will be taken out of ${batchLabel}. The ${n} ${n === 1 ? "employee" : "employees"} added under this trainer will be taken out of the batch too. Everyone stays a member of your organization and keeps their seat. You can add them again later.`
         : `${dialog.trainer} will be taken out of ${batchLabel}. They stay a member of your organization and keep their seat. You can add them again later.`;
     return (
       <ConfirmRemove

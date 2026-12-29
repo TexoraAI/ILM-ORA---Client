@@ -445,7 +445,7 @@ export default function Overview({ onNavigate, user }) {
             </div>
             <div className="instant-hero-body">
               <p className="muted">
-                Start an instant meeting with your team or students.
+                Start an instant meeting with your team or employees.
               </p>
               <div className="instant-hero-illustration">
                 <span className="ihi-avatar ihi-1">

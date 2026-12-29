@@ -37,6 +37,10 @@ import {
 } from "../../services/entitlements/catalogFeatures";
 
 const PLAN_FEATURES_API = { getFeatureCategories, PLAN_TIERS, formatFeatureValue };
+
+// Display text only. item.label itself stays "Students": it is the lookup key in
+// catalogFeatures.js (CATALOG_KEY_MAP).
+const displayLabel = (label) => (label === "Students" ? "Employees" : label);
 // UI-8C: dev-only [plan-check] lines already printed (so each prints once)
 const PLAN_CHECK_LOGGED = new Set();
 
@@ -210,7 +214,7 @@ function FeatureCategoryCard({
                   style={{ gridTemplateColumns: GRID_TEMPLATE }}
                 >
                   <span className="text-xs sm:text-sm text-gray-600 dark:text-slate-300 py-2 pr-1">
-                    {item.label}
+                    {displayLabel(item.label)}
                   </span>
                   {tiers.map((t) => (
                     <TierCell
@@ -346,9 +350,9 @@ function planHighlights(
       const value =
         item.type === "boolean"
           ? item.values[targetPlan] === "Included"
-            ? item.label
+            ? displayLabel(item.label)
             : null
-          : `${item.label}: ${item.values[targetPlan]}`;
+          : `${displayLabel(item.label)}: ${item.values[targetPlan]}`;
       if (value) bullets.push(value);
       if (bullets.length >= limit) return bullets;
     }

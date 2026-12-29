@@ -214,7 +214,7 @@ export default function BatchesPage() {
       <div className={styles.header}>
         <div className={styles.headerText}>
           <h1 className={styles.title}>Batches</h1>
-          <p className={styles.intro}>Create a batch, then add the trainer and the students. To add new people to your organisation, use Members.</p>
+          <p className={styles.intro}>Create a batch, then add the trainer and the employees. To add new people to your organisation, use Members.</p>
         </div>
         <div className={styles.headerActions}>
           <button type="button" className={styles.btnPrimary} onClick={openCreate}>

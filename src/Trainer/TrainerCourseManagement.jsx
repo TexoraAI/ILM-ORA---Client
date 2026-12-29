@@ -365,7 +365,7 @@ const TrainerCourseManagement = () => {
   // the Attendance page (Golden Reference). ──
   const stats = [
     { label: "Total Courses", numericValue: totalCourses, change: `${totalCourses} created`, icon: BookOpen, colorKey: "blue" },
-    { label: "Enrollments", numericValue: totalStudents, change: `${totalStudents} students`, icon: Users, colorKey: "green" },
+    { label: "Enrollments", numericValue: totalStudents, change: `${totalStudents} employees`, icon: Users, colorKey: "green" },
     {
       label: "Avg Rating",
       numericValue: Number(avgRatingNum.toFixed(1)),
@@ -998,7 +998,7 @@ const TrainerCourseManagement = () => {
                     <textarea
                       style={{ ...inputStyle, resize: "none" }}
                       rows={5}
-                      placeholder="Describe what students will learn…"
+                      placeholder="Describe what employees will learn…"
                       value={rightMode === "create" ? createForm.description : editForm.description}
                       onChange={(e) =>
                         rightMode === "create"

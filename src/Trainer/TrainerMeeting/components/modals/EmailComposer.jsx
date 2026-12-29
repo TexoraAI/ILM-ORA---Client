@@ -78,7 +78,7 @@ export default function EmailComposer({ onClose, onSubmit }) {
   return (
     <WorkspaceModal
       title="Compose Email"
-      subtitle="Write and send an email to contacts, mentors or students."
+      subtitle="Write and send an email to contacts, mentors or employees."
       onClose={onClose}
       width={680}
       footer={

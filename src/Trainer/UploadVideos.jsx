@@ -3734,7 +3734,7 @@ const CardsModal = ({ onClose, onSave, c }) => {
         />
       </div>
       <div style={{ marginBottom: 18 }}>
-        <label style={lbl(c)}>Card Label (shown to students)</label>
+        <label style={lbl(c)}>Card Label (shown to employees)</label>
         <input
           type="text"
           value={label}
@@ -4923,7 +4923,7 @@ const StepDetails = ({
                 color: c.draftColor,
               }}
             >
-              ⚠ No batch selected — video will not be visible to students until
+              ⚠ No batch selected — video will not be visible to employees until
               you assign a batch.
             </p>
           )}
@@ -5520,7 +5520,7 @@ const StepVisibility = ({ visibility, setVisibility, c }) => (
         onChange={setVisibility}
         icon={Lock}
         title="Private"
-        desc="Only enrolled batch students can view"
+        desc="Only enrolled batch employees can view"
         c={c}
       />
     </div>
@@ -6218,12 +6218,12 @@ const UploadVideos = () => {
   const heroMeta = {
     "upload-video": {
       title: "Publish New Lecture",
-      subtitle: "Upload recorded lectures for students.",
+      subtitle: "Upload recorded lectures for employees.",
       icon: Video,
     },
     "upload-document": {
       title: "Upload Documents",
-      subtitle: "Share study material and resources with students.",
+      subtitle: "Share study material and resources with employees.",
       icon: FileText,
     },
     "create-quiz": {

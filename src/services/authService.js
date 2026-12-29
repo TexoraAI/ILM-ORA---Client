@@ -77,6 +77,32 @@ api.interceptors.response.use(
   },
 );
 
+function organizationIdFromToken(token) {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(part));
+    return claims.organizationId ?? claims.orgId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Stores (or clears) localStorage.organizationId from a login response that has
+ * a token. Falls back to the token's claim when the body has no organizationId.
+ * Returns the id, or null. A response without a token changes nothing.
+ */
+export function syncOrganizationId(data) {
+  if (!data?.token) return null;
+  const id =
+    data.organizationId ??
+    data.user?.organizationId ??
+    organizationIdFromToken(data.token);
+  if (id) localStorage.setItem("organizationId", id);
+  else localStorage.removeItem("organizationId");
+  return id || null;
+}
+
 const authService = {
   // ✅ EMAIL LOGIN
   login({ email, password }) {
@@ -118,7 +144,10 @@ const authService = {
         role: sanitizePublicRole(role),
         onboardingAnswers: onboardingAnswers || {},
       })
-      .then((res) => res.data)
+      .then((res) => {
+        syncOrganizationId(res.data);
+        return res.data;
+      })
       .catch((err) => {
         console.error("❌ githubLogin error:", err);
         throw err;
@@ -144,7 +173,10 @@ const authService = {
         role: sanitizePublicRole(role),
         onboardingAnswers: onboardingAnswers || {},
       })
-      .then((res) => res.data)
+      .then((res) => {
+        syncOrganizationId(res.data);
+        return res.data;
+      })
       .catch((err) => {
         console.error("❌ linkedinLogin error:", err);
         throw err;
@@ -173,6 +205,7 @@ const authService = {
       )
       .then((res) => {
         console.log("✅ googleLogin full response:", res.data);
+        syncOrganizationId(res.data);
         return res.data; // Return the data directly
       })
       .catch((err) => {

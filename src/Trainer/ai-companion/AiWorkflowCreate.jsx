@@ -177,8 +177,8 @@ const NODE_LIBRARY = {
       {
         id: "ac3",
         type: "action",
-        label: "Notify students",
-        description: "Send notification to enrolled students",
+        label: "Notify employees",
+        description: "Send notification to enrolled employees",
         icon: Users,
         color: "#059669",
       },
@@ -653,8 +653,8 @@ function NodeConfigPanel({ node, isDark, onSave, onClose }) {
                 }
                 style={selectStyle}
               >
-                <option value="all_students">All students</option>
-                <option value="absent_students">Absent students only</option>
+                <option value="all_students">All employees</option>
+                <option value="absent_students">Absent employees only</option>
                 <option value="trainer">Trainer only</option>
               </select>
             </div>

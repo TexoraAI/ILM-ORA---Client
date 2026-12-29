@@ -178,7 +178,7 @@ export function peopleErrorText(err, kind) {
     const res = err && err.response ? err.response : null;
     const serverText = res && res.data && typeof res.data.message === "string" ? res.data.message.trim() : "";
     if (res && res.status === 409 && kind === "addStudents" && !serverText) {
-      return "This batch is full. Make the capacity bigger in Edit details, or add fewer students.";
+      return "This batch is full. Make the capacity bigger in Edit details, or add fewer employees.";
     }
     return getApiErrorMessage(err);
   } catch (ignored) {

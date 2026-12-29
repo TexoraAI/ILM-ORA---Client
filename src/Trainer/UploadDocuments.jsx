@@ -3093,7 +3093,7 @@ const DocCard = ({ doc, onDelete, onUpdated, onEdit, onView, batches, isDark, c 
 
       {hasNoBatch && (
         <div style={{ fontSize: 10, fontWeight: 600, color: "#fb923c", fontFamily: FF, padding: "4px 9px", borderRadius: 5, background: "rgba(251,146,60,0.08)", border: "1px solid rgba(251,146,60,0.25)" }}>
-          ⚠ Not visible to students — no batch assigned
+          ⚠ Not visible to employees — no batch assigned
         </div>
       )}
 
@@ -3405,7 +3405,7 @@ const UploadDocuments = () => {
 
         {batchId === "default_segment" && (
           <div style={{ fontSize: 11, color: c.draftColor, fontFamily: FF, marginBottom: 12 }}>
-            ⚠ No batch selected — document will not be visible to students until you assign a batch.
+            ⚠ No batch selected — document will not be visible to employees until you assign a batch.
           </div>
         )}
 

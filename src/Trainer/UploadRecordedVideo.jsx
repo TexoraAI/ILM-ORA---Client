@@ -972,7 +972,7 @@ const UploadRecordedVideo = () => {
                       style={{ ...iStyle, resize: "vertical", minHeight: 80 }}
                       value={form.shortDescription}
                       onChange={(e) => set("shortDescription", e.target.value)}
-                      placeholder="Brief overview for students..."
+                      placeholder="Brief overview for employees..."
                     />
                   </div>
 

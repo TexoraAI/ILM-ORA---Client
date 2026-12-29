@@ -31,7 +31,7 @@ export default function SharedWithMe() {
           <div className="empty-state">
             <Share2 size={30} />
             <h3>Nothing shared yet</h3>
-            <p>Items shared with you by mentors, teams or students will show up here.</p>
+            <p>Items shared with you by mentors, teams or employees will show up here.</p>
           </div>
         ) : (
           list.map((s) => (

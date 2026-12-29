@@ -107,7 +107,7 @@ export default function EventForm({ onClose, onSubmit, eventToEdit }) {
   return (
     <WorkspaceModal
       title={isEdit ? "Edit Event" : "Create Event"}
-      subtitle="Schedule a live session, workshop or review for your students."
+      subtitle="Schedule a live session, workshop or review for your employees."
       onClose={onClose}
       width={520}
       footer={

@@ -3466,7 +3466,7 @@ function HomePage({ onCreateResume, resumes, onFeatureClick }) {
             Ready to land your dream job?
           </h2>
           <p style={{ color: C.muted, fontSize: 15, margin: "0 0 30px" }}>
-            Join thousands of students who've built career-defining resumes with
+            Join thousands of employees who've built career-defining resumes with
             ILM ORA.
           </p>
           <Btn
