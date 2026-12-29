@@ -817,7 +817,7 @@ const Toast = ({ message, type, onClose }) => {
 
   return (
     <div
-      className={`fixed top-4 right-4 left-4 sm:left-auto sm:top-5 sm:right-5 z-50 flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl border shadow-xl text-sm font-medium ${colors}`}
+            className={`fixed top-4 right-4 left-4 sm:left-auto sm:top-5 sm:right-5 z-[100000] flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl border shadow-xl text-sm font-medium ${colors}`}
       style={{ animation: "slideIn 0.3s ease" }}
     >
       {type === "success" ? (
@@ -2021,8 +2021,14 @@ window.dispatchEvent(
       showToast(url ? "Brand logo updated" : "Brand logo removed");
     } catch (error) {
       console.error("Brand logo save failed:", error);
+            // Never show raw server errors: they can contain the whole image or SQL.
+      const message = error?.response?.data?.message;
+      const readable =
+        typeof message === "string" &&
+        message.length <= 160 &&
+        !/data:|base64|sql/i.test(message);
       showToast(
-        error?.response?.data?.message || "Brand logo could not be saved. Please try again.",
+        readable ? message : "Brand logo could not be saved. Please try again.",
         "error"
       );
     } finally {
