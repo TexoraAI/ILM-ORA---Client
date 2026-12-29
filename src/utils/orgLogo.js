@@ -21,7 +21,7 @@ function getItem(key) {
   }
 }
 
-function getOrgId() {
+export function getOrgId() {
   if (typeof window === "undefined") return "";
   const id = getItem("organizationId");
   return id === "null" || id === "undefined" ? "" : id;

@@ -58,6 +58,7 @@ import fileService from "@/services/fileService";
 // Trainer and Admin dashboards, so all three stay perfectly in sync.
 import DashboardGreeting from "@/components/DashboardGreeting";
 import MyTasksCard from "@/batches/tasks/MyTasksCard";
+import { portalTitle } from "@/utils/portalName";
 
 // ── Global Design System — single source of truth for colors,
 // typography, spacing, radius, shadows, StatCard, and PageContainer.
@@ -1150,7 +1151,7 @@ const DashboardPage = () => {
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
                   <div style={{ width: 6, height: 6, borderRadius: "50%", background: CLAUDE_ACCENT }} className="d1" />
                 <span style={{ fontSize: FONT_SIZE.eyebrow, fontWeight: FONT_WEIGHT.bold, letterSpacing: LETTER_SPACING.eyebrowWide, textTransform: "uppercase", color: t.textSub, fontFamily: FONT_FAMILY }}>
-  {portalName}
+  {portalTitle(portalName, "student")}
 </span>
                 </div>
                 <DashboardGreeting t={t} titleColor={t.text} />

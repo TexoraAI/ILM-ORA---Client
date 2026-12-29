@@ -45,6 +45,7 @@ import {
 import React from "react";
 import { Phone } from "lucide-react";
 import OrgLogo from "./OrgLogo";
+import { getOrgId } from "@/utils/orgLogo";
 import { useLocation, useNavigate } from "@/lib/routerCompat";
 import auth from "../auth";
 import userService from "../services/userService";
@@ -542,9 +543,9 @@ const IlmDemoSidebar = ({
 
   const role = roleConfig[roleKey] || roleConfig.student;
   // IlmOraDemoPage (public demo) passes onNavigate/roleOverride and keeps its
-  // own wording and brand. Without them this is a signed-in organisation portal.
+  // own wording and brand. Otherwise organisation members read "Employee".
   const isDemo = Boolean(onNavigate || roleOverride);
-  const orgText = (text) => (isDemo ? text : text.replace(/\bStudent(?=s?\b)/g, "Employee"));
+  const orgText = (text) => (isDemo || !getOrgId() ? text : text.replace(/\bStudent(?=s?\b)/g, "Employee"));
   const portalLabel = `${orgText(role.label).toUpperCase()} PORTAL`;
 
   const sidebarStorageKey = `sidebarMode:ilmdemo:${roleKey}`;

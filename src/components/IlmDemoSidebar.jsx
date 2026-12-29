@@ -4,6 +4,7 @@ import { INTERN_ADMIN_GROUP } from "@/interns/adminMenu";
 import InternMenuCount from "@/interns/shell/InternMenuCount";
 import { canAccess, getStoredRole } from "@/interns/roles";
 import OrgLogo from "./OrgLogo";
+import { portalTitle } from "@/utils/portalName";
 
 import {
   Activity,
@@ -1343,7 +1344,7 @@ const IlmDemoSidebar = ({
                 ) : (
                   ilmWordmark
                 )}
-                <p className="ilm-sb-logo-sub">{portalLabel}</p>
+                <p className="ilm-sb-logo-sub">{portalTitle(portalLabel, roleKey)}</p>
               </div>
             </div>
           )}

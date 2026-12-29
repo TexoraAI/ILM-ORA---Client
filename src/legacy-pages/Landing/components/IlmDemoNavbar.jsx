@@ -16,6 +16,7 @@ import CompleteProfile from "../common/CompleteProfile";
 import IlmDemoSidebar, { SIDEBAR_WIDTHS } from "../../components/IlmDemoSidebar";
 import Footer from "../Landing/components/Footer";
 import NotificationBell from "../../components/NotificationBell";
+import OrgLogo from "../../../components/OrgLogo";
 import {
   BookOpen,
   FileText,
@@ -975,6 +976,7 @@ const userEmail =
         /* NAVBAR */
         .d-nav { position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; padding:0 24px; height:68px; background:#181818; backdrop-filter:blur(20px); border-bottom:1px solid rgba(255,255,255,0.08); box-shadow:0 1px 20px rgba(0,0,0,0.25); transition:background .3s,border-color .3s; }
         @media(min-width:768px){ .d-nav { padding:0 48px; } }
+        .d-nav img.org-logo { background:#fff; padding:2px 4px; border-radius:4px; }
         .d-nav-logo {
           font-family:'Playfair Display',serif;
           font-size:1.9rem;
@@ -1295,7 +1297,14 @@ const userEmail =
             inheriting the sidebar's marginLeft. */}
         <nav className="d-nav d-reset-scope">
                         <div className="d-nav-logo" style={{ fontSize: "clamp(1.2rem, 3vw, 1.5rem)" }} onClick={() => navigate("/")}>
-              <span style={{ color: "#16a34a" }}>ILM</span>&nbsp;<span style={{ color: "#F97316" }}>ORA</span>
+              <OrgLogo
+                maxHeight={40}
+                fallback={
+                  <>
+                    <span style={{ color: "#16a34a" }}>ILM</span>&nbsp;<span style={{ color: "#F97316" }}>ORA</span>
+                  </>
+                }
+              />
             </div>
 
             <div className="d-nav-links">

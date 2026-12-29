@@ -4,6 +4,8 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useNavigate, useSearchParams } from "@/lib/routerCompat";
 import BillingPanel from "@/components/billing/BillingPanel";
+import { getOrgId, setOrgLogo, useOrgLogo } from "@/utils/orgLogo";
+import { portalTitle } from "@/utils/portalName";
 import {
   User,
   Mail,
@@ -1858,13 +1860,22 @@ const [brandLogo, setBrandLogo] = useState(
 
   const brandLogoInputRef = useRef(null);
 
+  // Organisation admins edit the shared org logo, which lives on the server.
+  // Everyone else keeps their own role-specific logo.
+  const isOrgAdmin = roleKey === "admin" || roleKey === "business";
+  const orgLogo = useOrgLogo();
+  const shownLogo = isOrgAdmin ? orgLogo : brandLogo;
+  const [logoSaving, setLogoSaving] = useState(false);
+
   // Editable Portal Name
   const portalNameStorageKey = `ilmora_portal_name:${roleKey}`;
 
-  const [portalName, setPortalName] = useState(
-    () =>
+  const [portalName, setPortalName] = useState(() =>
+    portalTitle(
       localStorage.getItem(portalNameStorageKey) ||
-      `${user.label.toUpperCase()} PORTAL`
+        `${user.label.toUpperCase()} PORTAL`,
+      roleKey
+    )
   );
 
     // Re-load role-specific values whenever the role changes (e.g. after
@@ -1877,8 +1888,11 @@ const [brandLogo, setBrandLogo] = useState(
     );
 
     setPortalName(
-      localStorage.getItem(`ilmora_portal_name:${roleKey}`) ||
-        `${(ROLE_CONFIG[roleKey]?.label || user.label).toUpperCase()} PORTAL`
+      portalTitle(
+        localStorage.getItem(`ilmora_portal_name:${roleKey}`) ||
+          `${(ROLE_CONFIG[roleKey]?.label || user.label).toUpperCase()} PORTAL`,
+        roleKey
+      )
     );
 
     setName(
@@ -1906,7 +1920,7 @@ const [brandLogo, setBrandLogo] = useState(
       if (!active) return;
 
       if (profile.portalName) {
-        setPortalName(profile.portalName);
+        setPortalName(portalTitle(profile.portalName, roleKey));
         localStorage.setItem(
           `ilmora_portal_name:${roleKey}`,
           profile.portalName
@@ -1965,6 +1979,10 @@ const [brandLogo, setBrandLogo] = useState(
     const reader = new FileReader();
 
     reader.onload = () => {
+      if (isOrgAdmin) {
+        saveOrgBrandLogo(reader.result);
+        return;
+      }
       try {
         localStorage.setItem(brandLogoStorageKey, reader.result);
 setBrandLogo(reader.result);
@@ -1984,7 +2002,34 @@ window.dispatchEvent(
     e.target.value = "";
   };
 
+  // Success is reported only after the server has accepted the change.
+  const saveOrgBrandLogo = async (url) => {
+    const orgId = getOrgId();
+    if (!orgId || !hasAuthToken()) {
+      showToast("Logo not saved. Please sign in to your organization again.", "error");
+      return;
+    }
+    setLogoSaving(true);
+    try {
+      await authService.updateAdminOrgProfile(orgId, { brandLogoUrl: url });
+      setOrgLogo(orgId, url);
+      showToast(url ? "Brand logo updated" : "Brand logo removed");
+    } catch (error) {
+      console.error("Brand logo save failed:", error);
+      showToast(
+        error?.response?.data?.message || "Brand logo could not be saved. Please try again.",
+        "error"
+      );
+    } finally {
+      setLogoSaving(false);
+    }
+  };
+
   const removeProfileBrandLogo = () => {
+  if (isOrgAdmin) {
+    saveOrgBrandLogo("");
+    return;
+  }
   localStorage.removeItem(brandLogoStorageKey);
   setBrandLogo("");
 
@@ -2100,7 +2145,7 @@ window.dispatchEvent(
         return f.info && f.details;
       })();
 
-      const updatedPortalName = portalName.trim();
+      const updatedPortalName = portalTitle(portalName.trim(), roleKey);
 
 if (!updatedPortalName) {
   showToast("Portal Name cannot be empty", "error");
@@ -2130,9 +2175,9 @@ if (hasAuthToken()) {
     } else if (roleKey === "admin") {
       const orgId = localStorage.getItem("organizationId");
       if (orgId) {
+        // The logo is not sent: it is saved on upload/remove.
         await authService.updateAdminOrgProfile(orgId, {
           portalName: updatedPortalName,
-          brandLogoUrl: logo,
         });
       }
     }
@@ -2340,9 +2385,9 @@ if (onProfileUpdate) {
 
         {/* Brand Logo */}
         <div className="flex items-center gap-3 p-3 rounded-xl border border-gray-200 dark:border-white/10">
-          {brandLogo ? (
+          {shownLogo ? (
             <img
-              src={brandLogo}
+              src={shownLogo}
               alt="Brand Logo"
               className="w-12 h-12 object-contain rounded-lg border border-gray-200 dark:border-white/10 p-1 shrink-0"
             />
@@ -2369,18 +2414,19 @@ if (onProfileUpdate) {
           <div className="flex flex-col items-end gap-1 shrink-0">
             <button
   type="button"
-  disabled={!editing}
+  disabled={!editing || logoSaving}
   onClick={() => {
     if (editing) brandLogoInputRef.current?.click();
   }}
   className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-white ${ac.btn} disabled:opacity-40 disabled:cursor-not-allowed`}
 >
               <Upload className="w-3 h-3" />
-              {brandLogo ? "Change" : "Upload"}
+              {logoSaving ? "Saving..." : shownLogo ? "Change" : "Upload"}
             </button>
-            {editing && brandLogo && (
+            {editing && shownLogo && (
               <button
                 type="button"
+                disabled={logoSaving}
                 onClick={removeProfileBrandLogo}
                 className="text-[11px] text-red-500 hover:underline"
               >
@@ -2900,20 +2946,6 @@ const StudentDetailsTab = ({ accent, returnTo, onProfileComplete }) => {
     const [form, setForm] = useState(empty);
   const [draft, setDraft] = useState(empty);
 
-  // Frontend-only brand logo state
-  // Admin role-specific brand logo
-const adminBrandLogoStorageKey = "ilmora_brand_logo:admin";
-
-const [brandLogo, setBrandLogo] = useState(
-  () => localStorage.getItem(adminBrandLogoStorageKey) || ""
-);
-
-const [draftBrandLogo, setDraftBrandLogo] = useState(
-  () => localStorage.getItem(adminBrandLogoStorageKey) || ""
-);
-
-const brandLogoInputRef = useRef(null);
-
   const fieldRefs = useRef({});
 
   const parseMobile = useCallback((raw = "") => {
@@ -2958,38 +2990,14 @@ const brandLogoInputRef = useRef(null);
 
   const startEdit = () => {
     setDraft({ ...form });
-    setDraftBrandLogo(brandLogo);
     setErrors({});
     setEditing(true);
   };
 
   const cancelEdit = () => {
     setDraft({ ...form });
-    setDraftBrandLogo(brandLogo);
     setErrors({});
     setEditing(false);
-  };
-
-  const handleBrandLogoChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      showToast("Please upload PNG, JPG or WEBP image", "error");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-      showToast("Logo size must be below 2 MB", "error");
-      e.target.value = "";
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => setDraftBrandLogo(reader.result);
-    reader.readAsDataURL(file);
-    e.target.value = "";
   };
 
   const handleChange = useCallback((e) => {
@@ -3806,6 +3814,12 @@ const AdminDetailsTab = ({ accent, returnTo, onProfileComplete }) => {
   const [form, setForm] = useState(empty);
   const [draft, setDraft] = useState(empty);
 
+  // null = logo untouched in this edit, "" = removed, otherwise the new image.
+  const savedLogo = useOrgLogo();
+  const [logoEdit, setLogoEdit] = useState(null);
+  const draftBrandLogo = logoEdit ?? savedLogo;
+  const brandLogoInputRef = useRef(null);
+
   useEffect(() => {
     const orgId = localStorage.getItem("organizationId");
     if (!orgId || !hasAuthToken()) {
@@ -3886,13 +3900,37 @@ const AdminDetailsTab = ({ accent, returnTo, onProfileComplete }) => {
   const showToast = (msg, type = "success") => setToast({ message: msg, type });
   const startEdit = () => {
     setDraft({ ...form });
+    setLogoEdit(null);
     setErrors({});
     setEditing(true);
   };
   const cancelEdit = () => {
     setDraft({ ...form });
+    setLogoEdit(null);
     setErrors({});
     setEditing(false);
+  };
+
+  const handleBrandLogoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      showToast("Please upload PNG, JPG or WEBP image", "error");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      showToast("Logo size must be below 2 MB", "error");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => setLogoEdit(reader.result);
+    reader.readAsDataURL(file);
+    e.target.value = "";
   };
 
   const handleChange = useCallback((e) => {
@@ -3948,48 +3986,32 @@ const AdminDetailsTab = ({ accent, returnTo, onProfileComplete }) => {
         mobileNumber: draft.mobileNumber.trim(),
       };
 
-      // BUG-2 FIX: best-effort backend sync — isolated so a failed call
-      // never blocks the local "details completed" flow below.
-      if (hasAuthToken()) {
-        try {
-            await authService.updateAdminOrgProfile(orgId, {
-            ...payload,
-            portalName:
-              localStorage.getItem("ilmora_portal_name:admin") || undefined,
-            brandLogoUrl: draftBrandLogo || "",
-          });
-        } catch (apiErr) {
-          console.error(
-            "updateAdminOrgProfile failed — continuing with local completion:",
-            apiErr,
-          );
-        }
+      // Nothing is reported as saved unless the server accepts it.
+      if (!orgId || !hasAuthToken()) {
+        showToast("Not saved. Please sign in to your organization again.", "error");
+        return;
+      }
+      try {
+        await authService.updateAdminOrgProfile(orgId, {
+          ...payload,
+          portalName:
+            localStorage.getItem("ilmora_portal_name:admin") || undefined,
+          ...(logoEdit !== null && { brandLogoUrl: logoEdit }),
+        });
+      } catch (apiErr) {
+        console.error("updateAdminOrgProfile failed:", apiErr);
+        showToast(
+          apiErr?.response?.data?.message ||
+            "Organization details could not be saved. Please try again.",
+          "error",
+        );
+        return;
       }
 
-            setForm((prev) => ({ ...prev, ...payload }));
-
-      try {
-  if (draftBrandLogo) {
-    localStorage.setItem(
-      adminBrandLogoStorageKey,
-      draftBrandLogo
-    );
-  } else {
-    localStorage.removeItem(adminBrandLogoStorageKey);
-  }
-
-  setBrandLogo(draftBrandLogo);
-
-  window.dispatchEvent(
-    new CustomEvent("ilmora:brand-logo-updated", {
-      detail: { roleKey: "admin" },
-    })
-  );
-} catch (storageError) {
-        console.error("Brand logo storage failed:", storageError);
-        showToast("Logo could not be saved. Storage limit reached.", "error");
-        setSaving(false);
-        return;
+      setForm((prev) => ({ ...prev, ...payload }));
+      if (logoEdit !== null) {
+        setOrgLogo(orgId, logoEdit);
+        setLogoEdit(null);
       }
 
       setEditing(false);
@@ -4138,7 +4160,7 @@ const AdminDetailsTab = ({ accent, returnTo, onProfileComplete }) => {
                 {draftBrandLogo && (
                   <button
                     type="button"
-                    onClick={() => setDraftBrandLogo("")}
+                    onClick={() => setLogoEdit("")}
                     className="px-3 py-2 rounded-lg text-sm border border-red-300 text-red-600"
                   >
                     Remove Logo
