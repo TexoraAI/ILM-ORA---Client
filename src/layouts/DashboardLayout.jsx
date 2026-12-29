@@ -70,7 +70,7 @@ const getIcon = (type) => TYPE_ICON[type] ?? TYPE_ICON.DEFAULT;
 
 // ── Role label for the profile dropdown — mirrors TopNavbar's roleConfig ──
 const ROLE_LABELS = {
-  STUDENT: "Student Portal",
+  STUDENT: "Employee Portal",
   TRAINER: "Trainer Panel",
   ADMIN: "Manager Panel",
   BUSINESS: "Tenant Admin Panel",

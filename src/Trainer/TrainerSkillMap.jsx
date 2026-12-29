@@ -480,7 +480,7 @@ const TrainerSkillMap = () => {
                     fontWeight: 500,
                   }}
                 >
-                  Monitor student skill progress across your batch
+                  Monitor employee skill progress across your batch
                 </p>
                 <div
                   style={{
@@ -535,7 +535,7 @@ const TrainerSkillMap = () => {
                     color: t.textSub,
                   }}
                 >
-                  <span>{summary.totalStudents} students</span>
+                  <span>{summary.totalStudents} employees</span>
                   <span
                     style={{ width: 1, height: 14, background: t.actBorder }}
                   />
@@ -575,7 +575,7 @@ const TrainerSkillMap = () => {
           >
             {[
               {
-                label: "Total Students",
+                label: "Total Employees",
                 value: summary.totalStudents,
                 color: "#22d3ee",
                 icon: Users,
@@ -587,7 +587,7 @@ const TrainerSkillMap = () => {
                 icon: BarChart2,
               },
               {
-                label: "Strong Students",
+                label: "Strong Employees",
                 value: summary.strongStudents,
                 color: "#34d399",
                 icon: Trophy,
@@ -886,7 +886,7 @@ const TrainerSkillMap = () => {
                 <input
                   value={searchQ}
                   onChange={(e) => setSearchQ(e.target.value)}
-                  placeholder="Search students…"
+                  placeholder="Search employees…"
                   style={{
                     flex: 1,
                     border: "none",
@@ -922,7 +922,7 @@ const TrainerSkillMap = () => {
                   }}
                 >
                   <p style={{ fontSize: 13, color: t.textMuted, margin: 0 }}>
-                    No students found.
+                    No employees found.
                   </p>
                 </div>
               ) : (
@@ -1112,7 +1112,7 @@ const TrainerSkillMap = () => {
                       margin: 0,
                     }}
                   >
-                    All students are on track!
+                    All employees are on track!
                   </p>
                 </div>
               ) : (

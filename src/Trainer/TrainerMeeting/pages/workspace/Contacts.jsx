@@ -202,7 +202,7 @@ export default function Contacts() {
               className={`pill-tab ${filter === f ? "is-active" : ""}`}
               onClick={() => setFilter(f)}
             >
-              {f}
+              {f === "Students" ? "Employees" : f}
             </button>
           ))}
         </div>

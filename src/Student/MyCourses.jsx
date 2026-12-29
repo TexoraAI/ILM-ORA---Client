@@ -213,7 +213,7 @@ const MyCourses = () => {
                   fontFamily: FONT_FAMILY,
                 }}
               >
-                Student Portal
+                Employee Portal
               </span>
             </div>
             <h1

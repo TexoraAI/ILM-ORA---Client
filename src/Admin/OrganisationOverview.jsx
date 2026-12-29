@@ -289,7 +289,7 @@ const ROLE_CFG = {
     bg: "rgba(59,130,246,0.12)",
   },
   ROLE_STUDENT: {
-    label: "Student",
+    label: "Employee",
     color: "#8b5cf6",
     bg: "rgba(139,92,246,0.12)",
   },
@@ -1805,7 +1805,7 @@ function UserForm({ t, mode, initial, loggedInUser, onSubmitted }) {
             setFormData((f) => ({ ...f, roles: e.target.value }))
           }
         >
-          <option value="ROLE_STUDENT">Student</option>
+          <option value="ROLE_STUDENT">Employee</option>
           <option value="ROLE_TRAINER">Trainer</option>
         </OOSelect>
       </FormField>
@@ -2387,7 +2387,7 @@ function ManagementColumn({
       body = (
         <>
           <UsageBadge
-            label="Students"
+            label="Employees"
             used={usage.currentStudents ?? 0}
             limit={usage.maxStudents ?? null}
             c={badgeC}
@@ -2572,7 +2572,7 @@ function ManagementColumn({
               minWidth: 0,
             }}
           >
-            Members is the main place to add trainers and students.
+            Members is the main place to add trainers and employees.
           </span>
           <button
             type="button"
@@ -2626,7 +2626,7 @@ function ManagementColumn({
         >
           <option value="">All Roles</option>
           <option value="ROLE_TRAINER">Trainer</option>
-          <option value="ROLE_STUDENT">Student</option>
+          <option value="ROLE_STUDENT">Employee</option>
         </OOSelect>
       )}
 
@@ -2713,13 +2713,13 @@ const HELP_CONTENT = {
   },
   batches: {
     title: "What is a Batch?",
-    desc: "A batch is a group of students in the same course and year.",
+    desc: "A batch is a group of employees in the same course and year.",
     examples: "B.Tech 2026 · BCA Sem 1",
     next: "Add Users",
   },
   users: {
     title: "What are Users?",
-    desc: "Users can be Students or Trainers added to a specific batch.",
+    desc: "Users can be Employees or Trainers added to a specific batch.",
     examples: null,
     next: null,
   },
@@ -2820,7 +2820,7 @@ const SETUP_STEPS = [
     key: "batch",
     catId: "batches",
     title: "Create a batch",
-    desc: "Group your students and trainer",
+    desc: "Group your employees and trainer",
   },
   {
     id: 2,
@@ -2833,8 +2833,8 @@ const SETUP_STEPS = [
     id: 3,
     key: "students",
     catId: "users",
-    title: "Add students",
-    desc: "Add students in Members",
+    title: "Add employees",
+    desc: "Add employees in Members",
   },
 ];
 
@@ -2842,7 +2842,7 @@ function HowItWorksCard({ t }) {
   const items = [
     { n: 1, label: "Create a batch", color: "#f59e0b" },
     { n: 2, label: "Add the trainer first", color: "#8b5cf6" },
-    { n: 3, label: "Add students", color: "#8b5cf6" },
+    { n: 3, label: "Add employees", color: "#8b5cf6" },
   ];
   return (
     <div
@@ -2924,7 +2924,7 @@ function SetupProgress({ t, isDark, counts, setupCounts, onJump }) {
         ? 'Click "Add Batch" to create your first batch.'
         : nextStep.key === "trainer"
           ? "Go to Members and add your trainer first."
-          : "Go to Members and add your students.";
+          : "Go to Members and add your employees.";
 
   return (
     <div
@@ -3142,7 +3142,7 @@ function SetupProgress({ t, isDark, counts, setupCounts, onJump }) {
             fontFamily: FONT_FAMILY,
           }}
         >
-          Add the trainer before the students. A student added before a trainer
+          Add the trainer before the employees. An employee added before a trainer
           waits until a trainer is added.
         </p>
         <p

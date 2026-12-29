@@ -1323,7 +1323,7 @@ export default function AdminAttendance() {
   const stats = [
     { label: "Batches", numericValue: overview.length, icon: Layers, colorKey: "blue", change: "Tracked in your organization" },
     { label: "Sessions Marked", numericValue: totalSessions, icon: CalendarCheck, colorKey: "purple", change: "Attendance sessions logged" },
-    { label: "Students Tracked", numericValue: totalStudents, icon: Users, colorKey: "green", change: "Across all active batches" },
+    { label: "Employees Tracked", numericValue: totalStudents, icon: Users, colorKey: "green", change: "Across all active batches" },
   ];
 
   return (
@@ -1370,7 +1370,7 @@ export default function AdminAttendance() {
             Organization Attendance
           </h1>
           <p style={{ fontSize: FONT_SIZE.bodySmall, color: t.textSub, margin: 0, fontWeight: FONT_WEIGHT.medium, fontFamily: FONT_FAMILY }}>
-            Trainer and student attendance for batches in your organization
+            Trainer and employee attendance for batches in your organization
           </p>
         </div>
 
@@ -1396,7 +1396,7 @@ export default function AdminAttendance() {
               <span style={{ width: 1, height: 14, background: t.actBorder }} />
               <span>{totalSessions} sessions</span>
               <span style={{ width: 1, height: 14, background: t.actBorder }} />
-              <span>{totalStudents} students</span>
+              <span>{totalStudents} employees</span>
             </div>
           )}
 
@@ -1436,7 +1436,7 @@ export default function AdminAttendance() {
           icon={Filter}
           color={ACCENT_PURPLE.base}
           title="Attendance History & Reports"
-          right={<span style={pillStyle(t)}>{reportType === "STUDENT" ? "Student report" : "Session report"}</span>}
+          right={<span style={pillStyle(t)}>{reportType === "STUDENT" ? "Employee report" : "Session report"}</span>}
         />
 
         {/* FILTER ROW */}
@@ -1475,14 +1475,14 @@ export default function AdminAttendance() {
           />
           <input
             type="text"
-            placeholder="Student email"
+            placeholder="Employee email"
             value={filterStudentEmail}
             onChange={(e) => setFilterStudentEmail(e.target.value)}
             style={{ ...inputStyle(t), width: 170 }}
           />
 
           <select value={reportType} onChange={(e) => setReportType(e.target.value)} style={selectStyle(t)}>
-            <option value="STUDENT">Student Report</option>
+            <option value="STUDENT">Employee Report</option>
             <option value="SESSION">Trainer Session Report</option>
           </select>
 
@@ -1517,7 +1517,7 @@ export default function AdminAttendance() {
               <thead>
                 <tr style={{ textAlign: "left" }}>
                   <th style={thStyle(t)}>Batch</th>
-                  <th style={thStyle(t)}>Student</th>
+                  <th style={thStyle(t)}>Employee</th>
                   <th style={thStyle(t)}>Trainer</th>
                   <th style={thStyle(t)}>Date</th>
                   <th style={thStyle(t)}>Status</th>
@@ -1605,7 +1605,7 @@ export default function AdminAttendance() {
                     </p>
                   </div>
                   <span style={{ fontSize: 11, color: t.textMuted, flexShrink: 0, fontFamily: FONT_FAMILY }}>
-                    {b.studentCount} students
+                    {b.studentCount} employees
                   </span>
                   <span style={{ fontSize: 11, color: t.textMuted, flexShrink: 0, fontFamily: FONT_FAMILY }}>
                     {b.sessionsMarked} sessions
@@ -1648,12 +1648,12 @@ export default function AdminAttendance() {
                           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                             <Users size={14} color="#a78bfa" />
                             <span style={{ fontSize: 12, fontWeight: FONT_WEIGHT.bold, color: t.text, fontFamily: FONT_FAMILY }}>
-                              Student Attendance
+                              Employee Attendance
                             </span>
                           </div>
                           {Object.keys(detail?.studentAttendance || {}).length === 0 ? (
                             <p style={{ fontSize: 12, color: t.textMuted, margin: 0, fontFamily: FONT_FAMILY }}>
-                              No student attendance recorded yet.
+                              No employee attendance recorded yet.
                             </p>
                           ) : (
                             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>

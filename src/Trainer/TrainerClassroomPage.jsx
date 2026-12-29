@@ -150,7 +150,7 @@ const TrainerClassroomPage = () => {
             </span>
           </div>
           <h1 style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.heroTitle, fontSize: FONT_SIZE.heroTitle, color: t.text, margin: "0 0 6px", lineHeight: LINE_HEIGHT.heroTitle, letterSpacing: LETTER_SPACING.heroTitle }}>
-  Classroom Students
+  Classroom Employees
 </h1>
           <p style={{ fontSize: FONT_SIZE.bodySmall, color: t.textSub, margin: 0, fontWeight: FONT_WEIGHT.medium, fontFamily: FONT_FAMILY }}>
             Batch ID: {batchId}
@@ -160,7 +160,7 @@ const TrainerClassroomPage = () => {
         <div className="hero-badges">
           <div style={{ display: "flex", alignItems: "center", gap: 8, background: t.actBg, border: `1px solid ${t.actBorder}`, borderRadius: RADIUS.button, padding: "8px 14px", fontSize: 12, fontWeight: 700, fontFamily: FONT_FAMILY, color: t.text }}>
             <Users size={14} color={t.textSub} />
-            {students.length} Student{students.length !== 1 ? "s" : ""}
+            {students.length} Employee{students.length !== 1 ? "s" : ""}
           </div>
         </div>
       </Hero>
@@ -188,7 +188,7 @@ const TrainerClassroomPage = () => {
               <div style={{ width: 34, height: 34, borderRadius: RADIUS.chip, display: "flex", alignItems: "center", justifyContent: "center", background: t.iconBg, border: `1px solid ${t.iconBorder}` }}>
   <Users size={15} color={t.text} />
 </div>
-              <span style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.bold, fontSize: 13, color: t.text }}>Enrolled Students</span>
+              <span style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.bold, fontSize: 13, color: t.text }}>Enrolled Employees</span>
               <span style={{ fontSize: 11, fontWeight: 700, color: t.text, background: t.iconBg, border: `1px solid ${t.iconBorder}`, borderRadius: RADIUS.chip, padding: "2px 9px" }}>
   {students.length}
 </span>
@@ -200,7 +200,7 @@ const TrainerClassroomPage = () => {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search student..."
+                  placeholder="Search employee..."
                   style={{ background: "transparent", border: "none", outline: "none", fontFamily: FONT_FAMILY, fontSize: 12, color: t.text, width: 140 }}
                 />
               </div>
@@ -217,10 +217,10 @@ const TrainerClassroomPage = () => {
           {isOpen && (
             <div style={{ padding: 16 }}>
               {students.length === 0 ? (
-                <EmptyBlock t={t} icon={Users} title="No students yet" sub="Students assigned to this batch will appear here." />
+                <EmptyBlock t={t} icon={Users} title="No employees yet" sub="Employees assigned to this batch will appear here." />
               ) : filtered.length === 0 ? (
                 <div style={{ padding: "40px 20px", textAlign: "center", fontSize: 13, color: t.textMuted, fontFamily: FONT_FAMILY }}>
-                  No students match "{search}"
+                  No employees match "{search}"
                 </div>
               ) : (
                 <>
@@ -250,7 +250,7 @@ const TrainerClassroomPage = () => {
                     })}
                   </div>
                   <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${t.border}`, fontSize: 11, color: t.textMuted, fontWeight: 500, fontFamily: FONT_FAMILY }}>
-                    Showing {filtered.length} of {students.length} students
+                    Showing {filtered.length} of {students.length} employees
                   </div>
                 </>
               )}

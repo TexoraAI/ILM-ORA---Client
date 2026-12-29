@@ -1940,7 +1940,7 @@ function StudentDetailPanel({ student, batchId, onBack, t }) {
 
   return (
     <div>
-      <BackLink label="Back to batch students" onClick={onBack} t={t} />
+      <BackLink label="Back to batch employees" onClick={onBack} t={t} />
       {loading ? <Skel height={440} t={t} /> : (
         <SectionCard t={t}>
           {/* Banner */}
@@ -2115,7 +2115,7 @@ function TrainerDetail({ trainer, onBack, t }) {
   const tabs = [
     { key: "progress", label: "Progress Report" },
     { key: "content",  label: "Content" },
-    { key: "batches",  label: "Batch Students" },
+    { key: "batches",  label: "Batch Employees" },
   ];
 
   return (
@@ -2182,7 +2182,7 @@ function TrainerDetail({ trainer, onBack, t }) {
               {/* Metric tiles */}
               <div className="stat-grid" style={{ marginBottom: 16 }}>
                 <MetricTile label="Batches"        value={progressReport.totalBatches}                                                                          t={t} />
-                <MetricTile label="Students"       value={progressReport.totalStudentsHandled}                                                                  t={t} />
+                <MetricTile label="Employees"       value={progressReport.totalStudentsHandled}                                                                  t={t} />
                 <MetricTile label="Avg overall"    value={`${fmtN(progressReport.avgOverallProgressPercentage)}%`}    color={progColor(progressReport.avgOverallProgressPercentage)} t={t} />
                 <MetricTile label="Avg video"      value={`${fmtN(progressReport.avgVideoWatchPercentage)}%`}          color="#22d3ee" t={t} />
                 <MetricTile label="Avg quiz"       value={`${fmtN(progressReport.avgQuizCompletionPercentage)}%`}      color="#a78bfa" t={t} />
@@ -2229,7 +2229,7 @@ function TrainerDetail({ trainer, onBack, t }) {
                   }}>
                     <div>
                       <p style={{ fontSize: 13, fontWeight: FONT_WEIGHT.semibold, margin: 0, color: t.text, fontFamily: FONT_FAMILY, lineHeight: 1.2 }}>Batch {batch.batchId}</p>
-                      <p style={{ fontSize: 12, color: t.textMuted, margin: "4px 0 0", fontFamily: FONT_FAMILY, lineHeight: 1 }}>{batch.totalStudents} students</p>
+                      <p style={{ fontSize: 12, color: t.textMuted, margin: "4px 0 0", fontFamily: FONT_FAMILY, lineHeight: 1 }}>{batch.totalStudents} employees</p>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 130 }}>
@@ -2355,8 +2355,8 @@ function TrainerDetail({ trainer, onBack, t }) {
           {!batchStudLoading && !batchStudError && batchStudents.length > 0 && (
             <SectionCard t={t}>
               <SectionHeader t={t}
-                title={`Students in Batch ${selectedBatch?.name || selectedBatch?.id || selectedBatch?.batchId} (${batchStudents.length})`}
-                sub="Click a student to view their report" />
+                title={`Employees in Batch ${selectedBatch?.name || selectedBatch?.id || selectedBatch?.batchId} (${batchStudents.length})`}
+                sub="Click an employee to view their report" />
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {batchStudents.map((s, i) => (
                   <StudentListRow key={s.studentEmail} student={s} index={i} onClick={() => setSelectedStudent(s)} t={t} />
@@ -2368,7 +2368,7 @@ function TrainerDetail({ trainer, onBack, t }) {
           {!batchStudLoading && !batchStudError && batchStudents.length === 0 && selectedBatch && (
             <SectionCard t={t} style={{ textAlign: "center", padding: "3rem 1rem" }}>
               <EmptyBlock icon={Users}
-                title={`No students found in Batch ${selectedBatch?.name || selectedBatch?.id || selectedBatch?.batchId}`}
+                title={`No employees found in Batch ${selectedBatch?.name || selectedBatch?.id || selectedBatch?.batchId}`}
                 t={t} />
             </SectionCard>
           )}

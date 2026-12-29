@@ -3,6 +3,7 @@
 import { INTERN_ADMIN_GROUP } from "@/interns/adminMenu";
 import InternMenuCount from "@/interns/shell/InternMenuCount";
 import { canAccess, getStoredRole } from "@/interns/roles";
+import OrgLogo from "./OrgLogo";
 
 import {
   Activity,
@@ -760,6 +761,12 @@ const IlmDemoSidebar = ({
       );
     };
   }, [roleKey, productKey]);
+  const ilmWordmark = (
+    <p className="text-[20px] font-bold font-serif leading-none whitespace-nowrap" style={{ margin: 0 }}>
+      <span className="text-green-600">ILM</span>
+      <span className="text-orange-500 ml-1">ORA</span>
+    </p>
+  );
   const brandLogoStorageKey = `ilmora_brand_logo:${roleKey}`;
 
   const [brandLogo, setBrandLogo] = React.useState(
@@ -1324,27 +1331,17 @@ const IlmDemoSidebar = ({
               }}
             >
               <div style={{ minWidth: 0 }}>
-                {brandLogo ? (
+                {/* Organisation members always see their organisation's logo. */}
+                {localStorage.getItem("organizationId") ? (
+                  <OrgLogo maxHeight={42} fallback={ilmWordmark} />
+                ) : brandLogo ? (
                   <img
                     src={brandLogo}
                     alt="Brand Logo"
-                    style={{
-                      maxWidth: "150px",
-                      maxHeight: "42px",
-                      width: "auto",
-                      height: "auto",
-                      objectFit: "contain",
-                      display: "block",
-                    }}
+                    style={{ maxWidth: "150px", maxHeight: "42px", width: "auto", height: "auto", objectFit: "contain", display: "block" }}
                   />
                 ) : (
-                  <p
-                    className="text-[20px] font-bold font-serif leading-none whitespace-nowrap"
-                    style={{ margin: 0 }}
-                  >
-                    <span className="text-green-600">ILM</span>
-                    <span className="text-orange-500 ml-1">ORA</span>
-                  </p>
+                  ilmWordmark
                 )}
                 <p className="ilm-sb-logo-sub">{portalLabel}</p>
               </div>

@@ -2807,7 +2807,7 @@ function AccessSidebar({ activeTab, onSelectTab, counts, t, stacked }) {
           />
           <SidebarItem
             icon={Users}
-            label="Students"
+            label="Employees"
             count={counts.students}
             active={activeTab === "students"}
             onClick={() => onSelectTab("students")}
@@ -2859,11 +2859,11 @@ function AccessSidebar({ activeTab, onSelectTab, counts, t, stacked }) {
       />
 
       <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.08em", color: t.textFaint, margin: "14px 6px 6px" }}>
-        STUDENTS
+        EMPLOYEES
       </div>
       <SidebarItem
         icon={Users}
-        label="Students"
+        label="Employees"
         count={counts.students}
         active={activeTab === "students"}
         onClick={() => onSelectTab("students")}
@@ -3464,7 +3464,7 @@ export default function AccessControlPage() {
           stacked={stacked}
         />
         {accessTab === "students" ? (
-          <PeopleTable title="Students" entityLabel="Student" data={students} setData={setStudents} fields={STUDENT_FIELDS} t={t} isMobile={isMobile} />
+          <PeopleTable title="Employees" entityLabel="Employee" data={students} setData={setStudents} fields={STUDENT_FIELDS} t={t} isMobile={isMobile} />
         ) : (
           <PeopleTable title="Trainers" entityLabel="Trainer" data={trainers} setData={setTrainers} fields={TRAINER_FIELDS} t={t} isMobile={isMobile} />
         )}

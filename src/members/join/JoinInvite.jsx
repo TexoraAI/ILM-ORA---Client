@@ -55,7 +55,7 @@ function readBoot() {
 
 function roleLabel(role) {
   const r = String(role || "").toUpperCase();
-  if (r === "STUDENT") return "Student";
+  if (r === "STUDENT") return "Employee";
   if (r === "TRAINER") return "Trainer";
   return "";
 }

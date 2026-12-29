@@ -164,7 +164,7 @@ export default function PanelAttendanceReport({ t, isDark, navigate }) {
             </span>
           </div>
           <input
-            placeholder="Search students..."
+            placeholder="Search employees..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
@@ -203,7 +203,7 @@ export default function PanelAttendanceReport({ t, isDark, navigate }) {
               fontFamily: FONT_FAMILY,
             }}
           >
-            <span style={{ flex: "2 1 160px" }}>Student</span>
+            <span style={{ flex: "2 1 160px" }}>Employee</span>
             <span style={{ flex: "1 1 90px" }}>Joined</span>
             <span style={{ flex: "1 1 90px" }}>Left</span>
             <span style={{ flex: "0 0 80px" }}>Duration</span>

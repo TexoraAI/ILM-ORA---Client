@@ -100,7 +100,7 @@ export default function ContactForm({ onClose, onSubmit, contactToEdit }) {
           >
             {ROLE_OPTIONS.map((o) => (
               <option key={o} value={o}>
-                {o}
+                {o === "Student" ? "Employee" : o}
               </option>
             ))}
           </select>

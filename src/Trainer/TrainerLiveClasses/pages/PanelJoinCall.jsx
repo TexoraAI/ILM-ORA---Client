@@ -207,7 +207,7 @@ export default function PanelJoinCall({ t, isDark, navigate }) {
                 letterSpacing: "-0.04em",
               }}
             >
-              Student
+              Employee
             </h2>
             <p
               style={{

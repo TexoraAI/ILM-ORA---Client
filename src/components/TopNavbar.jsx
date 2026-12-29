@@ -951,6 +951,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import OrgLogo from "./OrgLogo";
 import { useLocation, useNavigate } from "@/lib/routerCompat";
 import {
   Activity,
@@ -1193,7 +1194,7 @@ const trainerMenus = [
     icon: BarChart3,
     children: [
       {
-        name: "Student Reports",
+        name: "Employee Reports",
         path: "/trainer/student-reports",
         icon: FileSearch,
       },
@@ -1342,7 +1343,7 @@ const businessMenus = [
 ];
 
 const roleConfig = {
-  student: { label: "Student Portal" },
+  student: { label: "Employee Portal" },
   trainer: { label: "Trainer Panel" },
   admin: { label: "Manager Panel" },
   business: { label: "Tenant Admin Panel" },
@@ -1563,9 +1564,13 @@ const TopNavbar = ({ isDark, roleOverride, rightSlot }) => {
       <div className="tnv-row1">
         <div className="tnv-logo" onClick={() => go(menus[0]?.path || "/")}>
           <div className="tnv-logo-text">
-            <p className="tnv-logo-name">
-              <span className="g">ILM</span> <span className="o">ORA</span>
-            </p>
+            <OrgLogo
+              fallback={
+                <p className="tnv-logo-name">
+                  <span className="g">ILM</span> <span className="o">ORA</span>
+                </p>
+              }
+            />
             <p className="tnv-logo-sub">{role.label.toUpperCase()}</p>
           </div>
         </div>
@@ -1670,10 +1675,13 @@ const TopNavbar = ({ isDark, roleOverride, rightSlot }) => {
                 onClick={() => go(menus[0]?.path || "/")}
               >
                 <div className="tnv-logo-text">
-                  <p className="tnv-logo-name">
-                    <span className="g">ILM</span>{" "}
-                    <span className="o">ORA</span>
-                  </p>
+                  <OrgLogo
+                    fallback={
+                      <p className="tnv-logo-name">
+                        <span className="g">ILM</span> <span className="o">ORA</span>
+                      </p>
+                    }
+                  />
                   <p className="tnv-logo-sub">{role.label.toUpperCase()}</p>
                 </div>
               </div>

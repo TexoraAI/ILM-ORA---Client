@@ -1387,8 +1387,8 @@ const MOCK = [
   { id: 6, mood: "😊", batch: "Spring W4", trainer: "Karthik M.", student: "Anonymous", clarity: 4, doubt: 3, energy: 4, depth: 4, tags: ["Notes & resources"], comment: "Please share slides.", status: "SUBMITTED", date: "Apr 13" },
 ];
 
-const DEFAULT_TRAINER_MSG = "Dear Trainer, your recent session ratings have dropped. Please focus on clarity and student engagement to improve your performance.";
-const DEFAULT_STUDENT_MSG = "Dear Student, we have received your feedback and are actively working to resolve your concerns. Improvements are on the way!";
+const DEFAULT_TRAINER_MSG = "Dear Trainer, your recent session ratings have dropped. Please focus on clarity and employee engagement to improve your performance.";
+const DEFAULT_STUDENT_MSG = "Dear Employee, we have received your feedback and are actively working to resolve your concerns. Improvements are on the way!";
 const DEFAULT_ADMIN_MSG = "Alert: Feedback ratings for this batch require your attention. Please review the dashboard for details.";
 
 const moodEmoji = { AMAZING: "🤩", GOOD: "😊", FINE: "🙂", OKAY: "😐", POOR: "😞" };
@@ -1883,7 +1883,7 @@ export default function AdminFeedback() {
 
   const recipientRows = [
     { key: "sendToTrainer", label: "Notify Trainer", sub: "Send alert to the trainer of this batch", msgKey: "trainerMessage", icon: Users, color: "#22d3ee" },
-    { key: "sendToStudent", label: "Notify Students", sub: "Send alert to students in this batch", msgKey: "studentMessage", icon: BookOpen, color: "#34d399" },
+    { key: "sendToStudent", label: "Notify Employees", sub: "Send alert to employees in this batch", msgKey: "studentMessage", icon: BookOpen, color: "#34d399" },
     { key: "sendToAdmin", label: "Notify Admin", sub: "Send alert to all admin users", msgKey: "adminMessage", icon: Shield, color: "#a78bfa" },
   ];
 
@@ -2069,7 +2069,7 @@ export default function AdminFeedback() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by student, batch, trainer..."
+                placeholder="Search by employee, batch, trainer..."
                 style={{ ...inp, paddingLeft: 30, width: 240 }}
               />
             </div>
@@ -2096,8 +2096,8 @@ export default function AdminFeedback() {
 
         {/* Table column headers */}
         <div className="feedback-table-row" style={{ display: "grid", gridTemplateColumns: "40px 1fr 1fr 1fr 80px 110px 70px 80px", gap: 8, padding: "10px 16px", borderBottom: `1px solid ${t.border}` }}>
-          {["Mood", "Batch", "Trainer", "Student", "Avg", "Status", "Date", ""].map((h) => (
-            <p key={h} className={h === "Trainer" ? "feedback-col-trainer" : h === "Status" ? "feedback-col-status" : h === "Student" ? "feedback-col-student" : undefined} style={{ fontSize: 9, fontWeight: FONT_WEIGHT.bold, letterSpacing: LETTER_SPACING.eyebrow, textTransform: "uppercase", color: t.textLabel, fontFamily: FONT_FAMILY, margin: 0 }}>
+          {["Mood", "Batch", "Trainer", "Employee", "Avg", "Status", "Date", ""].map((h) => (
+            <p key={h} className={h === "Trainer" ? "feedback-col-trainer" : h === "Status" ? "feedback-col-status" : h === "Employee" ? "feedback-col-student" : undefined} style={{ fontSize: 9, fontWeight: FONT_WEIGHT.bold, letterSpacing: LETTER_SPACING.eyebrow, textTransform: "uppercase", color: t.textLabel, fontFamily: FONT_FAMILY, margin: 0 }}>
               {h}
             </p>
           ))}
@@ -2167,7 +2167,7 @@ export default function AdminFeedback() {
           {activeTab === "overview" && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               {[
-                ["Student", selected.student], ["Trainer", selected.trainer],
+                ["Employee", selected.student], ["Trainer", selected.trainer],
                 ["Batch", selected.batch], ["Mood", selected.mood],
                 ["Status", selected.status], ["Date", selected.date],
                 ["Overall Avg", `${avg(selected)} / 5.0`], ["Anonymous", selected.student === "Anonymous" ? "Yes" : "No"],

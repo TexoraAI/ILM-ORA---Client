@@ -203,7 +203,7 @@ export default function AddMemberDialog({ onClose, onAdded }) {
               disabled={busy}
               onChange={(e) => setRole(e.target.value)}
             >
-              <option value="STUDENT">Student</option>
+              <option value="STUDENT">Employee</option>
               <option value="TRAINER">Trainer</option>
             </select>
           </div>
@@ -228,7 +228,7 @@ export default function AddMemberDialog({ onClose, onAdded }) {
           />
           {noTrainerNote ? (
             <p className={styles.batchNote} role="status">
-              This batch has no trainer yet. The student waits until a trainer is added.
+              This batch has no trainer yet. The employee waits until a trainer is added.
             </p>
           ) : null}
           <div className={styles.dialogActions}>

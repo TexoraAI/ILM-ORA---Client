@@ -1295,8 +1295,8 @@ export default function AdminCourseUploadForm({ onSubmit, onClose }) {
               <Field t={t} label="Experience" hint="e.g. 10+ years">
                 <input value={experience} onChange={e => setExperience(e.target.value)} placeholder="10+ years" style={inp} />
               </Field>
-              <Field t={t} label="Student Count" hint="e.g. 200+">
-                <input value={studentCount} onChange={e => setStudentCount(e.target.value)} placeholder="200+ students" style={inp} />
+              <Field t={t} label="Employee Count" hint="e.g. 200+">
+                <input value={studentCount} onChange={e => setStudentCount(e.target.value)} placeholder="200+ employees" style={inp} />
               </Field>
             </div>
           </Panel>

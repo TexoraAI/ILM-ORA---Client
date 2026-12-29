@@ -1407,7 +1407,7 @@ function QuizAttemptsPanel({ t, quizId }) {
   return (
     <DrillTable
       t={t}
-      columns={["Student", "Score"]}
+      columns={["Employee", "Score"]}
       rows={state.rows.map((row) => [row.userEmail ?? "—", row.score ?? "—"])}
     />
   );
@@ -1441,7 +1441,7 @@ function AssignmentSubmissionsPanel({ t, assignmentId }) {
   return (
     <DrillTable
       t={t}
-      columns={["Student", "Status", "Marks"]}
+      columns={["Employee", "Status", "Marks"]}
       rows={state.rows.map((row) => [row.studentEmail ?? "—", row.status ?? "—", row.marks ?? "—"])}
     />
   );

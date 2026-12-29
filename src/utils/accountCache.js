@@ -6,6 +6,8 @@ const ACCOUNT_KEYS = [
   "userName",
   "ilmora_full_name:trainer",
   "ilmora_brand_logo:trainer",
+  "ilmora_brand_logo:admin",
+  "ilmora_brand_logo:student",
   "ilmora_portal_name:trainer",
 ];
 

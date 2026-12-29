@@ -401,7 +401,7 @@ const Documents = () => {
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
               <div style={{ width: 6, height: 6, borderRadius: "50%", background: CLAUDE_ACCENT }} className="d1" />
               <span style={{ fontSize: FONT_SIZE.eyebrow, fontWeight: FONT_WEIGHT.bold, letterSpacing: LETTER_SPACING.eyebrowWide, textTransform: "uppercase", color: t.textSub, fontFamily: FONT_FAMILY }}>
-                Student Portal
+                Employee Portal
               </span>
             </div>
             <h1

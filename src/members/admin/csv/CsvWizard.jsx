@@ -29,7 +29,7 @@ function plural(n, one, many) {
 }
 
 function roleText(role) {
-  return role === "TRAINER" ? "Trainer" : "Student";
+  return role === "TRAINER" ? "Trainer" : "Employee";
 }
 
 function Spinner() {
@@ -305,7 +305,7 @@ export default function CsvWizard({ onImported }) {
               value={role}
               onChange={(e) => onRoleChange(e.target.value)}
             >
-              <option value="STUDENT">Student</option>
+              <option value="STUDENT">Employee</option>
               <option value="TRAINER">Trainer</option>
             </select>
             <p className={m.help}>Used for every row whose role is blank.</p>

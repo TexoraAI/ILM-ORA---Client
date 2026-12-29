@@ -275,7 +275,7 @@ export default function MyQuizzes() {
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
                       <tr style={{ background: t.inputBg }}>
-                        {["Student", "Score", "Status", "Date"].map((h) => (
+                        {["Employee", "Score", "Status", "Date"].map((h) => (
                           <th key={h} style={{
                             padding: "10px 16px", textAlign: "left",
                             fontSize: 10, fontWeight: 700, textTransform: "uppercase",

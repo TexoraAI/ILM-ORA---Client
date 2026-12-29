@@ -227,7 +227,7 @@ export default function CreateInviteLinkDialog({ onClose, onCreated }) {
                 disabled={busy}
                 onChange={(e) => setRole(e.target.value)}
               >
-                <option value="STUDENT">Student</option>
+                <option value="STUDENT">Employee</option>
                 <option value="TRAINER">Trainer</option>
               </select>
             </div>

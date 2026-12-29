@@ -11,6 +11,7 @@ import { AppLink } from "../ui/parts";
 import ImRoot from "../ui/ImRoot";
 import { signOut } from "../ui/signOut";
 import { groupPages, iconFor, PORTAL } from "./menu";
+import OrgLogo from "@/components/OrgLogo";
 
 // Same "theme" key and "dark" class as the main shell.
 function useThemeToggle() {
@@ -33,7 +34,7 @@ const ICON_BUTTON = "inline-flex h-9 min-w-9 shrink-0 cursor-pointer items-cente
 
 const Brand = ({ area }) => (
   <div className="min-w-0">
-    <p className="m-0 whitespace-nowrap font-serif text-[20px] font-bold leading-none"><span className="text-green-600">ILM</span><span className="ml-1 text-orange-500">ORA</span></p>
+    <OrgLogo fallback={<p className="m-0 whitespace-nowrap font-serif text-[20px] font-bold leading-none"><span className="text-green-600">ILM</span><span className="ml-1 text-orange-500">ORA</span></p>} />
     <p className="m-0 mt-1 text-[9.5px] font-semibold tracking-wider text-(--sb-muted) uppercase">{PORTAL[area]}</p>
   </div>
 );

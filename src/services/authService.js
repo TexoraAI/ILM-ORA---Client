@@ -223,6 +223,24 @@ const authService = {
       .then((res) => res.data);
   },
 
+  // Organisation logo for any signed-in member. Tries the capacity endpoint,
+  // then the plain GET. A refused call must not log the user out.
+  async getOrgBranding(orgId) {
+    let answered = false;
+    let lastError;
+    for (const path of [`/organizations/${orgId}/capacity`, `/organizations/${orgId}`]) {
+      try {
+        const { data } = await api.get(path, { skipAuthRedirect: true });
+        if (data?.brandLogoUrl !== undefined) return data.brandLogoUrl || "";
+        answered = true;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (answered) return "";
+    throw lastError;
+  },
+
   // PUT full update (super admin edit org)
   updateOrganization(id, payload) {
     return api.put(`/organizations/${id}`, payload).then((res) => res.data);

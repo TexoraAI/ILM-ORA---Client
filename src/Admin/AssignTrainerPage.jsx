@@ -138,7 +138,7 @@ const AssignTrainerPage = () => {
   };
 
   const removeTrainer = async (email) => {
-    if (!window.confirm("Remove trainer and all his students?")) return;
+    if (!window.confirm("Remove trainer and all their employees?")) return;
     await removeTrainerFromBatch(batchId, email);
     load();
   };
@@ -394,7 +394,7 @@ const AssignTrainerPage = () => {
                           hover:opacity-90 hover:scale-105 transition-all"
                         >
                           <UserCheck className="h-3.5 w-3.5" />
-                          Manage Students
+                          Manage Employees
                         </button>
 
                         <button

@@ -234,7 +234,7 @@ export default function BatchReports() {
   );
 
   const statCards = report ? [
-    { label: "Total Students", val: report.totalStudents, raw: true, color: t.text },
+    { label: "Total Employees", val: report.totalStudents, raw: true, color: t.text },
     { label: "Avg Overall", val: report.avgOverallProgressPercentage, color: progColor(report.avgOverallProgressPercentage) },
     { label: "Avg Video", val: report.avgVideoWatchPercentage, color: METRIC_COLORS.video },
     { label: "Avg Files", val: report.avgFileDownloadPercentage, color: METRIC_COLORS.file },
@@ -326,12 +326,12 @@ export default function BatchReports() {
                   );
                 })}
                 <span style={{ marginLeft: "auto", fontSize: 11, color: t.textMuted, fontFamily: FONT_FAMILY }}>
-                  {students.length} students
+                  {students.length} employees
                 </span>
               </div>
 
               {students.length === 0 && (
-                <EmptyBlock t={t} icon={Users} title="No students in this batch" />
+                <EmptyBlock t={t} icon={Users} title="No employees in this batch" />
               )}
 
               {tab === "table" && students.length > 0 && (
@@ -339,7 +339,7 @@ export default function BatchReports() {
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
                       <tr>
-                        {["Student", "Videos", "Files", "Quizzes", "Assign.", "Overall"].map((th) => (
+                        {["Employee", "Videos", "Files", "Quizzes", "Assign.", "Overall"].map((th) => (
                           <th key={th} style={{
                             fontSize: 10, fontWeight: 700, color: t.textMuted, fontFamily: FONT_FAMILY,
                             textTransform: "uppercase", letterSpacing: "0.08em",
@@ -386,7 +386,7 @@ export default function BatchReports() {
             {/* RIGHT: Detail panel */}
             <SectionCard t={t} style={{ minHeight: 400 }}>
               {!selectedStudent && (
-                <EmptyBlock t={t} icon={Users} title="No student selected" sub="Click a student to see their detailed report" />
+                <EmptyBlock t={t} icon={Users} title="No employee selected" sub="Click an employee to see their detailed report" />
               )}
               {selectedStudent && (
                 <StudentDetail student={selectedStudent} selectedBatchId={selectedBatchId} t={t} isDark={isDark} />

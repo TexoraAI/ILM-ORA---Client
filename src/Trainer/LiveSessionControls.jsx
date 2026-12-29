@@ -133,7 +133,7 @@ const buildSnapshot = (room, pendingIdentities) => {
 
     const name = isLocal
       ? "You (Trainer)"
-      : participant.name || participant.identity || "Student";
+      : participant.name || participant.identity || "Employee";
     const baseId = isLocal ? "local" : participant.identity;
     const identity = isLocal ? "you" : participant.identity;
 
@@ -701,7 +701,7 @@ const LiveSessionControls = () => {
               ...prev,
               {
                 id: Date.now(),
-                user: participant?.name || participant?.identity || "Student",
+                user: participant?.name || participant?.identity || "Employee",
                 text: msg.text,
                 time: getTime(),
                 self: false,
@@ -1113,7 +1113,7 @@ const LiveSessionControls = () => {
   const stopStudentScreenShare = useCallback(
     (identity, name) => {
       broadcastTrainerCommand("stopScreenShare", true, { identity });
-      pushSystem(`Stopped ${name || "a student"}'s screen share.`);
+      pushSystem(`Stopped ${name || "an employee"}'s screen share.`);
       setFocusedScreenIdentity((cur) => (cur === identity ? null : cur));
     },
     [broadcastTrainerCommand, pushSystem],
@@ -1135,7 +1135,7 @@ const LiveSessionControls = () => {
         delete next[identity];
         return next;
       });
-      pushSystem(`Lowered ${name || "a student"}'s hand.`);
+      pushSystem(`Lowered ${name || "an employee"}'s hand.`);
     },
     [broadcastTrainerCommand, pushSystem],
   );
@@ -2186,7 +2186,7 @@ const LiveSessionControls = () => {
                 {activeDbParticipants.length === 0 && (
                   <div style={S.emptyPeople}>
                     <Users size={26} strokeWidth={1.75} style={{ opacity: 0.3 }} />
-                    <p style={S.emptyPeopleText}>No students joined yet</p>
+                    <p style={S.emptyPeopleText}>No employees joined yet</p>
                   </div>
                 )}
               </div>

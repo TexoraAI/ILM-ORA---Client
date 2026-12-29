@@ -556,7 +556,7 @@ const Assessments = () => {
       colorKey: "orange",
     },
     {
-      label: "Total Students",
+      label: "Total Employees",
       numericValue: totalEnrolled,
       change: `${totalEnrolled} enrolled`,
       icon: Users,
@@ -695,7 +695,7 @@ const Assessments = () => {
             icon={ClipboardList}
             color={ACCENT_PURPLE.base}
             title="No Upcoming Assessments"
-            text="Get started by creating your first quiz or assignment to track student progress effectively."
+            text="Get started by creating your first quiz or assignment to track employee progress effectively."
             t={t}
           >
             <button style={filledBtn} onClick={() => navigate("/trainer/create-quiz")}>
@@ -738,7 +738,7 @@ const Assessments = () => {
             icon={BarChart3}
             color="#22d3ee"
             title="No Completed Assessments Yet"
-            text="Once students complete your assessments, you'll see detailed analytics and performance metrics here."
+            text="Once employees complete your assessments, you'll see detailed analytics and performance metrics here."
             t={t}
           >
             <div
@@ -805,7 +805,7 @@ const Assessments = () => {
             {[
               "Create quizzes with multiple choice, true/false, and short answer questions",
               "Set up assignments for practical tasks with file uploads and deadlines",
-              "Track student submissions and provide detailed feedback",
+              "Track employee submissions and provide detailed feedback",
               "View analytics and performance metrics to identify support areas",
             ].map((tip, i) => (
               <div

@@ -110,7 +110,7 @@ const SeatsCard = forwardRef(function SeatsCard(_props, ref) {
       {state.status === "ready" && data ? (
         <>
           <div className={styles.seatsGrid}>
-            <SeatColumn label="Students" seat={readSeat(data.students)} />
+            <SeatColumn label="Employees" seat={readSeat(data.students)} />
             <SeatColumn label="Trainers" seat={readSeat(data.trainers)} />
           </div>
           <p className={styles.pendingTotal}>

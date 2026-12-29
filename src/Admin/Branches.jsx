@@ -2757,7 +2757,7 @@ const Branches = () => {
                           borderBottom: `1px solid ${t.border}`,
                         }}
                       >
-                        {["", "#", "Branch", "City", "Students", "Actions"].map(
+                        {["", "#", "Branch", "City", "Employees", "Actions"].map(
                           (h, i) => (
                             <th
                               key={i}
@@ -3005,7 +3005,7 @@ const Branches = () => {
                                       fontFamily: FONT_FAMILY,
                                     }}
                                   >
-                                    0 Students
+                                    0 Employees
                                   </span>
                                 </div>
                               </td>

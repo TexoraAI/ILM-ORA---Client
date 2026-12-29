@@ -14,7 +14,7 @@ const NOTIF_TOGGLES = [
 
 export default function WorkspaceSettings() {
   const [tab, setTab] = useState("General");
-  const [workspaceName, setWorkspaceName] = useState("ILM ORA Student Workspace");
+  const [workspaceName, setWorkspaceName] = useState("ILM ORA Employee Workspace");
   const [timezone, setTimezone] = useState("(GMT+05:30) Asia/Kolkata");
   const [language, setLanguage] = useState("English");
   const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
@@ -131,7 +131,7 @@ export default function WorkspaceSettings() {
           <div className="settings-toggle-row">
             <div>
               <b>Show my availability to others</b>
-              <span>Let mentors and students see your free/busy status.</span>
+              <span>Let mentors and employees see your free/busy status.</span>
             </div>
             <label className="toggle-switch">
               <input type="checkbox" defaultChecked />

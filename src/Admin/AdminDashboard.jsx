@@ -508,7 +508,7 @@ const AdminDashboard = () => {
     { label: "Pending Approvals", numericValue: counts.pendingApprovals, icon: Clock, colorKey: "amber", route: "/admin/approvals", change: "Awaiting review" },
     { label: "Revenue (MTD)", numericValue: counts.revenue, icon: DollarSign, colorKey: "purple", route: "/admin/revenue", change: "This month, in USD" },
     { label: "Total Trainers", numericValue: counts.trainers, icon: UserCheck, colorKey: "red", route: "/admin/trainers", change: "Active on platform" },
-    { label: "Total Students", numericValue: counts.students, icon: GraduationCap, colorKey: "blue", route: "/admin/students", change: "Enrolled learners" },
+    { label: "Total Employees", numericValue: counts.students, icon: GraduationCap, colorKey: "blue", route: "/admin/students", change: "Enrolled learners" },
     { label: "Active Batches", numericValue: counts.batches, icon: Layers, colorKey: "amber", route: "/admin/batches", change: "Running now" },
     { label: "Admins", numericValue: counts.admins, icon: ShieldCheck, colorKey: "purple", route: "/admin/admins", change: "Platform administrators" },
   ];

@@ -1010,7 +1010,7 @@ export default function TrainerCompilerPage() {
                 </div>
                 <div style={T.sampleText}>
                   Each test case has an <b>Input</b> and <b>Expected Output</b>.
-                  When a student submits code, the judge runs their code with
+                  When an employee submits code, the judge runs their code with
                   each input and compares the actual output to the expected
                   output.
                   <br />
@@ -1029,16 +1029,16 @@ export default function TrainerCompilerPage() {
                   </div>
                   <div style={T.sampleArrow}>→</div>
                   <div style={T.sampleCell}>
-                    <div style={T.sampleCellLabel}>Student code prints</div>
+                    <div style={T.sampleCellLabel}>Employee code prints</div>
                     <code style={{ ...T.sampleCode, color: "#16a34a" }}>
                       Hello World ✓ PASS
                     </code>
                   </div>
                 </div>
                 <div style={T.sampleText}>
-                  <b>Hidden test cases</b> are used for scoring — students see
+                  <b>Hidden test cases</b> are used for scoring — employees see
                   verdict (PASS/FAIL) but not the input/output. Visible test
-                  cases act as examples shown to students.
+                  cases act as examples shown to employees.
                 </div>
               </div>
 
@@ -1156,7 +1156,7 @@ export default function TrainerCompilerPage() {
                       checked={tcForm.isHidden}
                       onChange={(e) => tcChange("isHidden", e.target.checked)}
                     />
-                    Hidden (not shown to student)
+                    Hidden (not shown to employee)
                   </label>
                   <div
                     style={{ display: "flex", gap: 8, alignItems: "center" }}
@@ -1208,7 +1208,7 @@ export default function TrainerCompilerPage() {
                     <br />
                     <span style={{ color: palette.textMuted, fontSize: 12 }}>
                       Fill in Title, Description, Input/Output format. Be clear
-                      so students understand exactly what to code.
+                      so employees understand exactly what to code.
                     </span>
                   </div>
                 </div>
@@ -1218,7 +1218,7 @@ export default function TrainerCompilerPage() {
                     <b>Add Sample Test Cases</b>
                     <br />
                     <span style={{ color: palette.textMuted, fontSize: 12 }}>
-                      Add visible test cases students can see as examples. Add
+                      Add visible test cases employees can see as examples. Add
                       hidden ones for actual scoring.
                     </span>
                   </div>
@@ -1230,7 +1230,7 @@ export default function TrainerCompilerPage() {
                     <br />
                     <span style={{ color: palette.textMuted, fontSize: 12 }}>
                       After creating, go to the Assign tab and assign this
-                      problem to your batch so students can see it.
+                      problem to your batch so employees can see it.
                     </span>
                   </div>
                 </div>
@@ -1246,7 +1246,7 @@ export default function TrainerCompilerPage() {
                 }}
               >
                 <b>Example:</b> Problem = "Print sum of two numbers" · Input =
-                "3 5" · Expected Output = "8" · Student writes code that reads
+                "3 5" · Expected Output = "8" · Employee writes code that reads
                 two numbers and prints their sum.
               </div>
             </div>
@@ -1312,7 +1312,7 @@ export default function TrainerCompilerPage() {
                       textTransform: "none",
                     }}
                   >
-                    — Explain what the student needs to code
+                    — Explain what the employee needs to code
                   </span>
                 </label>
                 <textarea
@@ -1717,7 +1717,7 @@ export default function TrainerCompilerPage() {
       {tab === "submissions" && (
         <div className="clab-content" style={T.content}>
           <div className="clab-pageTitle" style={T.pageTitle}>
-            <IconBarChart /> Student Submissions
+            <IconBarChart /> Employee Submissions
           </div>
           <div
             className="clab-fieldRow"

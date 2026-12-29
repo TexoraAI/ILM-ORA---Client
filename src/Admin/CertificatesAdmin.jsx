@@ -488,7 +488,7 @@ function IssuePanel({
   onSubmit,
   onClose,
 }) {
-  const steps = ["Student Info", "Certificate"];
+  const steps = ["Employee Info", "Certificate"];
 
   return (
     <div style={{ width: 320, flexShrink: 0, background: t.cardBg, border: `1px solid ${t.border}`, borderRadius: RADIUS.standardCard, boxShadow: t.shadow, overflow: "hidden" }}>
@@ -590,17 +590,17 @@ function IssuePanel({
           })}
         </div>
 
-        <Field t={t} label="Student Email">
+        <Field t={t} label="Employee Email">
           <input
             style={inputStyle(t)}
-            placeholder="student@example.com"
+            placeholder="employee@example.com"
             value={studentEmail}
             onChange={(e) => setStudentEmail(e.target.value)}
           />
         </Field>
 
         {mode === "GENERATE" && (
-          <Field t={t} label="Student Name">
+          <Field t={t} label="Employee Name">
             <input
               style={inputStyle(t)}
               placeholder="e.g. Raghib Khan"
@@ -791,14 +791,14 @@ const CertificatesAdmin = () => {
 
   const handleSubmit = async () => {
     if (!studentEmail || !courseName) {
-      alert("Student email & course name required");
+      alert("Employee email & course name required");
       return;
     }
     try {
       setLoading(true);
       if (mode === "GENERATE") {
         if (!studentName) {
-          alert("Student name required");
+          alert("Employee name required");
           return;
         }
         await axios.post(`${API_GATEWAY}/api/files/certificates/generate`, null, {
@@ -875,7 +875,7 @@ const CertificatesAdmin = () => {
             Certificates
           </h1>
           <p style={{ fontSize: FONT_SIZE.bodySmall, color: t.textSub, margin: 0, fontWeight: FONT_WEIGHT.medium, fontFamily: FONT_FAMILY }}>
-            Issue or upload certificates for students
+            Issue or upload certificates for employees
           </p>
         </div>
 

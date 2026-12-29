@@ -269,7 +269,7 @@ export default function MembersTab({ onChanged, onManageAdmins, onManageSkills }
           onChange={(e) => setRoleFilter(e.target.value)}
         >
           <option value="ALL">All roles</option>
-          <option value="STUDENT">Students</option>
+          <option value="STUDENT">Employees</option>
           <option value="TRAINER">Trainers</option>
           <option value="ADMINS">Admins</option>
         </select>

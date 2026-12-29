@@ -35,7 +35,7 @@ const INITIAL_RECENT_DOCS = [
   { id: 1, title: "Q1 Training Plan", type: "Document", date: "Today" },
   {
     id: 2,
-    title: "Student Feedback Summary",
+    title: "Employee Feedback Summary",
     type: "Notes",
     date: "Yesterday",
   },

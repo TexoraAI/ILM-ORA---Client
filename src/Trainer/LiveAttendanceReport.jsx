@@ -147,7 +147,7 @@ const LiveAttendanceReport = () => {
                 <span style={{ fontFamily: "'Poppins',sans-serif", fontWeight: 700, fontSize: 13, color: t.text }}>Attendee Details</span>
               </div>
               <input
-                placeholder="Search students..."
+                placeholder="Search employees..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 style={{ padding: "7px 14px", borderRadius: 10, border: `1px solid ${t.border}`, background: isDark ? "#1a1a1a" : "#f8fafc", color: t.text, fontSize: 11, fontFamily: "'Poppins',sans-serif", fontWeight: 500, outline: "none", width: 200 }}
@@ -157,7 +157,7 @@ const LiveAttendanceReport = () => {
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: t.theadBg, borderBottom: `1px solid ${t.tableBorderColor}` }}>
-                    {["Student", "Joined", "Left", "Duration", "Watch %", "Chat", "Status"].map((h) => (
+                    {["Employee", "Joined", "Left", "Duration", "Watch %", "Chat", "Status"].map((h) => (
                       <th key={h} style={{ padding: "11px 18px", textAlign: "left", fontSize: 9, fontWeight: 700, color: t.textMuted, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: "'Poppins',sans-serif", whiteSpace: "nowrap" }}>{h}</th>
                     ))}
                   </tr>

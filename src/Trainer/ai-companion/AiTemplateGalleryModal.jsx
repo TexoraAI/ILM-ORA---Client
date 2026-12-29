@@ -26,7 +26,7 @@ const WRITING_TEMPLATES = [
     name: "Lesson Plan",
     description: "Structured lesson planning",
     placeholder:
-      "Lesson Title: [Title]\nGrade Level: [Grade]\n\nObjectives:\n-----------\nStudents will be able to:\n• [Objective 1]\n• [Objective 2]\n• [Objective 3]\n\nMaterials Needed:\n-----------------\n• [Material 1]\n• [Material 2]\n\nInstructional Approach:\n-----------------------\n[Describe approach]\n\nActivities:\n-----------\n[Describe activities]\n\nAssessment:\n-----------\n[Assessment method]\n\nHomework/Extension:\n-------------------\n[Homework details]",
+      "Lesson Title: [Title]\nGrade Level: [Grade]\n\nObjectives:\n-----------\nEmployees will be able to:\n• [Objective 1]\n• [Objective 2]\n• [Objective 3]\n\nMaterials Needed:\n-----------------\n• [Material 1]\n• [Material 2]\n\nInstructional Approach:\n-----------------------\n[Describe approach]\n\nActivities:\n-----------\n[Describe activities]\n\nAssessment:\n-----------\n[Assessment method]\n\nHomework/Extension:\n-------------------\n[Homework details]",
     category: "Education",
   },
   {
@@ -42,7 +42,7 @@ const WRITING_TEMPLATES = [
     name: "Course Syllabus",
     description: "Complete course structure",
     placeholder:
-      "Course Title: [Title]\nCourse Code: [Code]\nInstructor: [Name]\n\nCourse Description\n------------------\n[Description]\n\nLearning Outcomes\n-----------------\nStudents will:\n• [Outcome 1]\n• [Outcome 2]\n• [Outcome 3]\n\nRequired Materials\n------------------\n[Materials]\n\nGrading Breakdown\n-----------------\n• Participation: 10%\n• Assignments: 30%\n• Midterm: 30%\n• Final Project: 30%\n\nCourse Policies\n---------------\n[Policies]\n\nWeekly Topics\n-------------\nWeek 1: [Topic]\nWeek 2: [Topic]\n[etc.]\n\nResources\n---------\n[Resources]",
+      "Course Title: [Title]\nCourse Code: [Code]\nInstructor: [Name]\n\nCourse Description\n------------------\n[Description]\n\nLearning Outcomes\n-----------------\nEmployees will:\n• [Outcome 1]\n• [Outcome 2]\n• [Outcome 3]\n\nRequired Materials\n------------------\n[Materials]\n\nGrading Breakdown\n-----------------\n• Participation: 10%\n• Assignments: 30%\n• Midterm: 30%\n• Final Project: 30%\n\nCourse Policies\n---------------\n[Policies]\n\nWeekly Topics\n-------------\nWeek 1: [Topic]\nWeek 2: [Topic]\n[etc.]\n\nResources\n---------\n[Resources]",
     category: "Education",
   },
   {
@@ -50,7 +50,7 @@ const WRITING_TEMPLATES = [
     name: "Feedback Template",
     description: "Constructive feedback structure",
     placeholder:
-      "Student Name: [Name]\nDate: [Date]\nAssignment: [Assignment]\n\nWhat You Did Well\n-----------------\n• [Strength 1]\n• [Strength 2]\n\nAreas for Improvement\n--------------------\n• [Area 1]: [Suggestion]\n• [Area 2]: [Suggestion]\n\nAction Steps\n-----------\n1. [Step 1]\n2. [Step 2]\n3. [Step 3]\n\nResources & Support\n-------------------\n[Resources available]\n\nNext Review Date: [Date]",
+      "Employee Name: [Name]\nDate: [Date]\nAssignment: [Assignment]\n\nWhat You Did Well\n-----------------\n• [Strength 1]\n• [Strength 2]\n\nAreas for Improvement\n--------------------\n• [Area 1]: [Suggestion]\n• [Area 2]: [Suggestion]\n\nAction Steps\n-----------\n1. [Step 1]\n2. [Step 2]\n3. [Step 3]\n\nResources & Support\n-------------------\n[Resources available]\n\nNext Review Date: [Date]",
     category: "Education",
   },
   {

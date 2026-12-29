@@ -48,6 +48,7 @@ import {
 
 import { useAvatarContext } from "../context/AvatarContext";
 import authService from "../services/authService";
+import { setOrgLogo } from "@/utils/orgLogo";
 import userService from "@/services/userService";
 import { getOrgSummary } from "../services/batchService";
 import BillingPanel from "@/components/billing/BillingPanel";
@@ -241,10 +242,10 @@ export const Avatar = ({
 ══════════════════════════════════════════════════════════════ */
 const ROLE_CONFIG = {
   student: {
-    label: "Student",
+    label: "Employee",
     id: "STU-0012",
-    name: "Student User",
-    email: "student@example.com",
+    name: "Employee User",
+    email: "employee@example.com",
     joined: "—",
     lastLogin: "—",
     avatar: "S",
@@ -2701,8 +2702,12 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
   const [toast, setToast] = useState(null);
   const [showCelebration, setShowCelebration] = useState(false); // Step 9
   const [errors, setErrors] = useState({});
+  // null = logo unchanged, "" = remove it, data URL = new logo
+  const [logoDraft, setLogoDraft] = useState(null);
+  const logoInputRef = useRef(null);
 
   const empty = {
+    brandLogoUrl: "",
     organizationName: "",
     domain: "",
     contactEmail: "",
@@ -2745,6 +2750,7 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
           }))
           .then((summaryData) => {
             const loaded = {
+              brandLogoUrl: capacityData.brandLogoUrl || "",
               organizationName: capacityData.organizationName || "",
               domain: capacityData.domain || "",
               contactEmail: capacityData.contactEmail || "",
@@ -2807,14 +2813,35 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
   const showToast = (msg, type = "success") => setToast({ message: msg, type });
   const startEdit = () => {
     setDraft({ ...form });
+    setLogoDraft(null);
     setErrors({});
     setEditing(true);
   };
   const cancelEdit = () => {
     setDraft({ ...form });
+    setLogoDraft(null);
     setErrors({});
     setEditing(false);
   };
+
+  const handleLogoChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // the same file can be picked again
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      showToast("Please upload PNG, JPG or WEBP image", "error");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showToast("Logo size must be 2 MB or less", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setLogoDraft(reader.result);
+    reader.onerror = () => showToast("Could not read the image", "error");
+    reader.readAsDataURL(file);
+  };
+  const shownLogo = logoDraft ?? form.brandLogoUrl;
 
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
@@ -2860,10 +2887,24 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
         description: draft.description.trim(),
         mobileNumber: draft.mobileNumber.trim(),
       };
-      await authService.updateAdminOrgProfile(orgId, payload);
+      // Sent only when changed, so a failed load can never wipe the logo.
+      const logoChanged = logoDraft !== null && logoDraft !== form.brandLogoUrl;
+      if (logoChanged) payload.brandLogoUrl = logoDraft;
+      const saved = await authService.updateAdminOrgProfile(orgId, payload);
+      let logoRejected = false;
+      if (logoChanged) {
+        const stored =
+          saved?.brandLogoUrl !== undefined ? saved.brandLogoUrl || "" : logoDraft;
+        logoRejected = !!logoDraft && !stored;
+        payload.brandLogoUrl = stored;
+        setOrgLogo(orgId, stored); // header updates immediately
+      }
       setForm((prev) => ({ ...prev, ...payload }));
+      setLogoDraft(null);
       setEditing(false);
-      showToast("Organization details saved");
+      if (logoRejected)
+        showToast("Details saved, but the server did not save the logo", "error");
+      else showToast("Organization details saved");
       syncProfileCompleted(true);
       if (returnTo) setShowCelebration(true);
     } catch {
@@ -2956,6 +2997,59 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
               <Edit3 className="w-3.5 h-3.5" /> Edit Details
             </button>
           )}
+        </div>
+      </div>
+
+      <div>
+        <p className="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+          <Building2 className="w-3.5 h-3.5" /> Organization Logo
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex h-20 w-44 items-center justify-center overflow-hidden rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-2">
+            {shownLogo ? (
+              <img src={shownLogo} alt="Organization logo" className="max-h-full max-w-full object-contain" />
+            ) : (
+              <span className="font-serif text-lg font-bold">
+                <span className="text-green-600">ILM</span>{" "}
+                <span className="text-orange-500">ORA</span>
+              </span>
+            )}
+          </div>
+          <div className="space-y-2">
+            {editing && (
+              <div className="flex gap-2">
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleLogoChange}
+                />
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => logoInputRef.current?.click()}
+                  className={`px-4 py-2 rounded-xl text-sm text-white ${ac.btn} disabled:opacity-60`}
+                >
+                  {shownLogo ? "Change Logo" : "Upload Logo"}
+                </button>
+                {shownLogo && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setLogoDraft("")}
+                    className="px-4 py-2 rounded-xl text-sm bg-gray-100 dark:bg-white/10 text-red-500 disabled:opacity-60"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            )}
+            <p className="text-xs text-gray-500 dark:text-slate-400">
+              PNG, JPG or WEBP, max 2 MB.{" "}
+              {editing ? "Click Save Details to apply." : "Click Edit Details to change."}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -3109,7 +3203,7 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
             { icon: CreditCard, label: "Plan", val: form.plan },
             { icon: Shield, label: "Status", val: form.status },
             { icon: Calendar, label: "Plan Expiry", val: form.planExpiryDate },
-            { icon: Users, label: "Max Students", val: form.maxStudents },
+            { icon: Users, label: "Max Employees", val: form.maxStudents },
             { icon: Users, label: "Max Trainers", val: form.maxTrainers },
             {
               icon: Building2,
@@ -3147,7 +3241,7 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
           {[
             {
               icon: Users,
-              label: "Current Students",
+              label: "Current Employees",
               val: form.currentStudents,
             },
             {
@@ -3720,6 +3814,7 @@ const ProfilePage = ({ roleOverride, onClose } = {}) => {
             .toLowerCase()
             .replace(/^role_/, "");
           if (r === "tenant_admin") return "Admin";
+          if (r === "student") return "Employee";
           const t = r.replace(/_/g, " ");
           return t.charAt(0).toUpperCase() + t.slice(1);
         })();

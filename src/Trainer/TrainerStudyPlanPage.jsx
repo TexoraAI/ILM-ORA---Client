@@ -533,7 +533,7 @@ export default function TrainerStudyPlanPage() {
             <div style={S.modalTitle}>Delete Study Plan?</div>
             <div style={S.modalBody}>
               This will permanently delete the plan and all its sections.
-              Student progress will also be removed.
+              Employee progress will also be removed.
             </div>
             <div style={S.modalActions}>
               <button
@@ -825,7 +825,7 @@ export default function TrainerStudyPlanPage() {
                           description: e.target.value,
                         }))
                       }
-                      placeholder="What will students learn from this plan?"
+                      placeholder="What will employees learn from this plan?"
                     />
                   </div>
                 </div>

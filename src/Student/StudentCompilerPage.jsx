@@ -1777,7 +1777,7 @@ export default function StudentCompilerPage() {
               <span className="sc-logo-text">CodeLab</span>
             </div>
             <span className="sc-badge sc-badge-student">
-              <User size={9} strokeWidth={2.5} /> Student
+              <User size={9} strokeWidth={2.5} /> Employee
             </span>
             <span className="sc-badge sc-badge-batch">
               <Hash size={9} strokeWidth={2.5} /> Batch: {batchId}

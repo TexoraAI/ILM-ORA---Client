@@ -372,7 +372,7 @@ const BatchTrainerOverviewPage = () => {
 
   /* ── DELETE (unchanged) ── */
   const deleteTrainer = async (trainerEmail) => {
-    if (!window.confirm("Delete trainer and release all students?")) return;
+    if (!window.confirm("Delete trainer and release all employees?")) return;
     try {
       await removeTrainerFromBatch(batchId, trainerEmail);
       await load();
@@ -409,7 +409,7 @@ const BatchTrainerOverviewPage = () => {
             </button>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-white">
-                Trainers &amp; Students
+                Trainers &amp; Employees
               </h1>
               <p className="mt-0.5 text-sm text-blue-100/80">
                 Batch ID: <span className="font-semibold text-white">{batchId}</span>
@@ -430,7 +430,7 @@ const BatchTrainerOverviewPage = () => {
               <Users className="h-4 w-4 text-cyan-200" />
               <span className="text-sm font-semibold text-white">
                 {totalStudents}
-                <span className="ml-1 font-normal text-blue-100/80">Students</span>
+                <span className="ml-1 font-normal text-blue-100/80">Employees</span>
               </span>
             </div>
           </div>
@@ -448,7 +448,7 @@ const BatchTrainerOverviewPage = () => {
               Trainer Overview
             </CardTitle>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {totalTrainers} trainer{totalTrainers !== 1 && "s"} · {totalStudents} student{totalStudents !== 1 && "s"}
+              {totalTrainers} trainer{totalTrainers !== 1 && "s"} · {totalStudents} employee{totalStudents !== 1 && "s"}
             </p>
           </div>
         </CardHeader>
@@ -515,7 +515,7 @@ const BatchTrainerOverviewPage = () => {
                     <div className="flex items-center gap-1 pt-0.5">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                       <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        {students?.length ?? 0} student{(students?.length ?? 0) !== 1 && "s"} assigned
+                        {students?.length ?? 0} employee{(students?.length ?? 0) !== 1 && "s"} assigned
                       </span>
                     </div>
                   </div>
@@ -531,7 +531,7 @@ const BatchTrainerOverviewPage = () => {
                       hover:opacity-90 hover:scale-105 transition-all"
                   >
                     <UserCheck className="h-3.5 w-3.5" />
-                    Manage Students
+                    Manage Employees
                   </button>
 
                   <button
@@ -553,7 +553,7 @@ const BatchTrainerOverviewPage = () => {
               {/* students */}
               <div className="pl-1">
                 {!students || students.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">No students assigned yet</p>
+                  <p className="text-xs text-slate-400 italic">No employees assigned yet</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {Array.isArray(students) && students.map((s, i) => (

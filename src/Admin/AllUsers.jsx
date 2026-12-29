@@ -59,7 +59,7 @@ const gradColor = (name) =>
 const ROLE_CFG = {
   ROLE_ADMIN: { label: "Admin", color: "#f43f5e" },
   ROLE_TRAINER: { label: "Trainer", color: "#22d3ee" },
-  ROLE_STUDENT: { label: "Student", color: "#94a3b8" },
+  ROLE_STUDENT: { label: "Employee", color: "#94a3b8" },
 };
 // Maps user-service mirror role format ("ROLE_STUDENT") to the
 // auth-service Role enum format ("STUDENT") expected by adminUpdateUserByEmail.
@@ -476,7 +476,7 @@ const AllUsers = () => {
       change: "Active on platform",
     },
     {
-      label: "Students",
+      label: "Employees",
       numericValue: studentCount,
       icon: GraduationCap,
       colorKey: "purple",
@@ -607,7 +607,7 @@ const AllUsers = () => {
             <span style={{ width: 1, height: 14, background: t.actBorder }} />
             <span>{trainerCount} trainers</span>
             <span style={{ width: 1, height: 14, background: t.actBorder }} />
-            <span>{studentCount} students</span>
+            <span>{studentCount} employees</span>
           </div>
 
           <div
@@ -1777,7 +1777,7 @@ const AllUsers = () => {
                         margin: "0 0 10px",
                       }}
                     >
-                      Student Profile
+                      Employee Profile
                     </p>
                     {[
                       {

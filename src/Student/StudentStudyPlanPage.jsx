@@ -1351,7 +1351,7 @@ export default function StudentStudyPlanPage() {
           <div className="sp-nav-left">
             <div className="sp-logo-icon"><BookOpen size={16} strokeWidth={1.8} /></div>
             <span className="sp-logo-text">Study Plans</span>
-            <span className="sp-badge">Student</span>
+            <span className="sp-badge">Employee</span>
           </div>
           <div className="sp-batch-pill">Batch #{batchId}</div>
         </div>

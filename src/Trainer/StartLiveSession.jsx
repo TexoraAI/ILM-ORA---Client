@@ -752,7 +752,7 @@ const StartLiveSession = () => {
                 className="sls-input"
                 value={form.description}
                 onChange={e => upd("description", e.target.value)}
-                placeholder="Brief overview for students..."
+                placeholder="Brief overview for employees..."
                 rows={2}
                 style={{ resize: "vertical", lineHeight: 1.5 }}
               />
@@ -918,9 +918,9 @@ const StartLiveSession = () => {
         {currentStep === 2 && (
           <div>
             {[
-              { key: "chat",          label: "Enable Chat",     sub: "Students can message during live",  Icon: MessageSquare, color: "#22d3ee" },
+              { key: "chat",          label: "Enable Chat",     sub: "Employees can message during live",  Icon: MessageSquare, color: "#22d3ee" },
               { key: "recording",     label: "Auto Record",     sub: "Save session for replay access",    Icon: Radio,         color: "#f43f5e" },
-              { key: "notifications", label: "Notify Students", sub: "Push alert when going live",        Icon: Bell,          color: "#22c55e" },
+              { key: "notifications", label: "Notify Employees", sub: "Push alert when going live",        Icon: Bell,          color: "#22c55e" },
             ].map(({ key, label, sub, Icon, color }) => (
               <div
                 key={key}
@@ -1029,7 +1029,7 @@ const StartLiveSession = () => {
                     display: "inline-block",
                     animation: step1Valid ? "liveDot 1.2s ease-in-out infinite" : "none",
                   }} />
-                  {form.mode === "external" ? "Save & Notify Students" : "Go Live Now"}
+                  {form.mode === "external" ? "Save & Notify Employees" : "Go Live Now"}
                 </>
               )}
             </button>

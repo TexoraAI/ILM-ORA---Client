@@ -5549,7 +5549,7 @@ const VideoList = ({ refreshKey, trainerMode }) => {
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
             <div style={{ width: 6, height: 6, borderRadius: "50%", background: ACCENT_PURPLE.base }} />
             <span style={{ fontSize: 10, fontWeight: FONT_WEIGHT.bold, letterSpacing: "0.2em", textTransform: "uppercase", color: t.textSub, fontFamily: FF }}>
-              {trainerMode ? "Trainer Portal" : "Student Portal"}
+              {trainerMode ? "Trainer Portal" : "Employee Portal"}
             </span>
           </div>
           <h1
@@ -5742,7 +5742,7 @@ const VideoList = ({ refreshKey, trainerMode }) => {
                       fontFamily: FF,
                     }}
                   >
-                    ⚠ Not visible to students — no batch assigned
+                    ⚠ Not visible to employees — no batch assigned
                   </div>
                 )}
 

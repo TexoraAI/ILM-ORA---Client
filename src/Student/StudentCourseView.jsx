@@ -514,7 +514,7 @@ export default function StudentCourseView() {
                   fontFamily: "'Poppins',sans-serif",
                 }}
               >
-                Student Portal
+                Employee Portal
               </span>
             </div>
             <h1

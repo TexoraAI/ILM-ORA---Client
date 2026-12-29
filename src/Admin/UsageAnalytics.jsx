@@ -286,7 +286,7 @@ const INSIGHTS = [
   { icon: TrendingUp, label: "Activity Trends", desc: "Monitor growth and engagement patterns over time.", accent: "#34d399", bg: "rgba(52,211,153,.10)" },
 ];
 const BARS = [
-  { role: "Students", pct: 0, color: "#22d3ee" },
+  { role: "Employees", pct: 0, color: "#22d3ee" },
   { role: "Trainers", pct: 0, color: "#a78bfa" },
   { role: "Admins", pct: 0, color: "#fb923c" },
 ];

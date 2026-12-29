@@ -1017,7 +1017,7 @@ export default function TrainerFeedback() {
             Feedback Dashboard
           </h1>
           <p style={{ fontSize: FONT_SIZE.bodySmall, color: t.textSub, margin: 0, fontWeight: FONT_WEIGHT.medium, fontFamily: FONT_FAMILY }}>
-            Aggregated student feedback for your sessions
+            Aggregated employee feedback for your sessions
           </p>
         </div>
 
@@ -1131,7 +1131,7 @@ export default function TrainerFeedback() {
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 600 }}>
                 <thead>
                   <tr className="tf-table-head-row">
-                    {["Mood", "Student", "Trainer Rating", "Tags", "Status", "Date", ""].map(h => (
+                    {["Mood", "Employee", "Trainer Rating", "Tags", "Status", "Date", ""].map(h => (
                       <th key={h} style={{ padding: "12px clamp(10px,2vw,20px)", fontSize: 9, fontWeight: 700, color: t.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", textAlign: "left", borderBottom: `1px solid ${t.border}`, fontFamily: FONT_FAMILY, whiteSpace: "nowrap" }}>
                         {h}
                       </th>

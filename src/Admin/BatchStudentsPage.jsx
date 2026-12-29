@@ -514,7 +514,7 @@ const BatchStudentsPage = () => {
             </button>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-white">
-                Student Management
+                Employee Management
               </h1>
               <p className="mt-0.5 text-sm text-blue-100/80 flex items-center gap-1.5">
                 <Mail className="h-3.5 w-3.5" />
@@ -552,10 +552,10 @@ const BatchStudentsPage = () => {
           bg-slate-50/60 dark:bg-slate-900/60 px-6 py-4 gap-4">
           <div>
             <CardTitle className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-              Assigned Students
+              Assigned Employees
             </CardTitle>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {filteredAssigned.length} student{filteredAssigned.length !== 1 && "s"}
+              {filteredAssigned.length} employee{filteredAssigned.length !== 1 && "s"}
             </p>
           </div>
           <div className="relative w-52">
@@ -578,7 +578,7 @@ const BatchStudentsPage = () => {
               <div className="h-12 w-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                 <Users className="h-6 w-6 text-slate-400" />
               </div>
-              <p className="text-sm font-medium text-slate-500">No students assigned yet</p>
+              <p className="text-sm font-medium text-slate-500">No employees assigned yet</p>
             </div>
           )}
 
@@ -640,10 +640,10 @@ const BatchStudentsPage = () => {
           bg-slate-50/60 dark:bg-slate-900/60 px-6 py-4 gap-4">
           <div>
             <CardTitle className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-              Available Students
+              Available Employees
             </CardTitle>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {filteredAvailable.length} student{filteredAvailable.length !== 1 && "s"}
+              {filteredAvailable.length} employee{filteredAvailable.length !== 1 && "s"}
             </p>
           </div>
           <div className="relative w-52">
@@ -666,8 +666,8 @@ const BatchStudentsPage = () => {
               <div className="h-12 w-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                 <UserPlus className="h-6 w-6 text-slate-400" />
               </div>
-              <p className="text-sm font-medium text-slate-500">No available students</p>
-              <p className="text-xs text-slate-400">All students are already assigned</p>
+              <p className="text-sm font-medium text-slate-500">No available employees</p>
+              <p className="text-xs text-slate-400">All employees are already assigned</p>
             </div>
           )}
 

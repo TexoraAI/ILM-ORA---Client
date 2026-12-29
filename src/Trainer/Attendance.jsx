@@ -1716,7 +1716,7 @@ function EmptyBlock({ t, icon: Icon, title, sub }) {
 }
 
 const TABS = [
-  { key: "students", label: "Student Attendance", icon: Users },
+  { key: "students", label: "Employee Attendance", icon: Users },
   { key: "mine", label: "My Attendance", icon: CalendarCheck },
   { key: "history", label: "History & Reports", icon: Filter },
 ];
@@ -1976,7 +1976,7 @@ const Attendance = () => {
   // fixed the same way: raw number + a separate `suffix` for the "%".
   const statCards = [
     {
-      label: "Students",
+      label: "Employees",
       numericValue: students.length,
       change: batchId ? `${selectedBatch?.name || `Batch ${batchId}`}` : "No batch selected",
       icon: Users,
@@ -2071,7 +2071,7 @@ const Attendance = () => {
           >
             <span>{batches.length} batch{batches.length !== 1 ? "es" : ""}</span>
             <span style={{ width: 1, height: 14, background: t.actBorder }} />
-            <span>{students.length} student{students.length !== 1 ? "s" : ""} loaded</span>
+            <span>{students.length} employee{students.length !== 1 ? "s" : ""} loaded</span>
           </div>
 
           <div
@@ -2165,7 +2165,7 @@ const Attendance = () => {
                     <div style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.bold, fontSize: 13, color: t.text }}>
                       {selectedBatch?.name || `Batch ${batchId}`}
                     </div>
-                    <div style={{ fontSize: 11, color: t.textMuted, fontFamily: FONT_FAMILY }}>{students.length} students</div>
+                    <div style={{ fontSize: 11, color: t.textMuted, fontFamily: FONT_FAMILY }}>{students.length} employees</div>
                   </div>
                 </div>
                 <div className="attd-toolbar-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -2220,7 +2220,7 @@ const Attendance = () => {
               <div>
                 {filtered.length === 0 ? (
                   <div style={{ padding: "40px 20px", textAlign: "center", color: t.textMuted, fontSize: 13, fontWeight: 600, fontFamily: FONT_FAMILY }}>
-                    No students match your filter
+                    No employees match your filter
                   </div>
                 ) : (
                   filtered.map((s) => {
@@ -2310,7 +2310,7 @@ const Attendance = () => {
                 t={t}
                 icon={UserCheck}
                 title="Select a Batch to Begin"
-                sub="Choose a batch from the dropdown above to load students and mark today's attendance."
+                sub="Choose a batch from the dropdown above to load employees and mark today's attendance."
               />
             </SectionCard>
           )}
@@ -2454,7 +2454,7 @@ const Attendance = () => {
                 value={histReportType}
                 onChange={(e) => setHistReportType(e.target.value)}
               >
-                <option value="STUDENT">Student Attendance I Marked</option>
+                <option value="STUDENT">Employee Attendance I Marked</option>
                 <option value="SESSION">My Own Session Attendance</option>
               </select>
             </div>
@@ -2500,7 +2500,7 @@ const Attendance = () => {
           {histStudentData?.records && (
             <SectionCard t={t} style={{ padding: 0, overflow: "hidden", marginBottom: 20 }}>
               <div style={{ padding: "16px 22px", borderBottom: `1px solid ${t.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.bold, fontSize: 13, color: t.text }}>Student Attendance Records</span>
+                <span style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.bold, fontSize: 13, color: t.text }}>Employee Attendance Records</span>
                 <span style={pill}>{histStudentData.records.length} records</span>
               </div>
               {histStudentData.records.length === 0 ? (

@@ -1072,7 +1072,7 @@ export default function StartLiveThreePanel({ t, isDark, navigate, isMobile, isT
                 className="sls-input"
                 value={form.description}
                 onChange={(e) => upd("description", e.target.value)}
-                placeholder="Brief overview for students..."
+                placeholder="Brief overview for employees..."
                 rows={2}
                 style={{ resize: "vertical", lineHeight: 1.5 }}
               />
@@ -1537,7 +1537,7 @@ export default function StartLiveThreePanel({ t, isDark, navigate, isMobile, isT
               {
                 key: "chat",
                 label: "Enable Chat",
-                sub: "Students can message during live",
+                sub: "Employees can message during live",
                 Icon: MessageSquare,
                 color: "#22d3ee",
               },
@@ -1550,7 +1550,7 @@ export default function StartLiveThreePanel({ t, isDark, navigate, isMobile, isT
               },
               {
                 key: "notifications",
-                label: "Notify Students",
+                label: "Notify Employees",
                 sub: "Push alert when going live",
                 Icon: Bell,
                 color: "#22c55e",
@@ -1882,7 +1882,7 @@ export default function StartLiveThreePanel({ t, isDark, navigate, isMobile, isT
                   {form.scheduleMode === "now"
                     ? "Start Now"
                     : form.mode === "external"
-                      ? "Save & Notify Students"
+                      ? "Save & Notify Employees"
                       : "Schedule Session"}
                 </>
               )}

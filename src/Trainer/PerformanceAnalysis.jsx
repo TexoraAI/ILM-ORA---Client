@@ -530,7 +530,7 @@ function ChartCard({ chart, t, index }) {
         t={t}
         color={chart.color}
         title="No data available yet"
-        sub="Data will appear as students engage"
+        sub="Data will appear as employees engage"
       />
     </SectionCard>
   );
@@ -674,7 +674,7 @@ const PerformanceAnalysis = () => {
               fontFamily: FONT_FAMILY,
             }}
           >
-            Student performance &amp; batch insights at a glance
+            Employee performance &amp; batch insights at a glance
           </p>
         </div>
 

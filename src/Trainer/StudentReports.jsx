@@ -1034,7 +1034,7 @@ export default function StudentReports() {
             </span>
           </div>
           <h1 style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.heroTitle, fontSize: FONT_SIZE.heroTitle, color: ACCENT_PURPLE.base, margin: "0 0 6px", lineHeight: LINE_HEIGHT.heroTitle, letterSpacing: LETTER_SPACING.heroTitle }}>
-            Student Reports
+            Employee Reports
           </h1>
           <p style={{ fontSize: FONT_SIZE.bodySmall, color: t.textSub, margin: 0, fontWeight: FONT_WEIGHT.medium, fontFamily: FONT_FAMILY }}>
             Track individual learner progress across all metrics
@@ -1072,7 +1072,7 @@ export default function StudentReports() {
               <div style={{ width: 32, height: 32, borderRadius: RADIUS.chip, display: "flex", alignItems: "center", justifyContent: "center", background: `${ACCENT_PURPLE.base}18`, border: `1px solid ${ACCENT_PURPLE.base}30` }}>
                 <Users size={15} color={ACCENT_PURPLE.base} />
               </div>
-              <span style={{ fontWeight: 700, fontSize: 13, color: t.text, fontFamily: FONT_FAMILY }}>Students</span>
+              <span style={{ fontWeight: 700, fontSize: 13, color: t.text, fontFamily: FONT_FAMILY }}>Employees</span>
             </div>
             <span style={{ fontSize: 11, fontWeight: 700, background: `${ACCENT_PURPLE.base}18`, color: ACCENT_PURPLE.base, border: `1px solid ${ACCENT_PURPLE.base}30`, borderRadius: RADIUS.pill, padding: "2px 10px", fontFamily: FONT_FAMILY }}>
               {filtered.length}
@@ -1101,7 +1101,7 @@ export default function StudentReports() {
               <div style={{ padding: 20, textAlign: "center", fontSize: 12, color: "#ef4444", fontFamily: FONT_FAMILY }}>{studentsError}</div>
             )}
             {!studentsLoading && filtered.length === 0 && (
-              <EmptyBlock t={t} icon={Users} title="No students found" />
+              <EmptyBlock t={t} icon={Users} title="No employees found" />
             )}
             <div style={{ padding: 10 }}>
               {filtered.map((s, i) => {
@@ -1119,7 +1119,7 @@ export default function StudentReports() {
         {/* RIGHT: Detail panel */}
         <SectionCard t={t} style={{ minHeight: 500 }}>
           {!selectedStudent && (
-            <EmptyBlock t={t} icon={Users} title="No student selected" sub="Select a student to view their detailed progress" />
+            <EmptyBlock t={t} icon={Users} title="No employee selected" sub="Select an employee to view their detailed progress" />
           )}
           {selectedStudent && detailLoading && (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 400 }}>

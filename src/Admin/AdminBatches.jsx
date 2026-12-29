@@ -177,7 +177,7 @@ const TABS = [
 const STEPS = [
   { icon: Layers, label: "Create a batch" },
   { icon: UserCheck, label: "Assign trainer to batch" },
-  { icon: Users, label: "Assign students under trainer" },
+  { icon: Users, label: "Assign employees under trainer" },
 ];
 
 /* ══ drag-and-drop hook ══ */
@@ -484,7 +484,7 @@ const AdminBatches = () => {
                     fontFamily: FONT_FAMILY,
                   }}
                 >
-                  Create batches and assign trainers &amp; students
+                  Create batches and assign trainers &amp; employees
                 </p>
               </div>
 
@@ -1184,7 +1184,7 @@ const AdminBatches = () => {
                             >
                               <UserCheck size={13} />
                               {b.trainerEmail
-                                ? "Manage Students"
+                                ? "Manage Employees"
                                 : "Assign Trainer"}
                             </button>
                             <button
@@ -1346,7 +1346,7 @@ const AdminBatches = () => {
 
                   {/* step bar */}
                   <div style={{ display: "flex", gap: 6, marginTop: 14 }}>
-                    {["Batch Info", "Assign Trainer", "Add Students"].map(
+                    {["Batch Info", "Assign Trainer", "Add Employees"].map(
                       (step, i) => (
                         <div
                           key={step}

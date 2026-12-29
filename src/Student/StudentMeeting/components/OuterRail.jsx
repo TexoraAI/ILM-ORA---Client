@@ -41,7 +41,7 @@ export default function OuterRail({ active, onSelect, collapsed, onToggleCollaps
           <div className="name">
             ILM <span className="ora">ORA</span>
           </div>
-          <div className="sub">Student Portal</div>
+          <div className="sub">Employee Portal</div>
         </div>
         <button
           className="rail-collapse-btn"

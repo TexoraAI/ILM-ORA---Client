@@ -716,10 +716,10 @@ const DoubtsManagement = () => {
               lineHeight: LINE_HEIGHT.body,
             }}
           >
-            Review, track, and reply to every student query — all in one place.
+            Review, track, and reply to every employee query — all in one place.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-            <Badge color={ACCENT_PURPLE.base} icon={Users}>Students</Badge>
+            <Badge color={ACCENT_PURPLE.base} icon={Users}>Employees</Badge>
             <Badge color="#22d3ee" icon={MessageCircle}>Live Chat</Badge>
             <Badge color="#34d399" icon={Sparkles}>AI Assist</Badge>
           </div>
@@ -756,7 +756,7 @@ const DoubtsManagement = () => {
               fontFamily: FONT_FAMILY,
             }}
           >
-            Total Students
+            Total Employees
           </span>
         </div>
       </Hero>
@@ -784,11 +784,11 @@ const DoubtsManagement = () => {
           </div>
         </AccordionSection>
 
-        <AccordionSection t={t} title="Search Students" icon={Search} defaultOpen>
+        <AccordionSection t={t} title="Search Employees" icon={Search} defaultOpen>
           <div style={{ position: "relative" }}>
             <Search size={14} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", color: t.textMuted }} />
             <input
-              placeholder="Search by student name..."
+              placeholder="Search by employee name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
@@ -808,7 +808,7 @@ const DoubtsManagement = () => {
           </div>
         </AccordionSection>
 
-        <AccordionSection t={t} title="Students" icon={Users} count={filtered.length} defaultOpen>
+        <AccordionSection t={t} title="Employees" icon={Users} count={filtered.length} defaultOpen>
           {filtered.length === 0 ? (
             <div
               style={{
@@ -824,7 +824,7 @@ const DoubtsManagement = () => {
                 <Sparkles size={32} color={ACCENT_PURPLE.base} />
               </div>
               <p style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.medium, color: t.textMuted, fontFamily: FONT_FAMILY, margin: 0 }}>
-                {batchId ? "No students found in this batch" : "Please select a batch first"}
+                {batchId ? "No employees found in this batch" : "Please select a batch first"}
               </p>
             </div>
           ) : (

@@ -435,7 +435,7 @@ const Dashboard = () => {
       route: "/trainer/batches",
     },
     {
-      label: "Total Students",
+      label: "Total Employees",
       numericValue: counts.students,
       change: `${counts.students} enrolled`,
       icon: GraduationCap,
@@ -564,7 +564,7 @@ const Dashboard = () => {
               fontFamily: FONT_FAMILY,
             }}
           >
-            All your content &amp; student activity at a glance
+            All your content &amp; employee activity at a glance
           </p>
         </div>
 
@@ -580,7 +580,7 @@ const Dashboard = () => {
             >
               <span>{counts.batches} batch{counts.batches !== 1 ? "es" : ""}</span>
               <span style={{ width: 1, height: 14, background: t.actBorder }} />
-              <span>{counts.students} student{counts.students !== 1 ? "s" : ""}</span>
+              <span>{counts.students} employee{counts.students !== 1 ? "s" : ""}</span>
               <span style={{ width: 1, height: 14, background: t.actBorder }} />
               {doubtsLoading ? (
                 <span style={{ opacity: 0.5 }}>checking doubts…</span>
@@ -712,7 +712,7 @@ const Dashboard = () => {
               <div style={{ width: 34, height: 34, borderRadius: RADIUS.chip, display: "flex", alignItems: "center", justifyContent: "center", background: iconBg, border: `1px solid ${iconBorder}` }}>
                 <Users size={15} color={iconColor} />
               </div>
-              <span style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.bold, fontSize: 13, color: t.text }}>Student Progress</span>
+              <span style={{ fontFamily: FONT_FAMILY, fontWeight: FONT_WEIGHT.bold, fontSize: 13, color: t.text }}>Employee Progress</span>
             </div>
             <span style={pill}>This week</span>
           </div>

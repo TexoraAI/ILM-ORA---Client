@@ -117,8 +117,8 @@ const MODES_BY_TAB = {
     },
     {
       mode: "STUDENT_DOUBTS",
-      label: "Student Doubts",
-      description: "Identify and compile doubts raised by students.",
+      label: "Employee Doubts",
+      description: "Identify and compile doubts raised by employees.",
       icon: MessageCircle,
       color: "#7c3aed",
       requiresSession: true,
@@ -166,7 +166,7 @@ const MODES_BY_TAB = {
       mode: "GENERATE_QUIZ",
       label: "Generate Quiz",
       description:
-        "Creates quiz questions to test student understanding of session content.",
+        "Creates quiz questions to test employee understanding of session content.",
       icon: HelpCircle,
       color: "#d97706",
       requiresSession: true,
@@ -194,7 +194,7 @@ const MODES_BY_TAB = {
     {
       mode: "ASSIGNMENT_DRAFT",
       label: "Assignment Draft",
-      description: "Draft an assignment or assessment for students.",
+      description: "Draft an assignment or assessment for employees.",
       icon: FileEdit,
       color: "#059669",
       requiresSession: false,

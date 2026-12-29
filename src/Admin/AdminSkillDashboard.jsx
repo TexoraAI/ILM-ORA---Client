@@ -526,7 +526,7 @@ const AdminSkillDashboard = () => {
   // Admin Dashboard uses, so this page inherits identical stat-card
   // visuals instead of the page's old bespoke tiles.
   const stats = [
-    { label: "Total Students", numericValue: totalStudents, icon: Users, colorKey: "blue", change: "Across all batches" },
+    { label: "Total Employees", numericValue: totalStudents, icon: Users, colorKey: "blue", change: "Across all batches" },
     { label: "Org Avg Score (%)", numericValue: orgAvg, icon: BarChart2, colorKey: "purple", change: "Organization-wide average" },
     { label: "Strong Learners", numericValue: totalStrong, icon: Trophy, colorKey: "green", change: "Scoring 70% or above" },
     { label: "Need Attention", numericValue: totalWeak, icon: AlertTriangle, colorKey: "red", change: "Scoring below 50%" },
@@ -631,7 +631,7 @@ const AdminSkillDashboard = () => {
               flexWrap: "wrap",
             }}
           >
-            <span>{totalStudents} students</span>
+            <span>{totalStudents} employees</span>
             <span style={{ width: 1, height: 14, background: t.actBorder }} />
             <span style={{ color: "#34d399" }}>{totalStrong} strong</span>
             <span style={{ width: 1, height: 14, background: t.actBorder }} />
@@ -698,7 +698,7 @@ const AdminSkillDashboard = () => {
                   <div style={{ height: "100%", borderRadius: RADIUS.pill, background: getProgressColor(b.avgScore), width: `${b.avgScore}%`, transition: "width 0.8s ease" }} />
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 11, fontWeight: FONT_WEIGHT.semibold, padding: "4px 10px", borderRadius: RADIUS.chip, background: "rgba(34,211,238,0.1)", color: "#22d3ee", fontFamily: FONT_FAMILY }}>{b.students} students</span>
+                  <span style={{ fontSize: 11, fontWeight: FONT_WEIGHT.semibold, padding: "4px 10px", borderRadius: RADIUS.chip, background: "rgba(34,211,238,0.1)", color: "#22d3ee", fontFamily: FONT_FAMILY }}>{b.students} employees</span>
                   <span style={{ fontSize: 11, fontWeight: FONT_WEIGHT.semibold, padding: "4px 10px", borderRadius: RADIUS.chip, background: "rgba(52,211,153,0.1)", color: "#34d399", fontFamily: FONT_FAMILY }}>✓ {b.strong} strong</span>
                   {b.weak > 0 && <span style={{ fontSize: 11, fontWeight: FONT_WEIGHT.semibold, padding: "4px 10px", borderRadius: RADIUS.chip, background: "rgba(248,113,113,0.1)", color: "#f87171", fontFamily: FONT_FAMILY }}>⚠ {b.weak} weak</span>}
                 </div>

@@ -19,7 +19,7 @@ export function describeError(error, context) {
     if (status === 403) {
       return {
         message:
-          "You cannot block or unblock this person. Only organization admins can do this, and only for students and trainers of their own organization.",
+          "You cannot block or unblock this person. Only organization admins can do this, and only for employees and trainers of their own organization.",
         kind: "forbidden",
       };
     }
@@ -73,7 +73,7 @@ export function normalizeRole(role) {
 
 export function roleLabel(role) {
   const r = normalizeRole(role);
-  if (r === "STUDENT") return "Student";
+  if (r === "STUDENT") return "Employee";
   if (r === "TRAINER") return "Trainer";
   if (r === "TENANT_ADMIN") return "Organization admin";
   if (r === "ADMIN") return "Admin";
