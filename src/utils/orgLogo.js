@@ -67,7 +67,11 @@ function load(orgId, token) {
       if ((versions.get(orgId) || 0) === version) setOrgLogo(orgId, url);
     })
     .catch(() => {
-      // Refused or offline: keep this organisation's cached logo, if any.
+      // Refused or failed: show the default brand. The stored copy is kept.
+      if ((versions.get(orgId) || 0) === version) {
+        memory.set(orgId, "");
+        emit();
+      }
     });
 }
 

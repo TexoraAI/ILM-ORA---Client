@@ -1914,7 +1914,12 @@ const [brandLogo, setBrandLogo] = useState(
         const orgId = localStorage.getItem("organizationId");
         if (!orgId) return;
 
-        profile = await authService.getOrgCapacity(orgId);
+        // Capacity gives the portal name; the logo comes from branding.
+        const [capacity, brandLogoUrl] = await Promise.all([
+          authService.getOrgCapacity(orgId),
+          authService.getOrgBranding(orgId).catch(() => ""),
+        ]);
+        profile = { ...capacity, brandLogoUrl };
       }
 
       if (!active) return;

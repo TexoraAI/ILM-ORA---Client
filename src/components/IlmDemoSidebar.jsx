@@ -701,11 +701,9 @@ const IlmDemoSidebar = ({
           const orgId = localStorage.getItem("organizationId");
           if (orgId && !profile.brandLogoUrl) {
             try {
-              const org = await authService.getOrgCapacity(orgId);
               profile = {
                 ...profile,
-                brandLogoUrl: org?.brandLogoUrl,
-                portalName: profile.portalName || org?.portalName,
+                brandLogoUrl: await authService.getOrgBranding(orgId),
               };
             } catch (error) {
               console.error("Organisation branding load failed:", error);
@@ -715,7 +713,12 @@ const IlmDemoSidebar = ({
           const orgId = localStorage.getItem("organizationId");
           if (!orgId) return;
 
-          profile = await authService.getOrgCapacity(orgId);
+          // Capacity gives the portal name; the logo comes from branding.
+          const [capacity, brandLogoUrl] = await Promise.all([
+            authService.getOrgCapacity(orgId),
+            authService.getOrgBranding(orgId).catch(() => ""),
+          ]);
+          profile = { ...capacity, brandLogoUrl };
         }
 
         // Ignore a reply that arrives after the account has changed.

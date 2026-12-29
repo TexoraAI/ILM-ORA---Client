@@ -2739,9 +2739,11 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
       return;
     }
     setLoading(true);
-    authService
-      .getOrgCapacity(orgId)
-      .then((capacityData) =>
+    Promise.all([
+      authService.getOrgCapacity(orgId),
+      authService.getOrgBranding(orgId).catch(() => ""),
+    ])
+      .then(([capacityData, brandLogoUrl]) =>
         getOrgSummary()
           .catch(() => ({
             currentDepartments: 0,
@@ -2750,7 +2752,7 @@ const AdminDetailsTab = ({ accent, returnTo }) => {
           }))
           .then((summaryData) => {
             const loaded = {
-              brandLogoUrl: capacityData.brandLogoUrl || "",
+              brandLogoUrl,
               organizationName: capacityData.organizationName || "",
               domain: capacityData.domain || "",
               contactEmail: capacityData.contactEmail || "",

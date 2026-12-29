@@ -41,7 +41,7 @@ const NEVER = /^\/(users|organizations|notifications?|auth\/me\/product)(\/|\?|$
 function isOwnOrgRead(method, url) {
   const id = localStorage.getItem("organizationId");
   if (method !== "get" || !id) return false;
-  return url === `/organizations/${id}` || url === `/organizations/${id}/capacity`;
+  return url === `/organizations/${id}` || url === `/organizations/${id}/branding`;
 }
 
 // Axios request interceptor. Does nothing for every other role.
