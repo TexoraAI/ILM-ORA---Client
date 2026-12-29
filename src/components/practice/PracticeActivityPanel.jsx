@@ -256,7 +256,7 @@ export function PracticeViewSwitch({ scope = "admin", value, onChange }) {
   );
 }
 
-function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel = "Student email" }) {
+function FilterBar({ t, draft, setDraft, onApply, onReset, showTopic, emailLabel = "Employee email" }) {
   const invalidRange = Boolean(draft.from && draft.to && draft.from > draft.to);
   const set = (k) => (e) => setDraft((d) => ({ ...d, [k]: e.target.value }));
   return (
@@ -428,7 +428,7 @@ function ActivityList({ t, scope, filters, resetKey }) {
   const columns = [
     {
       key: "student",
-      label: "Student",
+      label: scope === "super" ? "Student" : "Employee",
       primary: true,
       render: (r) => (
         <span>
@@ -494,7 +494,7 @@ function ActivityList({ t, scope, filters, resetKey }) {
           <DetailList
             t={t}
             rows={[
-              ["Student", detail.studentName],
+              [scope === "super" ? "Student" : "Employee", detail.studentName],
               ["Email", detail.studentEmail],
               ["Subject", detail.subject],
               ["Topic", detail.topic],
@@ -1153,7 +1153,7 @@ export default function PracticeActivityPanel({ scope = "admin", hideHeader = fa
           onApply={apply}
           onReset={reset}
           showTopic={tab === "activity"}
-          emailLabel={tab === "templates" ? "Trainer email" : "Student email"}
+          emailLabel={tab === "templates" ? "Trainer email" : isSuper ? "Student email" : "Employee email"}
         />
       ) : null}
 

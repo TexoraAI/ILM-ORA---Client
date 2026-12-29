@@ -1877,7 +1877,7 @@ export default function StartLiveThreePanel({ t, isDark, navigate, isMobile, isT
                     }}
                   />
                   {/* {form.mode === "external"
-                    ? "Save & Notify Students"
+                    ? "Save & Notify Employees"
                     : "Schedule Session"} */}
                   {form.scheduleMode === "now"
                     ? "Start Now"

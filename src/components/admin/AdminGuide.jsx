@@ -75,7 +75,7 @@ function startGuide(root) {
         "x",
         { h: "Required for a person who does not have an account yet" },
       ],
-      ["role", "Role", "s", { d: "Student" }],
+      ["role", "Role", "s", { d: "Employee" }],
       [
         "batch",
         "Batch (optional)",
@@ -87,7 +87,7 @@ function startGuide(root) {
   const pick = (t, h, rows, cb, go) =>
     `<div class="dlg"><h2>${t}</h2><div class="in ph2">Search by name or email</div><p class="h">${h}</p>${rows.map((r) => `<div class="rw"><span>${cb ? (r[2] ? "☑" : "☐") : r[2] ? "◉" : "○"} ${r[0]} <span class="ph2">${r[1]}</span></span></div>`).join("")}<div class="act"><span class="bt">Cancel</span><span class="bt p" id="tg">${go}</span></div></div>`;
   const ppl = (n, tr, sh, st) =>
-    `<div class="dlg" style="max-width:560px"><h3>People in this batch</h3><p class="h">Add the trainer first. Then add the students.</p>${n ? `<p class="ok2">${n}</p>` : ""}<div class="cols"><div class="cd"><b>Trainer</b>${tr}</div><div class="cd"><b>${sh}</b>${st}</div></div></div>`;
+    `<div class="dlg" style="max-width:560px"><h3>People in this batch</h3><p class="h">Add the trainer first. Then add the employees.</p>${n ? `<p class="ok2">${n}</p>` : ""}<div class="cols"><div class="cd"><b>Trainer</b>${tr}</div><div class="cd"><b>${sh}</b>${st}</div></div></div>`;
   const W = (a, b, c, d) => ({ a, b, c, d });
   const SC = [
     {
@@ -164,7 +164,7 @@ function startGuide(root) {
         ["batch", BT],
       ],
       ok: "Account created. A set-password email was sent.",
-      next: "Add a student",
+      next: "Add an employee",
       bg: "A trainer account is created inside your organization and one trainer seat is used. Ravi gets an email to set a password, and is placed in the chosen batch automatically. If the email already has an ILM ORA account, an invitation is sent instead and the seat stays held until it is accepted.",
       errs: [
         {
@@ -205,47 +205,47 @@ function startGuide(root) {
     },
     {
       p: 1,
-      n: "Add a student",
+      n: "Add an employee",
       ...mem(),
       S: [
         ["email", "asha.rao@company.com"],
         ["name", "Asha Rao"],
-        ["role", "Student"],
+        ["role", "Employee"],
         ["batch", BT],
       ],
       ok: "Account created. A set-password email was sent.",
       next: "Put people in a batch",
-      bg: "One student seat is used. If you chose a batch, ILM ORA places the student there on its own, normally within 30 seconds. If that batch has no trainer yet, the student waits and joins the moment a trainer is added.",
+      bg: "One employee seat is used. If you chose a batch, ILM ORA places the employee there on its own, normally within 30 seconds. If that batch has no trainer yet, the employee waits and joins the moment a trainer is added.",
       errs: [
         {
           n: "Batch is full",
           S: [
             ["email", "dev@company.com"],
             ["name", "Dev Patel"],
-            ["role", "Student"],
+            ["role", "Employee"],
             ["batch", "Python Evening (BATCH-91AC20)"],
           ],
           er0: "This batch is full.",
           get: "A red banner: This batch is full.",
-          why: "The batch has reached its capacity, for example 30 of 30 students.",
+          why: "The batch has reached its capacity, for example 30 of 30 employees.",
           after:
-            "The student is not placed. Check the account and seat state in Members.",
+            "The employee is not placed. Check the account and seat state in Members.",
           fix: "Raise the capacity under Edit details, or choose another batch.",
         },
         {
           n: "Batch has no trainer",
-          ok: "Saved. The student is waiting for a trainer.",
+          ok: "Saved. The employee is waiting for a trainer.",
           S: [
             ["email", "kiran@company.com"],
             ["name", "Kiran Rao"],
-            ["role", "Student"],
+            ["role", "Employee"],
             ["batch", "Go Basics (BATCH-5BB210)"],
           ],
           er0: "",
           get: "Saved, with Waiting for trainer in Batch assignments.",
-          why: "A batch needs its trainer before students can join. This is not a failure.",
+          why: "A batch needs its trainer before employees can join. This is not a failure.",
           after:
-            "The student is queued and attaches automatically about 30 seconds after a trainer is added.",
+            "The employee is queued and attaches automatically about 30 seconds after a trainer is added.",
           fix: "Add the trainer to that batch. Nothing else is needed.",
         },
       ],
@@ -262,11 +262,11 @@ function startGuide(root) {
           h: ppl(
             "",
             '<p class="ph2">No trainer yet. Add the trainer first.</p><span class="bt p" id="tg">Add trainer</span>',
-            "Students (0 of 30)",
-            '<p class="ph2">No students yet.</p><span class="bt d">Add students</span>',
+            "Employees (0 of 30)",
+            '<p class="ph2">No employees yet.</p><span class="bt d">Add employees</span>',
           ),
           e: "Open the batch, click Add trainer",
-          g: "Add students stays disabled until a trainer is in.",
+          g: "Add employees stays disabled until a trainer is in.",
         },
         {
           h: pick(
@@ -286,51 +286,51 @@ function startGuide(root) {
           h: ppl(
             "Trainer added.",
             '<div class="rw"><span>ravi.kumar@company.com</span><span class="bt x">Remove trainer</span></div>',
-            "Students (0 of 30)",
-            '<span class="bt p" id="tg">Add students</span>',
+            "Employees (0 of 30)",
+            '<span class="bt p" id="tg">Add employees</span>',
           ),
-          e: "Click Add students",
-          g: "Now the students can be chosen.",
+          e: "Click Add employees",
+          g: "Now the employees can be chosen.",
         },
         {
           h: pick(
-            "Add students",
-            "Only students who are not in any batch are listed.",
+            "Add employees",
+            "Only employees who are not in any batch are listed.",
             [
               ["Asha Rao", "asha.rao@company.com", 1],
               ["Karan Shah", "karan@company.com", 1],
               ["Dev Patel", "dev@company.com", 0],
             ],
             1,
-            "Add students",
+            "Add employees",
           ),
-          e: "Tick Asha Rao and Karan Shah, click Add students",
-          g: "2 students added.",
+          e: "Tick Asha Rao and Karan Shah, click Add employees",
+          g: "2 employees added.",
         },
         {
           h: ppl(
-            "2 students added.",
+            "2 employees added.",
             '<div class="rw"><span>ravi.kumar@company.com</span></div>',
-            "Students (2 of 30)",
+            "Employees (2 of 30)",
             '<div class="rw"><span>asha.rao@company.com</span></div><div class="rw"><span>karan@company.com</span></div>',
           ),
           e: "Nothing more to enter",
           g: "2 of 30 batch seats are used.",
         },
       ],
-      bg: "Each batch holds one trainer and many students, and a student can be in one batch at a time. Removing the trainer also removes that batch's students, and the confirmation tells you how many.",
+      bg: "Each batch holds one trainer and many employees, and an employee can be in one batch at a time. Removing the trainer also removes that batch's employees, and the confirmation tells you how many.",
       errs: [
         {
-          n: "Add students is greyed out",
+          n: "Add employees is greyed out",
           h: ppl(
             "",
             '<p class="ph2">No trainer yet.</p>',
-            "Students (0 of 30)",
-            '<span class="bt d">Add students</span>',
+            "Employees (0 of 30)",
+            '<span class="bt d">Add employees</span>',
           ),
           get: "The button is disabled and cannot be clicked.",
-          why: "Students are placed under a trainer, so the batch must have one first.",
-          after: "Nothing is lost. Students you add on Members will wait.",
+          why: "Employees are placed under a trainer, so the batch must have one first.",
+          after: "Nothing is lost. Employees you add on Members will wait.",
           fix: "Click Add trainer and choose a trainer.",
         },
         {
@@ -410,7 +410,7 @@ function startGuide(root) {
           "vis",
           "Visibility",
           "s",
-          { d: "Public", h: "Private: only enrolled batch students can view." },
+          { d: "Public", h: "Private: only enrolled batch employees can view." },
         ],
       ],
       S: [
@@ -420,24 +420,24 @@ function startGuide(root) {
         ["batch", "Java Basics January"],
         ["vis", "Private"],
       ],
-      ok: "Published. The batch students can now open this lecture.",
-      next: "See what the student gets",
-      bg: "The video is stored and attached to the batch. With Private, only students enrolled in that batch can play it. The admin sees it in Video Management as well.",
+      ok: "Published. The batch employees can now open this lecture.",
+      next: "See what the employee gets",
+      bg: "The video is stored and attached to the batch. With Private, only employees enrolled in that batch can play it. The admin sees it in Video Management as well.",
       errs: [
         {
           n: "Published without a batch",
           S: [["title", "Introduction to Java"]],
           er0: "Select a batch before you publish, or the lecture is saved as a private draft.",
           get: "A warning that the lecture is a private draft.",
-          why: "A lecture reaches students only through a batch. With none chosen there is nobody to show it to.",
-          after: "The video is saved, but no student can see it.",
+          why: "A lecture reaches employees only through a batch. With none chosen there is nobody to show it to.",
+          after: "The video is saved, but no employee can see it.",
           fix: "Choose the batch and publish again.",
         },
       ],
     },
     {
       p: 2,
-      n: "Student learns",
+      n: "Employee learns",
       side: SS,
       menu: "My Courses",
       url: "/student/courses",
@@ -464,13 +464,13 @@ function startGuide(root) {
           g: "The module shows Done and course progress goes up.",
         },
       ],
-      bg: "Access is checked by membership: the student must be in the batch, and the batch must be linked to the course. Progress is saved per student, and no one else sees it.",
+      bg: "Access is checked by membership: the employee must be in the batch, and the batch must be linked to the course. Progress is saved per employee, and no one else sees it.",
       errs: [
         {
-          n: "Student sees no course",
+          n: "Employee sees no course",
           h: `<div class="dlg" style="max-width:520px"><h3>My Courses</h3><p class="ph2" style="padding:26px 0;text-align:center">No courses yet.</p></div>`,
           get: "An empty My Courses list.",
-          why: "Either the student is not in a batch, or the batch has no course linked.",
+          why: "Either the employee is not in a batch, or the batch has no course linked.",
           after: "Nothing is broken. The course appears once both are true.",
           fix: "Check Batches › People in this batch, then Edit details to confirm the course is linked.",
         },
@@ -488,12 +488,12 @@ function startGuide(root) {
       "Assessment System",
       "/admin/assessment-system",
       "Review every quiz, assignment, coding problem and study plan.",
-      "Open it to see what trainers created and how students did. Open a quiz for attempts, an assignment for submissions.",
+      "Open it to see what trainers created and how employees did. Open a quiz for attempts, an assignment for submissions.",
     ],
     [
       "Access Control",
       "/admin/access-control",
-      "Switch features on or off for trainers and students.",
+      "Switch features on or off for trainers and employees.",
       "Open it when a role should or should not do something, such as create quizzes or mark attendance.",
     ],
     [
@@ -517,14 +517,14 @@ function startGuide(root) {
     [
       "Certificates",
       "/admin/certificates",
-      "Issue certificates to students.",
-      "Open it when a student completes a course. Fields: Student Email, Student Name, Course Name, Certificate Type, Certificate File.",
+      "Issue certificates to employees.",
+      "Open it when an employee completes a course. Fields: Employee Email, Employee Name, Course Name, Certificate Type, Certificate File.",
     ],
     [
       "Reports",
       "/admin/reports",
-      "Drill from trainers to batches to students.",
-      "See progress for any trainer, batch or student.",
+      "Drill from trainers to batches to employees.",
+      "See progress for any trainer, batch or employee.",
     ],
     [
       "Usage Analytics",
@@ -536,7 +536,7 @@ function startGuide(root) {
       "Skill Analytics",
       "/admin/skill-analytics",
       "Skill strength across all batches.",
-      "Find students scoring below 50% who need attention.",
+      "Find employees scoring below 50% who need attention.",
     ],
     [
       "Attendance",
@@ -547,7 +547,7 @@ function startGuide(root) {
     [
       "Feedback Review",
       "/admin/feedback-review",
-      "What students say about sessions.",
+      "What employees say about sessions.",
       "Spot batches or trainers that need help, and set alerts for a batch.",
     ],
     [
@@ -558,8 +558,8 @@ function startGuide(root) {
     ],
   ];
   const PH = [
-    [1, "Set up your people", "Batch, trainer, student"],
-    [2, "Deliver the content", "Course, lecture, student view"],
+    [1, "Set up your people", "Batch, trainer, employee"],
+    [2, "Deliver the content", "Course, lecture, employee view"],
     [3, "Stay in control", "Access, reports, every page"],
   ];
   let ph = 1,
@@ -624,8 +624,8 @@ function startGuide(root) {
   function guide() {
     return `<div><h2 class="s dsp">Control who can do what</h2><p class="lead" style="margin-bottom:16px">Try the switches. This is the idea behind Access Control.</p><div class="note" id="nt">Switch a feature off to see what happens.</div>
   <div class="ac3">${[
-    ["Trainers", ["Create & manage quizzes", "Mark student attendance"]],
-    ["Students", ["Attempt quizzes", "Submit assignments"]],
+    ["Trainers", ["Create & manage quizzes", "Mark employee attendance"]],
+    ["Employees", ["Attempt quizzes", "Submit assignments"]],
   ]
     .map(
       (g) =>

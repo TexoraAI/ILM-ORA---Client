@@ -19,7 +19,7 @@ const SearchPage = () => {
   const [error, setError] = useState("");
 
   const heading = isStudent
-    ? "Student search"
+    ? "Employee search"
     : isTrainer
     ? "Trainer search"
     : isBusiness
@@ -31,7 +31,7 @@ const SearchPage = () => {
   const description = isStudent
     ? "Apne courses, assignments, documents aur doubts ko yahan se search karo."
     : isTrainer
-    ? "Batches, students, uploaded content aur assessments ko yahan se search karo."
+    ? "Batches, employees, uploaded content aur assessments ko yahan se search karo."
     : isBusiness
     ? "Leads, enrollments, invoices aur campaigns ko yahan search kar sakte hain."
     : isAdmin

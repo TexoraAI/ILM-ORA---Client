@@ -383,7 +383,7 @@ export default function BillingPanel({
               </div>
               <p className="text-sm text-gray-500 dark:text-slate-400">
                 Manage your organization&apos;s plan and see what each tier unlocks
-                for students and trainers.
+                for employees and trainers.
               </p>
             </div>
             <button
@@ -425,7 +425,7 @@ export default function BillingPanel({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <SeatLine
-                  label="Students"
+                  label="Employees"
                   used={orgRecord.currentStudents}
                   max={orgRecord.maxStudents}
                   ac={ac}

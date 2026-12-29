@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import React from "react";
 import { Phone } from "lucide-react";
+import OrgLogo from "./OrgLogo";
 import { useLocation, useNavigate } from "@/lib/routerCompat";
 import auth from "../auth";
 import userService from "../services/userService";
@@ -540,7 +541,11 @@ const IlmDemoSidebar = ({
   }
 
   const role = roleConfig[roleKey] || roleConfig.student;
-  const portalLabel = `${role.label.toUpperCase()} PORTAL`;
+  // IlmOraDemoPage (public demo) passes onNavigate/roleOverride and keeps its
+  // own wording and brand. Without them this is a signed-in organisation portal.
+  const isDemo = Boolean(onNavigate || roleOverride);
+  const orgText = (text) => (isDemo ? text : text.replace(/\bStudent(?=s?\b)/g, "Employee"));
+  const portalLabel = `${orgText(role.label).toUpperCase()} PORTAL`;
 
   const sidebarStorageKey = `sidebarMode:ilmdemo:${roleKey}`;
   const [internalMode, setInternalMode] = React.useState(() => {
@@ -623,6 +628,16 @@ const IlmDemoSidebar = ({
     if (flyoutCloseTimer.current) clearTimeout(flyoutCloseTimer.current);
     flyoutCloseTimer.current = setTimeout(() => setFlyoutGroup(null), 150);
   };
+
+  const brandName = (
+    <p
+      className="text-[18px] font-extrabold font-serif leading-none whitespace-nowrap"
+      style={{ margin: 0 }}
+    >
+      <span className="text-green-600">ILM</span>
+      <span className="text-orange-500 ml-1">ORA</span>
+    </p>
+  );
 
   return (
     <>
@@ -829,13 +844,7 @@ const IlmDemoSidebar = ({
                 <GraduationCap size={19} color="#2563eb" />
               </div>
               <div style={{ minWidth: 0 }}>
-                <p
-                  className="text-[18px] font-extrabold font-serif leading-none whitespace-nowrap"
-                  style={{ margin: 0 }}
-                >
-                  <span className="text-green-600">ILM</span>
-                  <span className="text-orange-500 ml-1">ORA</span>
-                </p>
+                {isDemo ? brandName : <OrgLogo fallback={brandName} maxWidth="100%" />}
                 <p className="ilm-sb-logo-sub">{portalLabel}</p>
               </div>
             </div>

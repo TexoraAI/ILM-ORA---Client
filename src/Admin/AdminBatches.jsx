@@ -1156,7 +1156,7 @@ const AdminBatches = () => {
                               }}
                             >
                               <UserCheck size={13} />
-                              {b.trainerEmail ? "Manage Students" : "Assign Trainer"}
+                              {b.trainerEmail ? "Manage Employees" : "Assign Trainer"}
                             </button> */}
                             <button
                               onClick={() =>

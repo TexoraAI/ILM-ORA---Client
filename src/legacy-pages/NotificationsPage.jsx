@@ -157,7 +157,7 @@ const TYPE_META = {
   BATCH_UPDATE:      { IconComp: Icons.Batch,      label: "Batch",      grad: "#f43f5e,#fb7185", ring: "#f43f5e20" },
   CHAT_MESSAGE:      { IconComp: Icons.Message,    label: "Message",    grad: "#ec4899,#f472b6", ring: "#ec489920" },
   LIVE_SESSION:      { IconComp: Icons.Live,       label: "Live",       grad: "#7c3aed,#8b5cf6", ring: "#7c3aed20" },
-  STUDENT_JOINED:    { IconComp: Icons.Student,    label: "Student",    grad: "#0ea5e9,#38bdf8", ring: "#0ea5e920" },
+  STUDENT_JOINED:    { IconComp: Icons.Student,    label: "Employee",    grad: "#0ea5e9,#38bdf8", ring: "#0ea5e920" },
   DOUBT_RAISED:      { IconComp: Icons.Doubt,      label: "Doubt",      grad: "#f59e0b,#fbbf24", ring: "#f59e0b20" },
   ASSIGNMENT_SUBMIT: { IconComp: Icons.Submission, label: "Submission", grad: "#10b981,#34d399", ring: "#10b98120" },
   SESSION_REMINDER:  { IconComp: Icons.Reminder,   label: "Reminder",   grad: "#6366f1,#818cf8", ring: "#6366f120" },
@@ -231,7 +231,7 @@ const ROLE_CONFIG = {
   },
   trainer: {
     heading: "Trainer Hub",
-    subtext: "Student activity, batch alerts & session reminders",
+    subtext: "Employee activity, batch alerts & session reminders",
     accentColor: "#0ea5e9",
     accentLight: "#e0f2fe",
     gradFrom: "#0ea5e9",
@@ -1081,7 +1081,7 @@ const NotificationsPage = () => {
                         : filter === "unread"
                           ? "You've read everything. Great job!"
                           : role === "trainer"
-                            ? "Student activity & batch alerts will appear here."
+                            ? "Employee activity & batch alerts will appear here."
                             : "Videos, quizzes & updates will appear here in real-time."}
                     </p>
                   </div>

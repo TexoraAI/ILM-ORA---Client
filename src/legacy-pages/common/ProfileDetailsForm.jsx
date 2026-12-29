@@ -196,7 +196,7 @@ const ROLE_FIELDS = {
    ROLE META
 ───────────────────────────────────────────────────────────── */
 const ROLE_META = {
-  student: { color: T.green, label: "Student", icon: "🎓", gradient: "linear-gradient(135deg, #16A34A, #4ADE80)" },
+  student: { color: T.green, label: "Employee", icon: "🎓", gradient: "linear-gradient(135deg, #16A34A, #4ADE80)" },
   trainer: { color: T.orange, label: "Trainer", icon: "🧑‍🏫", gradient: "linear-gradient(135deg, #F97316, #FCD34D)" },
   Manager: { color: T.purple, label: "Business & Partnership", icon: "🤝", gradient: "linear-gradient(135deg, #8B5CF6, #C084FC)" },
 };

@@ -888,7 +888,7 @@ const MOCK_BOARDS = [
   },
   {
     id: 6,
-    title: "ER Diagram - Student DB",
+    title: "ER Diagram - Employee DB",
     owner: "Trainer",
     modified: "May 7, 2026 5:00 PM",
     starred: false,
@@ -1260,7 +1260,7 @@ function getTemplateShapes(templateId) {
         y: 100,
         w: 140,
         h: 160,
-        label: "Student",
+        label: "Employee",
         attrs: ["PK id", "name", "email", "batch"],
         color: "#06b6d4",
       },
@@ -2270,7 +2270,7 @@ function BoardThumbnail({ type, isDark }) {
           fill="#06b6d4"
           fontWeight="bold"
         >
-          Student
+          Employee
         </text>
         {["PK id", "name", "email"].map((t, i) => (
           <text

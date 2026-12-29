@@ -36,6 +36,14 @@ const ALLOWED = [
 ];
 const NEVER = /^\/(users|organizations|notifications?|auth\/me\/product)(\/|\?|$)/;
 
+// The header logo: GET of the signed-in user's own organisation only. The server
+// still decides whether to answer.
+function isOwnOrgRead(method, url) {
+  const id = localStorage.getItem("organizationId");
+  if (method !== "get" || !id) return false;
+  return url === `/organizations/${id}` || url === `/organizations/${id}/capacity`;
+}
+
 // Axios request interceptor. Does nothing for every other role.
 export function blockForGroupAdmin(config) {
   if (typeof window === "undefined" || !isGroupAdmin()) return config;
@@ -43,6 +51,7 @@ export function blockForGroupAdmin(config) {
   const method = String(config.method || "get").toLowerCase();
   const path = window.location.pathname;
   const onGroupPages = path === GROUP_HOME || path.startsWith(GROUP_HOME + "/");
+  if (isOwnOrgRead(method, url)) return config;
   const blocked = onGroupPages
     ? !ALLOWED.some(([m, re]) => m === method && re.test(url))
     : NEVER.test(url);

@@ -49,17 +49,19 @@ export default function StatsPanel({ role }) {
 function AdminStats({ stats, nested = false }) {
   const breakdown = stats.pathTypeBreakdown || {};
   const maxBreakdown = Math.max(1, ...Object.values(breakdown).map((v) => Number(v) || 0));
+  // nested = SuperAdmin's per-organization breakdown, which keeps "Students".
+  const learners = nested ? "Students" : "Employees";
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {!nested && <h2 className="ru-section-title">Organization usage</h2>}
       <div className="ru-stat-row">
         <StatCard icon={Route} tone="purple" value={stats.totalRoadmapsInOrg ?? 0} label="Org-wide roadmaps" />
-        <StatCard icon={GraduationCap} tone="blue" value={stats.totalStudentsInOrg ?? 0} label="Students generating" />
+        <StatCard icon={GraduationCap} tone="blue" value={stats.totalStudentsInOrg ?? 0} label={`${learners} generating`} />
         <StatCard icon={Presentation} tone="orange" value={stats.totalTrainersInOrg ?? 0} label="Trainers generating" />
       </div>
       <div className="ru-admin-panel-row">
         <PathTypeBreakdownCard breakdown={breakdown} maxVal={maxBreakdown} />
-        <UsageTableCard title="Top students by usage" rows={stats.topStudentsByUsage} />
+        <UsageTableCard title={`Top ${learners.toLowerCase()} by usage`} rows={stats.topStudentsByUsage} />
         <UsageTableCard title="Top trainers by usage" rows={stats.topTrainersByUsage} />
       </div>
     </div>

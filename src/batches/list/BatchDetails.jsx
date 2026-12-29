@@ -193,14 +193,14 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
   if (dialog && dialog.type === "students") {
     return (
       <PeoplePicker
-        title="Add students"
+        title="Add employees"
         mode="many"
-        confirmLabel="Add students"
-        hint="Only students who are not in any batch are listed."
+        confirmLabel="Add employees"
+        hint="Only employees who are not in any batch are listed."
         loader={loadStudents}
         onConfirm={async (emails) => {
           await addStudents(batchId, trainer, emails);
-          changed(emails.length === 1 ? "1 student added." : `${emails.length} students added.`);
+          changed(emails.length === 1 ? "1 employee added." : `${emails.length} employees added.`);
         }}
         onClose={() => setDialog(null)}
         onGoToMembers={onGoToMembers}
@@ -211,11 +211,11 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
   if (dialog && dialog.type === "removeStudent") {
     return (
       <ConfirmRemove
-        title="Remove this student from the batch?"
+        title="Remove this employee from the batch?"
         text={`${dialog.student} will be taken out of ${batchLabel}. They stay a member of your organization and keep their seat. You can add them again later.`}
         onConfirm={async () => {
           await removeStudent(batchId, dialog.trainer, dialog.student);
-          changed("Student removed.");
+          changed("Employee removed.");
         }}
         onClose={() => setDialog(null)}
       />
@@ -234,7 +234,7 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
         text={text}
         onConfirm={async () => {
           await removeTrainerFromThisBatch(batchId, dialog.trainer);
-          changed(n > 0 ? `Trainer removed. ${n} ${n === 1 ? "student was" : "students were"} taken out too.` : "Trainer removed.");
+          changed(n > 0 ? `Trainer removed. ${n} ${n === 1 ? "employee was" : "employees were"} taken out too.` : "Trainer removed.");
         }}
         onClose={() => setDialog(null)}
       />
@@ -291,7 +291,7 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
         <h3 id="batch-people-title" className={styles.peopleTitle}>
           People in this batch
         </h3>
-        <p className={styles.helpLine}>Add the trainer first. Then add the students.</p>
+        <p className={styles.helpLine}>Add the trainer first. Then add the employees.</p>
 
         {notice ? (
           <p className={styles.okBox} role="status">
@@ -360,14 +360,14 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
               )}
               {people.trainers.length > 1 ? (
                 <p className={styles.hint}>
-                  This batch has more than one trainer. New students are added under {trainer}.
+                  This batch has more than one trainer. New employees are added under {trainer}.
                 </p>
               ) : null}
             </div>
 
             <div className={styles.peopleCard}>
               <h4 className={styles.peopleCardTitle}>
-                {batch.capacity !== null ? `Students (${count} of ${batch.capacity})` : `Students (${count})`}
+                {batch.capacity !== null ? `Employees (${count} of ${batch.capacity})` : `Employees (${count})`}
               </h4>
               {count > MANY_STUDENTS ? (
                 <input
@@ -375,13 +375,13 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
                   className={styles.input}
                   value={studentQuery}
                   onChange={(e) => setStudentQuery(e.target.value)}
-                  placeholder="Search students"
-                  aria-label="Search students in this batch"
+                  placeholder="Search employees"
+                  aria-label="Search employees in this batch"
                   autoComplete="off"
                 />
               ) : null}
               {count === 0 ? (
-                <p className={styles.mutedLine}>No students yet.</p>
+                <p className={styles.mutedLine}>No employees yet.</p>
               ) : shownStudents.length === 0 ? (
                 <p className={styles.mutedLine}>Nobody matches your search.</p>
               ) : (
@@ -410,7 +410,7 @@ export default function BatchDetails({ batch, initialMode, onClose, onSaved, onG
                 onClick={() => setDialog({ type: "students" })}
                 disabled={!trainer || full || busyPeople}
               >
-                Add students
+                Add employees
               </button>
               {!trainer ? <p className={styles.hint}>Add a trainer first.</p> : null}
               {trainer && full ? <p className={styles.hint}>This batch is full.</p> : null}

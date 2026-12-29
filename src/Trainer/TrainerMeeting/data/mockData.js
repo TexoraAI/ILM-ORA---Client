@@ -116,7 +116,7 @@ export const instantMeetings = [
   },
   {
     id: "im3",
-    title: "Student Doubt Session",
+    title: "Employee Doubt Session",
     meetingId: "128 456 9921",
     when: "Yesterday, 04:30 PM",
     duration: "30 mins",
@@ -198,7 +198,7 @@ export const sharedWithMe = [
 export const reminders = [
   { id: 1, title: "Prepare slides for React session", due: "Sat, Aug 23, 2026 · 09:00 AM", done: false, urgency: "In 10 mins" },
   { id: 2, title: "Review JavaScript workshop materials", due: "Sat, Aug 23, 2026 · 10:00 AM", done: false, urgency: "In 1 hour" },
-  { id: 3, title: "Send assignment to students", due: "Sat, Aug 23, 2026 · 01:30 PM", done: false, urgency: "In 4 hours" },
+  { id: 3, title: "Send assignment to employees", due: "Sat, Aug 23, 2026 · 01:30 PM", done: false, urgency: "In 4 hours" },
   { id: 4, title: "Follow up with John on progress", due: "Sun, Aug 24, 2026 · 11:00 AM", done: false, urgency: "Tomorrow" },
   { id: 5, title: "Weekly report submission", due: "Mon, Aug 25, 2026 · 06:00 PM", done: false, urgency: "In 2 days" },
   { id: 6, title: "Mentor meeting preparation", due: "Tue, Aug 26, 2026 · 09:00 AM", done: false, urgency: "In 3 days" },

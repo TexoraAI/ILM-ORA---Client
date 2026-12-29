@@ -6,7 +6,7 @@
 // backend endpoints for each tab are ready — every page reads from here.
 
 export const currentUser = {
-  name: "Student Imam",
+  name: "Employee Imam",
   email: "imam@ilmora.ai",
   initials: "TI",
 };
@@ -116,7 +116,7 @@ export const instantMeetings = [
   },
   {
     id: "im3",
-    title: "Student Doubt Session",
+    title: "Employee Doubt Session",
     meetingId: "128 456 9921",
     when: "Yesterday, 04:30 PM",
     duration: "30 mins",
@@ -134,7 +134,7 @@ export const emails = [
     id: 1,
     from: "John Doe",
     subject: "Question about JavaScript Workshop",
-    preview: "Hello Student, I have a question about the upcoming workshop...",
+    preview: "Hello Employee, I have a question about the upcoming workshop...",
     time: "09:30 AM",
     unread: true,
     folder: "Inbox",
@@ -143,7 +143,7 @@ export const emails = [
     id: 2,
     from: "Sarah Johnson",
     subject: "React Live Session Materials",
-    preview: "Hi Student, Please share the materials for today's session.",
+    preview: "Hi Employee, Please share the materials for today's session.",
     time: "08:15 AM",
     unread: true,
     folder: "Inbox",
@@ -198,7 +198,7 @@ export const sharedWithMe = [
 export const reminders = [
   { id: 1, title: "Prepare slides for React session", due: "Sat, Aug 23, 2026 · 09:00 AM", done: false, urgency: "In 10 mins" },
   { id: 2, title: "Review JavaScript workshop materials", due: "Sat, Aug 23, 2026 · 10:00 AM", done: false, urgency: "In 1 hour" },
-  { id: 3, title: "Send assignment to students", due: "Sat, Aug 23, 2026 · 01:30 PM", done: false, urgency: "In 4 hours" },
+  { id: 3, title: "Send assignment to employees", due: "Sat, Aug 23, 2026 · 01:30 PM", done: false, urgency: "In 4 hours" },
   { id: 4, title: "Follow up with John on progress", due: "Sun, Aug 24, 2026 · 11:00 AM", done: false, urgency: "Tomorrow" },
   { id: 5, title: "Weekly report submission", due: "Mon, Aug 25, 2026 · 06:00 PM", done: false, urgency: "In 2 days" },
   { id: 6, title: "Mentor meeting preparation", due: "Tue, Aug 26, 2026 · 09:00 AM", done: false, urgency: "In 3 days" },
