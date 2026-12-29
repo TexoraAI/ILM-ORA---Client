@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import RoleGuard from "@/components/RoleGuard";
+import OrgLogo from "@/components/OrgLogo";
 import auth from "@/auth";
 import authService from "@/services/authService";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -58,7 +59,10 @@ export default function GroupManagerLayout({ children }) {
     <RoleGuard allowedRoles={["GROUP_ADMIN"]} strict>
       <div className="min-h-screen bg-white text-gray-900">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-          <Link href="/group-manager" className="font-semibold">Group Manager</Link>
+          <Link href="/group-manager" className="flex items-center gap-3 font-semibold">
+            <OrgLogo fallback={<span className="font-serif text-lg font-bold"><span className="text-green-600">ILM</span> <span className="text-orange-500">ORA</span></span>} />
+            <span>Group Manager</span>
+          </Link>
           <div className="flex gap-4">
             <button type="button" aria-expanded={showPassword} onClick={() => setShowPassword((v) => !v)}>Change password</button>
             <button type="button" onClick={logout}>Logout</button>
