@@ -6,6 +6,7 @@ import { useStaff } from "../StaffContext";
 import { STAFF_MOCK } from "../data/mockFlag";
 import DashboardPage from "../manager/DashboardPage";
 import RealSalesDashboard from "./RealSalesDashboard";
+import SuperLeadCounts from "./SuperLeadCounts";
 import styles from "../manager/manager.module.css";
 
 function Fallback() {
@@ -19,7 +20,15 @@ function Fallback() {
 }
 
 export default function LiveDashboard() {
-  const { isManager } = useStaff();
+  const { isManager, isSuperAdmin } = useStaff();
+  if (!STAFF_MOCK && isSuperAdmin) {
+    return (
+      <>
+        <SuperLeadCounts />
+        {isManager ? <Suspense fallback={<Fallback />}><DashboardPage /></Suspense> : <RealSalesDashboard />}
+      </>
+    );
+  }
   if (STAFF_MOCK || isManager) return <Suspense fallback={<Fallback />}><DashboardPage /></Suspense>;
   return <RealSalesDashboard />;
 }

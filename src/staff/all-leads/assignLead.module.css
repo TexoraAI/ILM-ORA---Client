@@ -1,0 +1,56 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.list legend {
+  margin-bottom: 8px;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--sx-border-e5e7eb, #e5e7eb);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.person:has(input:checked) {
+  border-color: #7c3aed;
+}
+.person:has(input:disabled) {
+  cursor: default;
+}
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-color-111827, #111827);
+}
+.meta {
+  font-size: 13px;
+  color: var(--sx-color-6b7280, #6b7280);
+}
+.current {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-color-374151, #374151);
+}
+.fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.open {
+  margin-left: auto;
+}

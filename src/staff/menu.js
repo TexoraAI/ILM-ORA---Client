@@ -272,6 +272,9 @@ export const staffMenu = [
     title: "Super admin",
     show: (ctx) => ctx.isSuperAdmin,
     items: [
+      // View-only list of every lead (GET /sales/all-leads). Live mode only: sample mode already has "All leads".
+      real(newItem("all-leads", "Leads", "/staff/sales/all-leads", Users, null, "All leads. View only."), (ctx) => !STAFF_MOCK && ctx.isSuperAdmin),
+      real(newItem("sales-team", "Sales team", "/staff/sales/sales-team", UsersRound, null, "Sales staff and their open leads."), (ctx) => !STAFF_MOCK && ctx.isSuperAdmin),
       {
         key: "provisioning",
         label: "Provisioning",
@@ -283,10 +286,13 @@ export const staffMenu = [
       },
       // Live mode: always listed; a 404 (discount approval off) shows the "switched off" box on the page.
       real(newItem("discount-approvals", STAFF_MOCK ? "Approvals (above 20%)" : "Discount approvals", "/staff/admin/approvals", Percent, null, "Discounts above 20% waiting for approval.")),
-      real(newItem("staff-users", "Staff", "/staff/admin/staff", UserCog, null, "Staff accounts.")),
+      // Staff, Add staff and Roles and control are hidden from the Sales CRM panel: staff are managed from
+      // "Staff & Roles" in the main Super admin sidebar. Only the super admin could see these three, so no
+      // other role changes. Their routes (/staff/admin/staff, /add-staff, /roles) are kept.
+      // real(newItem("staff-users", "Staff", "/staff/admin/staff", UserCog, null, "Staff accounts.")),
       // Sample mode: the sample Add staff form. Live mode: the Staff screen opens its real "New staff user" dialog (?new=1).
-      real(newItem("add-staff", "Add staff", STAFF_MOCK ? "/staff/admin/add-staff" : "/staff/admin/staff?new=1", UserPlus, null, "Create a login. Pick the department, then the role.")),
-      real(newItem("roles", "Roles and control", "/staff/admin/roles", KeyRound, null, "What each role can do.")),
+      // real(newItem("add-staff", "Add staff", STAFF_MOCK ? "/staff/admin/add-staff" : "/staff/admin/staff?new=1", UserPlus, null, "Create a login. Pick the department, then the role.")),
+      // real(newItem("roles", "Roles and control", "/staff/admin/roles", KeyRound, null, "What each role can do.")),
       real(newItem("products", "Products", "/staff/admin/products", Package, null, "Products you sell.")),
       {
         key: "crm-settings",
@@ -491,7 +497,7 @@ const sampleModules = [
     key: "superadmin",
     label: "Super admin",
     icon: ShieldCheck,
-    sections: [{ title: "Main", keys: ["provisioning", "discount-approvals", "staff-users", "add-staff", "roles", "products", "crm-settings", "routing-rules", "admin-reports", "admin-health-checks", "activity-log"] }],
+    sections: [{ title: "Main", keys: ["sales-team", "provisioning", "discount-approvals", "staff-users", "add-staff", "roles", "products", "crm-settings", "routing-rules", "admin-reports", "admin-health-checks", "activity-log"] }],
   },
   {
     key: "demo",
@@ -675,12 +681,12 @@ const GROUP_ICON = {
 export const LIVE_DEMO_MENU = {
   SUPER_ADMIN: [
     ["Home", [["dashboard", "Dashboard"]]],
-    ["Leads and deals", [["discount-approvals", "Discount approvals"]]],
+    ["Leads and deals", [["all-leads", "Leads"], ["discount-approvals", "Discount approvals"]]],
     ["Activities", [["given-tasks", "Tasks"]]],
     ["Communication", [["team-messages", "Team messages"]]],
     ["Customers", [["provisioning", "Provisioning"]]],
     ["Reports", [["admin-reports", "Reports"]]],
-    ["Team", [["staff-users", "Staff"], ["add-staff", "Add staff"], ["roles", "Roles and control"]]],
+    ["Team", [["sales-team", "Sales team"], ["staff-users", "Staff"], ["add-staff", "Add staff"], ["roles", "Roles and control"]]],
     ["Admin", [["admin-health-checks", "Health checks"], ["products", "Products"], ["routing-rules", "Routing rules"], ["crm-settings", "CRM settings"], ["activity-log", "Activity log"]]],
   ],
   SALES_MANAGER: [

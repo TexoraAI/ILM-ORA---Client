@@ -4,6 +4,7 @@
 // Block/unblock uses PATCH /auth/users/{id}/block (not in backend_ref, see staffAdminApi.js).
 // Resend set-password uses POST /auth/admin/users/{id}/resend-set-password.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Plus, Search, Pencil, Ban, CheckCircle2, Users, UserCheck, UserX, ShieldCheck, Plane, Trash2, Mail } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -12,7 +13,7 @@ import {
   listStaffRoles, setStaffBlocked, productLabel,
   getStaffStatus, setStaffAway, blockStaff, unblockStaff, removeStaff, summarizeReassigned, AWAY_REASON_MAX,
 } from "./staffAdminApi";
-import { getStaffDirectory } from "@/staff/admin/adminViewApi";
+import { getStaffDirectory, getRolesSummary } from "@/staff/admin/adminViewApi";
 import { LoadError } from "@/staff/shared/apiUi";
 import { getServerMessage } from "@/staff/leads/leadsApi";
 import StaffUserDialog from "./StaffUserDialog";
@@ -67,6 +68,7 @@ function StaffUsersScreen() {
   const [errorStatus, setErrorStatus] = useState(0);
   const [ready, setReady] = useState(false); // the address (?q=, ?edit=) has been read
   const [rolesLoaded, setRolesLoaded] = useState(false);
+  const [roleCounts, setRoleCounts] = useState(null); // null = loading, false = failed, else { code: staffCount }
   const pendingEdit = useRef(null); // id from ?edit=, opened once its row is on screen
   const pendingNew = useRef(false); // set by ?new=1, opens the New staff user dialog once
   const loadSeq = useRef(0);
@@ -220,6 +222,16 @@ function StaffUsersScreen() {
     getStaffStatus().then(() => live && setLifecycle(true), () => live && setLifecycle(false));
     return () => { live = false; };
   }, []);
+
+  // Staff count per role. Read again whenever the list is re-read (after create, edit or remove).
+  useEffect(() => {
+    let live = true;
+    getRolesSummary().then(
+      (r) => live && setRoleCounts(Object.fromEntries((Array.isArray(r) ? r : []).map((x) => [x.code, x.staffCount]))),
+      () => live && setRoleCounts(false),
+    );
+    return () => { live = false; };
+  }, [users]);
 
   // Open the edit panel asked for in the address, once the person and the roles are loaded.
   useEffect(() => {
@@ -380,7 +392,11 @@ function StaffUsersScreen() {
                     const canAct = !isSuperAdminRow(u) && !isOwnRow(u, currentUser);
                     return (
                     <tr key={u.id} className={selectedId != null && String(selectedId) === String(u.id) ? styles.rowSelected : ""}>
-                      <td><div className={styles.name}>{u.name}</div></td>
+                      <td>
+                        <div className={styles.name}>
+                          {isSuperAdminRow(u) ? u.name : <Link className={styles.linkBtn} href={`/superadmin/staff/${u.id}`}>{u.name || u.email}</Link>}
+                        </div>
+                      </td>
                       <td><div className={styles.sub}>{u.email}</div></td>
                       <td>
                         <div className={styles.chips}>
@@ -469,6 +485,9 @@ function StaffUsersScreen() {
                 {roles.map((r) => (
                   <div key={r.code} className={styles.roleCard}>
                     <span className={styles.name}>{r.name || r.code}</span> <span className={styles.sub}>({r.code})</span>
+                    <div className={styles.sub}>
+                      {roleCounts === null ? "Counting staff…" : roleCounts === false ? "Staff count not available" : `Staff with this role: ${roleCounts[r.code] ?? 0}`}
+                    </div>
                     {r.description && <div className={styles.sub}>{r.description}</div>}
                     <div className={styles.perms}>
                       {(r.permissions || []).length === 0 && <span className={styles.sub}>No permissions</span>}

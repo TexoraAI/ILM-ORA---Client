@@ -116,30 +116,34 @@ const NAV = [
         icon: ic.organizations,
         permission: PERMISSIONS.VIEW_ORGANIZATIONS,
       },
-      {
-        label: "Staff",
-        path: "/superadmin/staff",
-        icon: ic.user,
-        permission: null,
-      },
-      {
-        label: "Tenants",
-        path: "/superadmin/tenants",
-        icon: ic.organizations,
-        permission: null,
-      },
-      {
-        label: "Plan catalog",
-        path: "/superadmin/plan-catalog",
-        icon: ic.organizations,
-        permission: null,
-      },
-      {
-        label: "Sales CRM",
-        path: "/staff",
-        icon: ic.approvals,
-        permission: null,
-      },
+      // Hidden here: Staff moved to its own "Staff & Roles" heading below.
+      // {
+        // label: "Staff",
+        // path: "/superadmin/staff",
+        // icon: ic.user,
+        // permission: null,
+      // },
+      // Hidden: Tenants is not built yet. The /superadmin/tenants routes are kept.
+      // {
+        // label: "Tenants",
+        // path: "/superadmin/tenants",
+        // icon: ic.organizations,
+        // permission: null,
+      // },
+      // Hidden here: Plan catalog moved to the "Plans & Limits" heading below.
+      // {
+        // label: "Plan catalog",
+        // path: "/superadmin/plan-catalog",
+        // icon: ic.organizations,
+        // permission: null,
+      // },
+      // Hidden here: Sales CRM is now its own top-level item below.
+      // {
+        // label: "Sales CRM",
+        // path: "/staff",
+        // icon: ic.approvals,
+        // permission: null,
+      // },
       {
         label: "Assessment System",
         path: "/superadmin/assessment-system",
@@ -174,6 +178,41 @@ const NAV = [
   },
 
  
+
+  // Opens /staff, which shows the Sales CRM second sidebar.
+  {
+    type: "item",
+    label: "Sales CRM",
+    path: "/staff",
+    icon: ic.approvals,
+    permission: null,
+  },
+
+  {
+    type: "dropdown",
+    label: "Staff & Roles",
+    children: [
+      {
+        label: "Staff",
+        path: "/superadmin/staff",
+        icon: ic.user,
+        permission: null,
+      },
+    ],
+  },
+
+  {
+    type: "dropdown",
+    label: "Plans & Limits",
+    children: [
+      {
+        label: "Plan catalog",
+        path: "/superadmin/plan-catalog",
+        icon: ic.organizations,
+        permission: null,
+      },
+    ],
+  },
 
   {
     type: "item",
@@ -352,6 +391,8 @@ const SIDEBAR_W_COLLAPSED = 68;
 // (keeps the NAV config itself untouched).
 const GROUP_ICON = {
   "Access Management": ic.onboarding,
+  "Staff & Roles": ic.user,
+  "Plans & Limits": ic.organizations,
   "Landing Pages": ic.featuredPrograms,
   Settings: ic.settings,
 };

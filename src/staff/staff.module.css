@@ -1439,3 +1439,25 @@ a.bell:hover {
 /* FIX3B: keep buttons on screen at 100% zoom */
 .sidebar, .sxNav, .subnav { overscroll-behavior: contain; }
 .content :where(input, select, textarea, button, a), .sxContent :where(input, select, textarea, button, a) { scroll-margin-top: 80px; }
+
+/* Desktop: pin the Sales CRM sub sidebar to the edge of the main Super admin sidebar, whatever padding or
+   max width the page wrapper has (that space showed as a blank gap on the left of the sub sidebar).
+   1024px is where the main sidebar appears; below that nothing changes. */
+@media (min-width: 1024px) {
+  .sxWrap > .sxNav {
+    position: fixed;
+    left: var(--sa-sidebar-w, 232px);
+    top: calc(var(--nav-h, 56px) + env(safe-area-inset-top, 0px));
+    bottom: 0;
+    height: auto;
+    z-index: 20;
+    transition: left 0.2s ease, width 0.18s ease;
+  }
+  /* the sub sidebar no longer takes up room in the row, so the content leaves room for it */
+  .sxWrap > .sxContent {
+    margin-left: 208px;
+  }
+  .sxWrap > .sxNavCollapsed + .sxContent {
+    margin-left: 60px;
+  }
+}
