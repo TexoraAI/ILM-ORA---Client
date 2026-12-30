@@ -264,6 +264,20 @@ const authService = {
       .then((res) => res.data?.brandLogoUrl || "");
   },
 
+  // Organisation name for view-only members. Returns "" if the server sends none.
+  async getOrgName(orgId) {
+    for (const path of [`/organizations/${orgId}/branding`, `/organizations/${orgId}`]) {
+      try {
+        const { data } = await api.get(path, { skipAuthRedirect: true });
+        const name = data?.organizationName || data?.name;
+        if (name) return name;
+      } catch {
+        // Try the next source.
+      }
+    }
+    return "";
+  },
+
   // PUT full update (super admin edit org)
   updateOrganization(id, payload) {
     return api.put(`/organizations/${id}`, payload).then((res) => res.data);

@@ -5,6 +5,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useNavigate, useSearchParams } from "@/lib/routerCompat";
 import BillingPanel from "@/components/billing/BillingPanel";
 import { getOrgId, setOrgLogo, useOrgLogo } from "@/utils/orgLogo";
+import { isOrgViewOnly } from "@/utils/orgAccess";
 import { portalTitle } from "@/utils/portalName";
 import {
   User,
@@ -817,7 +818,7 @@ const Toast = ({ message, type, onClose }) => {
 
   return (
     <div
-            className={`fixed top-4 right-4 left-4 sm:left-auto sm:top-5 sm:right-5 z-[100000] flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl border shadow-xl text-sm font-medium ${colors}`}
+      className={`fixed top-4 right-4 left-4 sm:left-auto sm:top-5 sm:right-5 z-[100000] flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl border shadow-xl text-sm font-medium ${colors}`}
       style={{ animation: "slideIn 0.3s ease" }}
     >
       {type === "success" ? (
@@ -1838,7 +1839,8 @@ const ProfileInfoTab = ({
   startEditing = false,
 }) => {
   const navigate = useNavigate();
-  const [editing, setEditing] = useState(startEditing);
+  const viewOnly = isOrgViewOnly();
+  const [editing, setEditing] = useState(startEditing && !viewOnly);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(user.name);
   const [toast, setToast] = useState(null);
@@ -1864,7 +1866,7 @@ const [brandLogo, setBrandLogo] = useState(
   // Everyone else keeps their own role-specific logo.
   const isOrgAdmin = roleKey === "admin" || roleKey === "business";
   const orgLogo = useOrgLogo();
-  const shownLogo = isOrgAdmin ? orgLogo : brandLogo;
+  const shownLogo = isOrgAdmin || viewOnly ? orgLogo : brandLogo;
   const [logoSaving, setLogoSaving] = useState(false);
 
   // Editable Portal Name
@@ -2021,7 +2023,7 @@ window.dispatchEvent(
       showToast(url ? "Brand logo updated" : "Brand logo removed");
     } catch (error) {
       console.error("Brand logo save failed:", error);
-            // Never show raw server errors: they can contain the whole image or SQL.
+      // Never show raw server errors: they can contain the whole image or SQL.
       const message = error?.response?.data?.message;
       const readable =
         typeof message === "string" &&
@@ -2249,7 +2251,7 @@ if (onProfileUpdate) {
 
   return (
     <div className="space-y-5">
-      {showSwapModal && (
+      {showSwapModal && !viewOnly && (
         <SwapRoleModal
           currentRoleKey={roleKey}
           remaining={MAX_ROLE_CHANGES - roleChangeCount - 1}
@@ -2294,7 +2296,7 @@ if (onProfileUpdate) {
           </div>
         </div>
         <div className="flex gap-2">
-          {editing ? (
+          {viewOnly ? null : editing ? (
             <>
               <button
                 onClick={() => setEditing(false)}
@@ -2354,7 +2356,8 @@ if (onProfileUpdate) {
             </p>
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
-            <button
+            {!viewOnly && (
+<button
   type="button"
   disabled={!editing}
   onClick={(e) => {
@@ -2366,6 +2369,7 @@ if (onProfileUpdate) {
   <Upload className="w-3 h-3" />
   {profileImage ? "Change" : "Upload"}
 </button>
+)}
 
 {editing && profileImage && (
               <button
@@ -2423,7 +2427,8 @@ if (onProfileUpdate) {
             className="hidden"
           />
           <div className="flex flex-col items-end gap-1 shrink-0">
-            <button
+            {!viewOnly && (
+<button
   type="button"
   disabled={!editing || logoSaving}
   onClick={() => {
@@ -2434,6 +2439,7 @@ if (onProfileUpdate) {
               <Upload className="w-3 h-3" />
               {logoSaving ? "Saving..." : shownLogo ? "Change" : "Upload"}
             </button>
+)}
             {editing && shownLogo && (
               <button
                 type="button"
@@ -2471,7 +2477,7 @@ if (onProfileUpdate) {
             )}
           </div>
           <p className="text-[11px] text-gray-400 dark:text-slate-500 pl-1">
-            Click "Edit Profile" to change
+            {viewOnly ? "View only" : 'Click "Edit Profile" to change'}
           </p>
         </div>
 
@@ -4700,7 +4706,54 @@ const BusinessDetailsTab = ({ accent, returnTo, onProfileComplete }) => {
    MODIFIED: threads onProfileComplete down to whichever role tab is
    active, so the "first-time completion" redirect works regardless
    of which role's Details form the user is filling in. ── */
+const OrgDetailsView = ({ returnTo }) => {
+  const navigate = useNavigate();
+  const orgLogo = useOrgLogo();
+  const [orgName, setOrgName] = useState("");
+
+  useEffect(() => {
+    const orgId = getOrgId();
+    if (!orgId || !hasAuthToken()) return;
+    let active = true;
+    authService.getOrgName(orgId).then((name) => active && setOrgName(name));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <div className="space-y-4">
+      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">
+        Organization Details
+      </h3>
+      <DetailField icon={Building2} label="Organization Name">
+        <StaticVal val={orgName} />
+      </DetailField>
+      <DetailField icon={Building2} label="Brand Logo">
+        {orgLogo ? (
+          <img src={orgLogo} alt="Brand Logo" className="w-20 h-20 object-contain" />
+        ) : (
+          <StaticVal val="ILM ORA (default)" />
+        )}
+      </DetailField>
+      {returnTo && (
+        <button
+          type="button"
+          onClick={() => {
+            syncProfileCompleted(true);
+            navigate(returnTo);
+          }}
+          className="px-5 py-2.5 rounded-xl text-sm text-white bg-rose-600"
+        >
+          Continue
+        </button>
+      )}
+    </div>
+  );
+};
+
 const DetailsTab = ({ accent, roleKey, returnTo, onProfileComplete }) => {
+  if (isOrgViewOnly()) return <OrgDetailsView returnTo={returnTo} />;
   if (roleKey === "trainer")
     return (
       <TrainerDetailsTab
@@ -5234,11 +5287,11 @@ const apiName =
 
   const tabs = [
   { id: "profile", label: "Profile Info", icon: User },
-  { id: "edit", label: "Edit Profile", icon: Edit3 },
+  ...(isOrgViewOnly() ? [] : [{ id: "edit", label: "Edit Profile", icon: Edit3 }]),
   {
     id: "details",
     label:
-      roleKey === "admin" || roleKey === "business"
+      roleKey === "admin" || roleKey === "business" || isOrgViewOnly()
         ? "Organization Details"
         : "Details",
     icon:
