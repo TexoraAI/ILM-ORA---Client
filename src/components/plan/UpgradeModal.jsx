@@ -17,6 +17,8 @@ import {
   Crown,
   Gem,
 } from "lucide-react";
+import authService from "@/services/authService";
+import { cleanGst, gstError } from "@/utils/gst";
 import planEntitlementService, {
   classifyPaymentError,
 } from "../../services/planEntitlementService";
@@ -450,6 +452,22 @@ export default function UpgradeModal({
 }) {
   const [selectedPlan, setSelectedPlan] = useState(availableTargetPlans?.[0]);
   const [durationMonths, setDurationMonths] = useState(1);
+  // Organisation upgrades need a GST number unless one is already saved.
+  const [gstNumber, setGstNumber] = useState("");
+  const [savedGst, setSavedGst] = useState(null); // null = still checking
+
+  useEffect(() => {
+    if (!isOpen || planType !== "org" || !orgId) return;
+    let active = true;
+    setSavedGst(null);
+    authService
+      .getOrgCapacity(orgId)
+      .then((data) => active && setSavedGst(data?.gstNumber || ""))
+      .catch(() => active && setSavedGst(""));
+    return () => {
+      active = false;
+    };
+  }, [isOpen, planType, orgId]);
   const [preview, setPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -528,8 +546,16 @@ export default function UpgradeModal({
 
   async function handleUpgrade() {
     if (!preview?.valid) return;
-    setPaying(true);
     setError(null);
+    const needsGst = planType === "org" && !savedGst;
+    if (needsGst) {
+      const message = gstError(gstNumber, selectedPlan);
+      if (message) {
+        setError(message);
+        return;
+      }
+    }
+    setPaying(true);
     setPriceNotice(null);
     setPricingDown(false);
     setStatusMessage("Preparing checkout...");
@@ -555,6 +581,7 @@ export default function UpgradeModal({
           purpose,
           referenceId,
           amount: preview.price,
+          gstNumber: needsGst ? cleanGst(gstNumber) : undefined,
         },
         idempotencyKey,
       );
@@ -770,6 +797,18 @@ export default function UpgradeModal({
           )}
         </div>
 
+        {planType === "org" && savedGst === "" && (
+          <label className="mb-3 block text-sm text-gray-600 dark:text-slate-300">
+            GST Number *
+            <input
+              value={gstNumber}
+              maxLength={15}
+              onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+              placeholder="15-character GSTIN"
+              className="mt-1 w-full rounded-lg border border-gray-300 dark:border-white/20 bg-transparent px-3 py-2"
+            />
+          </label>
+        )}
         {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
         {priceNotice && (
           <p className="mb-3 text-sm text-amber-600 dark:text-amber-400">
@@ -799,7 +838,7 @@ export default function UpgradeModal({
 
         <button
           onClick={handleUpgrade}
-          disabled={!preview?.valid || paying || previewLoading}
+          disabled={!preview?.valid || paying || previewLoading || (planType === "org" && savedGst === null)}
           className="w-full rounded-xl bg-violet-600 hover:bg-violet-700 px-4 py-3 text-sm sm:text-base font-bold text-white shadow-lg shadow-violet-600/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {paying ? "Processing..." : "Upgrade Now"}

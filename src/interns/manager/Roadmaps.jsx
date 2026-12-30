@@ -11,6 +11,7 @@ import { PageHeader } from "../ui/parts";
 import ModuleList from "../ui/ModuleList";
 import { CanNote, Empty } from "../ui/states";
 import { useToast } from "../ui/toast";
+import { errorText, useAction } from "../hooks";
 
 const LEVELS = [["BEGINNER", "Beginner"], ["INTERMEDIATE", "Intermediate"], ["ADVANCED", "Advanced"]].map(([value, label]) => ({ value, label }));
 const whole = (v, max) => /^\d+$/.test(v.trim()) && +v >= 1 && +v <= max;
@@ -94,6 +95,19 @@ function Modules({ course, open, canEdit }) {
   );
 }
 
+// Never discards the draft. ASSUMPTION: the server accepts a new generation for a failed draft.
+function TryAgain({ course, reload }) {
+  const { busy, run } = useAction();
+  const toast = useToast();
+  return (
+    <Button size="sm" disabled={busy} onClick={() => run(async () => {
+      await api.generateCourse({ competencyId: course.competencyId, level: course.level, moduleCount: course.moduleCount || course.modules?.length || 8 });
+      toast("Generation started");
+      reload();
+    }, (e) => toast(errorText(e), "error"))}>Try again</Button>
+  );
+}
+
 // Asks again while the server is still writing. Stops after 5 minutes.
 function Poll({ on, reload }) {
   const [tries, setTries] = useState(0);
@@ -114,7 +128,7 @@ export default function Roadmaps({ onNavigate }) {
   const [shown, setShown] = useState([]);
   return (
     <>
-      <PageHeader title="Roadmaps" subtitle="One detailed course per competency." />
+      <PageHeader title="Roadmaps" subtitle="One course per competency." />
       <CanNote can={can} />
       <Loaded k="courses" load={api.getRoadmaps}>
         {({ courses, competencies }, reload) => {
@@ -131,13 +145,15 @@ export default function Roadmaps({ onNavigate }) {
                 const hasDraft = courses.some((x) => x.competencyId === c.competencyId && x.status === "DRAFT");
                 return (
                   <Box key={c.id} title={`${name}, version ${c.version}`}>
-                    <p className="mt-0 text-sm"><Badge tone={draft ? "warning" : "success"}>{draft ? "Draft" : "Published, locked"}</Badge> {LEVELS.find((l) => l.value === c.level)?.label}</p>
+                    <p className="mt-0 mb-3 flex flex-wrap items-center gap-2 text-sm"><Badge tone={draft ? "warning" : "success"}>{draft ? "Draft" : "Published, locked"}</Badge> {LEVELS.find((l) => l.value === c.level)?.label}</p>
+                    {!draft && <p className="mt-0 mb-3 text-sm">Locked. Use 'Add more modules' to make a new version.</p>}
                     {c.generationStatus === "RUNNING" && <p role="status" className="text-sm">Writing the modules. This can take a few minutes.</p>}
-                    {c.generationStatus === "FAILED" && <p role="alert" className="text-sm">Generation failed. Discard this draft and try again.</p>}
+                    {c.generationStatus === "FAILED" && <p role="alert" className="mt-0 mb-3 break-words text-sm text-(--im-danger)">Generation failed. {c.generationError || c.errorMessage || "The server did not say why."}</p>}
                     <Actions>
+                      {can("MANAGE_ROADMAPS") && draft && c.generationStatus === "FAILED" && <TryAgain course={c} reload={reload} />}
                       {ready && <Button size="sm" variant="secondary" aria-expanded={shown.includes(c.id)} onClick={() => setShown(shown.includes(c.id) ? shown.filter((x) => x !== c.id) : [...shown, c.id])}>{shown.includes(c.id) ? "Hide modules" : "Show modules"}</Button>}
                       {can("MANAGE_ROADMAPS") && draft && ready && <Button size="sm" onClick={() => setDialog({ kind: "publish", course: c })}>Publish</Button>}
-                      {can("MANAGE_ROADMAPS") && draft && c.generationStatus !== "RUNNING" && <Button size="sm" variant="secondary" onClick={() => setDialog({ kind: "discard", course: c })}>Discard draft</Button>}
+                      {can("MANAGE_ROADMAPS") && draft && c.generationStatus !== "RUNNING" && <span className="ml-auto pl-4"><Button size="sm" variant="danger" onClick={() => setDialog({ kind: "discard", course: c })}>Discard draft</Button></span>}
                       {can("MANAGE_ROADMAPS") && !draft && !hasDraft && <Button size="sm" variant="secondary" onClick={() => setDialog({ kind: "version", course: c })}>Add more modules (new version)</Button>}
                     </Actions>
                     {ready && shown.includes(c.id) && <Modules course={c} open={setDialog} canEdit={can("MANAGE_ROADMAPS")} />}

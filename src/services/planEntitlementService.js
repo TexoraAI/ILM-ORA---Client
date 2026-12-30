@@ -83,13 +83,13 @@ const planEntitlementService = {
   // idempotencyKey: generate a fresh uuid per attempt (crypto.randomUUID()),
   // so a retried click never double-charges.
   initiatePayment(
-    { userId, orgId = null, purpose, referenceId, amount },
+    { userId, orgId = null, purpose, referenceId, amount, gstNumber },
     idempotencyKey,
   ) {
     return api
       .post(
         "/payments/initiate",
-        { userId, orgId, purpose, referenceId, amount },
+        { userId, orgId, purpose, referenceId, amount, gstNumber },
         { headers: { "Idempotency-Key": idempotencyKey } },
       )
       .then((res) => res.data);

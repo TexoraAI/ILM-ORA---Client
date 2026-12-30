@@ -14,6 +14,7 @@ import BreadcrumbNavigation from "../components/layout/navigation/BreadcrumbNavi
 // IMPORTANT: use the SAME import path that OrganizationPage.jsx uses for authService
 // (there it is "../../services/authService"). Adjust the ../ count if needed.
 import authService from "../../services/authService";
+import { cleanGst, gstError, isPaidPlan } from "../../utils/gst";
 
 const ORG_FONT =
   "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -206,6 +207,8 @@ const INITIAL_FORM = {
   name:         "",
   domain:       "",
   industry:     "",
+  gstNumber:    "",
+  brandLogoUrl: "",
   industryOther: "",   // custom industry name when "Other" is chosen
   location:     "",
   contactEmail: "",
@@ -300,6 +303,8 @@ const NewOrganizationPage = () => {
 
   const [form,        setForm]        = useState(INITIAL_FORM);
   const [errors,      setErrors]      = useState({});
+  const [createdId,   setCreatedId]   = useState("");
+  const [step,        setStep]        = useState(0);
   const [loading,     setLoading]     = useState(false);
   const [success,     setSuccess]     = useState(false);
   // const [inviteSent,  setInviteSent]  = useState(true);
@@ -356,6 +361,7 @@ const NewOrganizationPage = () => {
   // -- Validation (pure: returns an errors object, does not set state) --
   const validate = () => {
     const e = {};
+    if (gstError(form.gstNumber, form.plan)) e.gstNumber = gstError(form.gstNumber, form.plan);
     if (!form.name.trim())         e.name         = "Organization name is required";
     if (!form.domain.trim())       e.domain       = "Domain is required";
     if (!form.contactEmail.trim()) e.contactEmail = "Contact email is required";
@@ -391,6 +397,31 @@ const NewOrganizationPage = () => {
 
   // Create button is enabled only when nothing is missing
   const remaining = Object.keys(validate()).length;
+
+  // Fields checked before leaving each card.
+  const STEP_FIELDS = [
+    ["name", "domain", "contactEmail", "industry", "industryOther"],
+    ["adminName", "adminEmail"],
+    ["products"],
+    ["gstNumber", "planExpiry"],
+    ["maxStudents", "maxTrainers"],
+  ];
+  const lastStep = STEP_FIELDS.length - 1;
+  const goToStep = (next) => {
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const handleContinue = () => {
+    const all = validate();
+    const found = Object.fromEntries(
+      STEP_FIELDS[step].filter((key) => all[key]).map((key) => [key, all[key]]),
+    );
+    if (Object.keys(found).length > 0) {
+      setErrors((prev) => ({ ...prev, ...found }));
+      return;
+    }
+    goToStep(step + 1);
+  };
   const canSubmit = remaining === 0 && !loading;
 
   // A past expiry date is flagged immediately while typing/picking
@@ -430,7 +461,7 @@ const NewOrganizationPage = () => {
     });
     setErrors((prev) => {
       const next = { ...prev, [key]: "" };
-      if (key === "plan") next.planExpiry = "";
+      if (key === "plan") { next.planExpiry = ""; next.gstNumber = ""; }
       if (key === "industry") next.industryOther = "";
       return next;
     });
@@ -455,6 +486,25 @@ const NewOrganizationPage = () => {
     setErrors((prev) => ({ ...prev, products: "" }));
   };
 
+  const handleLogo = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    let message = "";
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
+      message = "Upload a PNG, JPG or WEBP image";
+    else if (file.size > 2 * 1024 * 1024) message = "Logo must be 2 MB or less";
+    if (message) {
+      setErrors((prev) => ({ ...prev, brandLogoUrl: message }));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => set("brandLogoUrl", reader.result);
+    reader.onerror = () =>
+      setErrors((prev) => ({ ...prev, brandLogoUrl: "Could not read the image" }));
+    reader.readAsDataURL(file);
+  };
+
   const copyText = async (text, which) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -470,6 +520,8 @@ const NewOrganizationPage = () => {
     const e = validate();
     if (Object.keys(e).length > 0) {
       setErrors(e);
+      const wrong = STEP_FIELDS.findIndex((keys) => keys.some((key) => e[key]));
+      if (wrong >= 0) setStep(wrong);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -501,6 +553,8 @@ const NewOrganizationPage = () => {
               adminName:    form.adminName.trim(),
         adminEmail:   form.adminEmail.trim(),
         // [{ product: "lms", roles: ["student","trainer"] }, ...]
+        gstNumber:    cleanGst(form.gstNumber) || null,
+        brandLogoUrl: form.brandLogoUrl || null,
         products: Object.entries(form.products).map(([product, roles]) => ({
           product,
           roles,
@@ -508,6 +562,7 @@ const NewOrganizationPage = () => {
       };
 
       const res = await authService.createOrganizationWithAdmin(payload);
+      setCreatedId(res?.organization?.id || "");
 
       // const sent = res?.inviteEmailSent !== false;
       // setInviteSent(sent);
@@ -528,7 +583,7 @@ const NewOrganizationPage = () => {
 
       setSuccess(true);
       // Auto-redirect only when there is no code/link to copy
-      if (sent && !code && !link) {
+      if (sent && !code && !link && !res?.organization?.id) {
         redirectTimer.current = setTimeout(() => navigate("/superadmin/organizations"), 1800);
       }
     } catch (err) {
@@ -604,6 +659,14 @@ const NewOrganizationPage = () => {
         <Icon name={inviteSent ? "check" : "alert"} size={56} color={inviteSent ? "#10b981" : "#d97706"} />
         {/* <div style={{ fontSize: 18, fontWeight: 800, color: txtMain }}>Organization created</div> */}
                 <div style={{ fontSize: 18, fontWeight: 800, color: txtMain }}>Organization created</div>
+        {createdId && (
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "center", fontSize: 13, color: txtSub }}>
+            <span>Organization ID: <code style={{ color: txtMain }}>{createdId}</code></span>
+            <button type="button" onClick={() => copyText(createdId, "orgId")}>
+              {copied === "orgId" ? "Copied" : "Copy"}
+            </button>
+          </div>
+        )}
         {inviteCard}
         {inviteSent ? (
           <>
@@ -611,10 +674,10 @@ const NewOrganizationPage = () => {
               A set-password email was sent to {form.adminEmail.trim()}.
             </div>
             {/* <div style={{ fontSize: 12, color: txtSub }}>Redirecting to organizations list...</div> */}
-                        {!inviteInfo && (
+                        {!inviteInfo && !createdId && (
               <div style={{ fontSize: 12, color: txtSub }}>Redirecting to organizations list...</div>
             )}
-            {inviteInfo && (
+            {(inviteInfo || createdId) && (
               <button
                 onClick={() => navigate("/superadmin/organizations")}
                 style={{
@@ -688,7 +751,7 @@ const NewOrganizationPage = () => {
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
           {/* Basic Info */}
-          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px" }}>
+          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px", display: step === 0 ? undefined : "none" }}>
             <SectionHeader icon="building" title="Basic Information" txtMain={txtMain} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
               <Field label="Organization Name" required error={errors.name}>
@@ -775,7 +838,7 @@ const NewOrganizationPage = () => {
           </div>
 
           {/* Organization Admin */}
-          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px" }}>
+          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px", display: step === 1 ? undefined : "none" }}>
             <SectionHeader icon="user" title="Organization Admin" txtMain={txtMain} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
               <Field label="Admin Name" required error={errors.adminName}>
@@ -803,7 +866,7 @@ const NewOrganizationPage = () => {
           </div>
 
                 {/* Products & Roles */}
-          <div style={{ background: cardBg, border: `1px solid ${errors.products ? "#ef4444" : cardBdr}`, borderRadius: 14, padding: "22px 24px" }}>
+          <div style={{ background: cardBg, border: `1px solid ${errors.products ? "#ef4444" : cardBdr}`, borderRadius: 14, padding: "22px 24px", display: step === 2 ? undefined : "none" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
               <SectionHeader icon="clipboard" title="Products & Roles" txtMain={txtMain} />
               <span style={{
@@ -969,8 +1032,31 @@ const NewOrganizationPage = () => {
           </div>
 
           {/* Plan & Status */}
-          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px" }}>
+          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px", display: step === 3 ? undefined : "none" }}>
             <SectionHeader icon="clipboard" title="Plan & Status" txtMain={txtMain} />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 14 }}>
+              <Field label="GST Number" required={isPaidPlan(form.plan)} error={errors.gstNumber}>
+                <input
+                  value={form.gstNumber}
+                  maxLength={15}
+                  placeholder={isPaidPlan(form.plan) ? "15-character GSTIN" : "Optional"}
+                  onChange={(e) => set("gstNumber", e.target.value.toUpperCase())}
+                  style={inputStyle(errors.gstNumber)}
+                  {...focusProps(errors.gstNumber)}
+                />
+              </Field>
+              <Field label="Company Brand Logo" error={errors.brandLogoUrl} hint="PNG, JPG or WEBP, max 2 MB" hintColor={txtSub}>
+                <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  {form.brandLogoUrl && (
+                    <img src={form.brandLogoUrl} alt="Brand logo preview" style={{ width: 48, height: 48, objectFit: "contain" }} />
+                  )}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} />
+                  {form.brandLogoUrl && (
+                    <button type="button" onClick={() => set("brandLogoUrl", "")}>Remove</button>
+                  )}
+                </div>
+              </Field>
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
 
               {/* Plan selector */}
@@ -1075,7 +1161,7 @@ const NewOrganizationPage = () => {
           </div>
 
           {/* Limits */}
-          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px" }}>
+          <div style={{ background: cardBg, border: `1px solid ${cardBdr}`, borderRadius: 14, padding: "22px 24px", display: step === 4 ? undefined : "none" }}>
             <SectionHeader icon="sliders" title="Usage Limits" txtMain={txtMain} />
             <div style={{ fontSize: 12, color: txtSub, marginBottom: 14, lineHeight: 1.5 }}>
               Pre-filled from the {PLAN_CONFIG[form.plan].label} plan, which also allows up to{" "}
@@ -1118,10 +1204,10 @@ const NewOrganizationPage = () => {
               justifyContent: "space-between", gap: 12, flexWrap: "wrap",
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 600, color: canSubmit ? "#059669" : txtSub }}>
-              {canSubmit
-                ? "All required details are filled. Ready to create."
-                : `${remaining} required ${remaining === 1 ? "item" : "items"} left to fill.`}
+            <div style={{ fontSize: 12, fontWeight: 600, color: txtSub }}>
+              Step {step + 1} of {lastStep + 1}
+              {step === lastStep && !canSubmit &&
+                ` · ${remaining} required ${remaining === 1 ? "item" : "items"} left to fill.`}
             </div>
 
             <div style={{ display: "flex", gap: 10 }}>
@@ -1136,6 +1222,26 @@ const NewOrganizationPage = () => {
               >
                 Cancel
               </button>
+              {step > 0 && (
+                <button
+                  type="button"
+                  onClick={() => goToStep(step - 1)}
+                  disabled={loading}
+                  style={{ padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 600, background: "transparent", color: txtSub, border: `1px solid ${cardBdr}`, cursor: "pointer" }}
+                >
+                  Previous
+                </button>
+              )}
+              {step < lastStep && (
+                <button
+                  type="button"
+                  onClick={handleContinue}
+                  style={{ padding: "9px 22px", borderRadius: 8, fontSize: 13, fontWeight: 700, background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "#fff", border: "none", cursor: "pointer" }}
+                >
+                  Continue
+                </button>
+              )}
+              {step === lastStep && (
               <button
                 type="button"
                 onClick={handleSubmit}
@@ -1169,6 +1275,7 @@ const NewOrganizationPage = () => {
                   </>
                 )}
               </button>
+              )}
             </div>
           </div>
         </div>

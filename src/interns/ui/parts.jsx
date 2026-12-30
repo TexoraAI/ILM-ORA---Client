@@ -1,10 +1,12 @@
 "use client";
+import { useContext } from "react";
 import { usePathname } from "next/navigation";
 import { Badge, Panel } from "@/design-system";
 import { iconFor } from "../shell/menu";
 import ResponsiveTable from "@/design-system/responsive/ResponsiveTable";
 import ScrollTabs from "@/design-system/responsive/ScrollTabs";
 import { Empty } from "./states";
+import { SrContext, srColumn } from "./data";
 
 // Small label, large coloured title, subtitle. The label comes from the address.
 const STUDIO = { manager: "Manager studio", observer: "Observer studio", intern: "Intern studio" };
@@ -53,13 +55,15 @@ const cell = (value, onNavigate, name) => {
   return <Badge tone={value.tone}>{value.label}</Badge>;
 };
 
-export const DataBox = ({ title, columns, rows, onNavigate }) => (
-  <Panel title={title} style={{ marginBottom: 14 }}>
-    {rows.length === 0 ? <Empty /> : (
-      <ResponsiveTable rows={rows} columns={columns.map((c) => ({ ...c, render: (r) => cell(r[c.key], onNavigate, r[columns[0].key]) }))} />
-    )}
-  </Panel>
-);
+export function DataBox({ title, columns, rows, onNavigate, empty, noSr }) {
+  const sr = useContext(SrContext) && !noSr;
+  const shown = columns.map((c) => ({ ...c, render: (r) => cell(r[c.key], onNavigate, r[columns[0].key]) }));
+  return (
+    <Panel title={title} style={{ marginBottom: 14 }}>
+      {rows.length === 0 ? <Empty title={empty} /> : <ResponsiveTable rows={rows} columns={sr ? [srColumn(), ...shown] : shown} />}
+    </Panel>
+  );
+}
 
 export const Tabs = ({ tabs, value, onChange, label }) => (
   <ScrollTabs ariaLabel={label} tabs={tabs} value={value} onChange={onChange} style={{ marginBottom: 14 }} />

@@ -2728,6 +2728,7 @@ import {
 import OrganizationDetailsPage from "./OrganizationDetailsPage";
 import { useNavigate } from "@/lib/routerCompat";
 import authService from "../../services/authService";
+import { cleanGst, gstError } from "../../utils/gst";
 import userService from "../../services/userService";
 import { useTheme } from "../context/ThemeContext";
 // Shared closed-organization rules (adjust the path if orgClosed.js lives elsewhere)
@@ -2785,7 +2786,7 @@ const STATUS_CONFIG = {
 };
 
 // One grid for the table header and every row (keeps columns aligned)
-const GRID_COLS = "minmax(0,2fr) minmax(0,1.1fr) minmax(0,.7fr) minmax(0,1.4fr) minmax(0,2.1fr)";
+const GRID_COLS = "minmax(0,1.7fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.6fr) minmax(0,1.3fr) minmax(0,1.9fr)";
 
 const LAYOUT_CSS = `
   .org-stat:hover { border-color:#6366f1 !important; }
@@ -3170,6 +3171,11 @@ const OrgDetailsPanel = ({
       setNotice("Please fix the highlighted fields.");
       return;
     }
+    const gstMessage = gstError(editForm.gstNumber, editForm.plan || "trial");
+    if (gstMessage) {
+      setNotice(gstMessage);
+      return;
+    }
     if (org.isDemo) {
       setNotice("Demo data: changes are not saved.");
       return;
@@ -3185,6 +3191,7 @@ const OrgDetailsPanel = ({
         city: cleanText(editForm.city),
         phone: cleanText(editForm.phone),
         plan: editForm.plan,
+        gstNumber: cleanGst(editForm.gstNumber) || null,
         status: editForm.status,
         managerName: cleanText(editForm.managerName),
         managerEmail: cleanText(editForm.managerEmail),
@@ -3375,6 +3382,7 @@ const OrgDetailsPanel = ({
                     city: org.city,
                     phone: org.phone,
                     plan: org.plan,
+                    gstNumber: org.gstNumber ?? capacity?.gstNumber ?? "",
                     status: org.status,
                     managerName: org.managerName,
                     managerEmail: org.managerEmail,
@@ -3596,6 +3604,17 @@ const OrgDetailsPanel = ({
                     </option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", textTransform: "uppercase", marginBottom: 3 }}>
+                  GST Number
+                </div>
+                <input
+                  value={editForm.gstNumber || ""}
+                  maxLength={15}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, gstNumber: e.target.value.toUpperCase() }))}
+                  style={{ width: "100%", padding: "6px 9px", borderRadius: 7, border: "1.5px solid #6366f140", fontSize: 12, background: "#6366f106", color: txtMain, outline: "none" }}
+                />
               </div>
 
               {/* Status dropdown */}
@@ -4115,6 +4134,17 @@ const OrgRow = ({
   onPurgeClick,
 }) => {
   const [hov, setHov] = useState(false);
+  const [idCopied, setIdCopied] = useState(false);
+  const copyId = async (event) => {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(String(org.id));
+      setIdCopied(true);
+      setTimeout(() => setIdCopied(false), 1800);
+    } catch (error) {
+      console.error("Copy failed", error);
+    }
+  };
   const statusCfg = statusBadgeFor(org);
   const rules = orgActionRules(org);
   const planCfg = PLAN_CONFIG[(org.plan || "trial").toLowerCase()] || {
@@ -4171,6 +4201,17 @@ const OrgRow = ({
       </div>
 
       {/* Status */}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+        <code title={org.id} style={{ fontSize: 11, color: txtSub, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+          {org.id}
+        </code>
+        <button type="button" onClick={copyId} style={{ fontSize: 11, color: "#6366f1", background: "none", border: "none", cursor: "pointer", flexShrink: 0 }}>
+          {idCopied ? "Copied" : "Copy"}
+        </button>
+      </div>
+
+      <div style={{ fontSize: 12, color: txtMain }}>{org.gstNumber || "—"}</div>
+
       <div>
         <Badge cfg={statusCfg} />
         {rules.showRestore && purgeCountdownText(org) && (
@@ -4871,7 +4912,7 @@ const OrganizationPage = () => {
             borderBottom: `1px solid ${border}`,
           }}
         >
-          {["Organization", "Status", "Plan", "Owner / Manager", "Actions"].map(
+          {["Organization", "Organization ID", "GST Number", "Status", "Plan", "Owner / Manager", "Actions"].map(
             (h) => (
               <div
                 key={h}

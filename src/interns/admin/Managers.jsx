@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/design-system";
-import { addManagerCompetency, createManager, deactivateManager, listCompetencies, listManagers, reactivateManager, resendInvite } from "../api/internApi";
+import { addManagerCompetency, createManager, deactivateManager, listCompetencies, listManagers, reactivateManager, resendInvite, updateManager } from "../api/internApi";
 import { DOMAINS, isEmail } from "../names";
 import { Actions, Box, Loaded, NameEmail, Table } from "../ui/data";
 import { FormDialog } from "../ui/dialog";
@@ -23,7 +23,15 @@ function Body({ managers, competencies, reload }) {
   const close = () => { setDialog(null); reload(); };
   const m = dialog?.manager;
   const others = m ? activeOf(managers).filter((x) => x.userId !== m.userId) : [];
-  const addable = m ? ready.filter((c) => !m.competencyIds.includes(c.id)) : [];
+  const addableFor = (person) => ready.filter((c) => !person.competencyIds.includes(c.id));
+  const addable = m ? addableFor(m) : [];
+  const [change, setChange] = useState({ name: "", competencyIds: [] });
+  // Keep what he has now in the list, also if archived, so it is not removed by mistake.
+  const editable = m ? competencies.filter((c) => (c.status === "READY" && !c.archived) || m.competencyIds.includes(c.id)) : [];
+  const changes = () => ({
+    ...(change.name.trim() !== m.name && { name: change.name.trim() }),
+    ...([...change.competencyIds].sort().join() !== [...m.competencyIds].sort().join() && { competencyIds: change.competencyIds }),
+  });
   return (
     <>
       <Box title="Create Intern Manager">
@@ -46,7 +54,10 @@ function Body({ managers, competencies, reload }) {
           { key: "teamCount", label: "Teams" },
           { key: "status", label: "Status", render: (r) => <PersonStatus person={r} /> },
           { key: "invite", label: "Invite", render: (r) => <ResendInvite person={r} send={(uid) => resendInvite("managers", uid)} reload={reload} /> },
-          { key: "add", label: "Add competency", render: (r) => (r.status === "ACTIVE" ? <Button variant="secondary" size="sm" aria-label={`Add competency to ${r.name}`} onClick={() => open("add", r)}>Add competency</Button> : "-") },
+          { key: "add", label: "Add competency", render: (r) => (r.status !== "ACTIVE" ? "-" : addableFor(r).length
+            ? <Button variant="secondary" size="sm" aria-label={`Add competency to ${r.name}`} onClick={() => open("add", r)}>Add competency</Button>
+            : <span className="text-xs opacity-70">No more to add</span>) },
+          { key: "edit", label: "Edit", render: (r) => <Button variant="secondary" size="sm" aria-label={`Edit ${r.name}`} onClick={() => { setChange({ name: r.name, competencyIds: r.competencyIds }); open("edit", r); }}>Edit</Button> },
           { key: "off", label: "Deactivate or Reactivate", render: (r) => (r.status === "ACTIVE" ? <Actions><Button variant="danger" size="sm" aria-label={`Deactivate ${r.name}`} onClick={() => open("off", r)}>Deactivate</Button></Actions> : <Actions><Button variant="secondary" size="sm" aria-label={`Reactivate ${r.name}`} onClick={() => open("on", r)}>Reactivate</Button></Actions>) },
         ]} />
       </Box>
@@ -54,7 +65,17 @@ function Body({ managers, competencies, reload }) {
         <FormDialog title={`Add competency to ${m.name}`} submitLabel="Add" onClose={close}
           validate={() => (value ? "" : "Choose a competency.")} onSubmit={async () => { await addManagerCompetency(m.userId, value); toast("Competency added"); }}>
           <SelectField label="Competency" value={value} onChange={setValue}
-            options={[{ value: "", label: addable.length ? "Choose" : "No other Ready competency" }, ...addable.map((c) => ({ value: c.id, label: `${c.name} (${DOMAINS[c.domain]})` }))]} />
+            options={[{ value: "", label: "Choose" }, ...addable.map((c) => ({ value: c.id, label: `${c.name} (${DOMAINS[c.domain]})` }))]} />
+        </FormDialog>
+      )}
+      {dialog?.type === "edit" && (
+        <FormDialog title={`Edit ${m.name}`} submitLabel="Save changes" onClose={close}
+          validate={() => (!change.name.trim() || !change.competencyIds.length ? "Enter a name and choose a competency." : Object.keys(changes()).length ? "" : "Nothing was changed.")}
+          onSubmit={async () => { await updateManager(m.userId, changes()); toast("Manager saved"); }}>
+          <TextField label="Full name" value={change.name} onChange={(v) => setChange((x) => ({ ...x, name: v }))} />
+          <p className="m-0 text-sm opacity-70">Email: {m.email} (cannot change)</p>
+          <CheckGroup label="Competencies handled" value={change.competencyIds} onChange={(v) => setChange((x) => ({ ...x, competencyIds: v }))}
+            groups={Object.entries(DOMAINS).map(([d, title]) => ({ title, options: editable.filter((c) => c.domain === d).map((c) => ({ value: c.id, label: c.name })) }))} />
         </FormDialog>
       )}
       {dialog?.type === "on" && (

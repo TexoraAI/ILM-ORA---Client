@@ -17379,6 +17379,32 @@ const DETAILS_CSS = `
   }
 `;
 
+// Existing organization UUID (read-only), GST number and brand logo.
+const OrgIdentity = ({ id, gstNumber, logo, color }) => {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (error) {
+      console.error("Copy failed", error);
+    }
+  };
+  return (
+    <div style={{ display: "flex", gap: 14, marginTop: 8, flexWrap: "wrap", alignItems: "center", fontSize: 12, color }}>
+      {logo && (
+        <img src={logo} alt="Company brand logo" style={{ height: 36, maxWidth: 140, objectFit: "contain" }} />
+      )}
+      <span>
+        Organization ID: <code>{id}</code>{" "}
+        <button type="button" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+      </span>
+      <span>GST Number: {gstNumber || "—"}</span>
+    </div>
+  );
+};
+
 const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = false, onOrgChanged, openUsersSignal = 0, footer = null, initialOrg = null, heroActions = null, heroCards = null }) => {
   const routeParams = useParams();
   const orgId = orgIdProp ?? routeParams?.orgId;
@@ -17938,6 +17964,12 @@ const OrganizationDetailsPage = ({ defaultTab, orgId: orgIdProp, embedded = fals
                 ))}
               </div>
             )}
+            <OrgIdentity
+              id={org.id ?? orgId}
+              gstNumber={org.gstNumber ?? capacity?.gstNumber}
+              logo={capacity?.brandLogoUrl}
+              color={txtSub}
+            />
             <div style={{ display: "flex", gap: 12, marginTop: 6, flexWrap: "wrap" }}>
               <span style={{ fontSize: 11, color: txtSub }}>
                 Created {formatDate(org.createdAt)}

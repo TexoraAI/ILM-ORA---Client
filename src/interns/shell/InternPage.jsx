@@ -31,6 +31,7 @@ import WeeklyKra from "../kra/WeeklyKra";
 import MyKra from "../kra/MyKra";
 import Certificate, { MyCertificate } from "../intern/Certificate";
 import InternShell from "./InternShell";
+import Profile from "./Profile";
 import ImRoot from "../ui/ImRoot";
 import { Deactivated, Empty, ErrorState, Loading, NoAccess } from "../ui/states";
 
@@ -59,7 +60,7 @@ function Allowed({ area, slug }) {
   const pages = ready && !blocked ? internPages(area, account.data) : [];
   // An intern who is still locked is sent to Entry Test.
   const locked = pages.length === 1 && pages[0].slug === "entry-test";
-  const redirect = locked && slug !== "entry-test" ? roleHref(area, "entry-test") : null;
+  const redirect = locked && slug !== "entry-test" && slug !== "profile" ? roleHref(area, "entry-test") : null;
   useEffect(() => { if (redirect) router.replace(redirect); }, [redirect, router]);
 
   if (account.status === "error") return plain(<ErrorState onRetry={account.retry} error={account.error} />);
@@ -71,7 +72,9 @@ function Allowed({ area, slug }) {
   const go = (href) => router.push(href);
   const Page = PAGES[`${area}/${slug}`];
   let body;
-  if (!page) body = <Empty title="Page not found" />;
+  // Profile is for every role, also for a locked intern. It is opened from the account menu.
+  if (slug === "profile") body = <Profile />;
+  else if (!page) body = <Empty title="Page not found" />;
   else if (Page) body = <Page onNavigate={go} />;
   else if (!slug) body = <Dashboard area={area} onNavigate={go} />;
   else body = <Empty title="Page not found" />;

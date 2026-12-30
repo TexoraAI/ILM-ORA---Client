@@ -16,6 +16,7 @@ import Library from "../library/Library";
 import KraCertificates from "../kra/KraCertificates";
 import ReportsHistory from "../reports/ReportsHistory";
 import ImRoot from "../ui/ImRoot";
+import { SrContext } from "../ui/data";
 import { Loading, NoAccess, Empty } from "../ui/states";
 
 // The shell reads the address, so pushState is enough (same as the shell's own menu).
@@ -45,7 +46,9 @@ function Section() {
 export default function AdminInternSection() {
   return (
     <ImRoot>
-      <Suspense fallback={<Loading />}><Section /></Suspense>
+      <SrContext.Provider value>
+        <Suspense fallback={<Loading />}><Section /></Suspense>
+      </SrContext.Provider>
     </ImRoot>
   );
 }

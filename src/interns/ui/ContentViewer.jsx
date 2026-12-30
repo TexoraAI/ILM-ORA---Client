@@ -1,6 +1,6 @@
 "use client";
 import { Badge } from "@/design-system";
-import ResponsiveModal from "@/design-system/responsive/ResponsiveModal";
+import { InternModal } from "./dialog";
 import { getContent } from "../api/internApi";
 import { Loaded } from "./data";
 
@@ -36,7 +36,7 @@ function FileView({ item, file, error }) {
 // Props: id (content id), onClose. Mount only while open. Shared with F4 and F5.
 export default function ContentViewer({ id, onClose }) {
   return (
-    <ResponsiveModal open onClose={onClose} title="View content">
+    <InternModal onClose={onClose} title="View content">
       <Loaded k={`content-${id}`} load={() => getContent(id)}>
         {({ item, file, fileError }) => (
           <div className="min-w-0 space-y-2 break-words text-sm">
@@ -50,6 +50,6 @@ export default function ContentViewer({ id, onClose }) {
           </div>
         )}
       </Loaded>
-    </ResponsiveModal>
+    </InternModal>
   );
 }

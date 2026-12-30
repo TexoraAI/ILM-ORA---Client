@@ -2,7 +2,7 @@
 // Same look as the existing portals: brand and portal name, sidebar with icons and groups, top header.
 // No search, notifications or courses: the gateway blocks those for these three roles (contract 2).
 import { useEffect, useState } from "react";
-import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, User, X } from "lucide-react";
 import { useAutoDarkMode } from "@/design-system";
 import { getMyName } from "../api/internApi";
 import { useLoad } from "../hooks";
@@ -43,7 +43,13 @@ export default function InternShell({ area, pages, slug, counts = {}, onNavigate
   const [open, setOpen] = useState(false); // phone drawer
   const [small, setSmall] = useState(false); // desktop: icons only
   const [dark, toggle] = useThemeToggle();
-  const name = useLoad(getMyName, "my-name").data || "";
+  const myName = useLoad(getMyName, "my-name");
+  const name = myName.data || "";
+  const { reload: renamed } = myName;
+  useEffect(() => {
+    window.addEventListener("im:profile", renamed);
+    return () => window.removeEventListener("im:profile", renamed);
+  }, [renamed]);
   const go = (href) => { setOpen(false); onNavigate(href); };
   useEffect(() => {
     if (!open) return undefined;
@@ -105,6 +111,7 @@ export default function InternShell({ area, pages, slug, counts = {}, onNavigate
             <div className="absolute right-0 mt-2 w-56 rounded-xl border border-(--sb-line) bg-(--sb-head) p-2 shadow-lg">
               <p className="m-0 truncate px-2 text-sm font-semibold">{name || "My account"}</p>
               <p className="m-0 px-2 pb-2 text-xs text-(--sb-muted)">{PORTAL[area]}</p>
+              <AppLink href={roleHref(area, "profile")} onNavigate={(href) => { document.activeElement?.closest("details")?.removeAttribute("open"); go(href); }} className={`${ICON_BUTTON} w-full justify-start no-underline`}><User size={16} />Profile</AppLink>
               <button type="button" className={`${ICON_BUTTON} w-full justify-start`} onClick={signOut}><LogOut size={16} />Sign out</button>
             </div>
           </details>

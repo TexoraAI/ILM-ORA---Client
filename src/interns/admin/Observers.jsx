@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/design-system";
-import { createObserver, listFlags, listInterns, listManagers, listObservers, resendInvite, setObserverActive } from "../api/internApi";
+import { createObserver, listFlags, listInterns, listManagers, listObservers, renameObserver, resendInvite, setObserverActive } from "../api/internApi";
 import { isEmail } from "../names";
 import { peopleHref } from "../routes";
 import { Actions, Box, Loaded, NameEmail, Table } from "../ui/data";
 import { FormDialog } from "../ui/dialog";
 import { Form, FormGrid, SelectField, TextField } from "../ui/form";
 import { useToast } from "../ui/toast";
-import { activeOf, byId, inviteMessage, PersonStatus, ResendInvite, Seats } from "./common";
+import { activeOf, byId, EditName, inviteMessage, PersonStatus, ResendInvite, Seats } from "./common";
 import ObserverSelect from "./ObserverSelect";
 
 function Body({ observers, managers, interns, flags, reload, go }) {
@@ -41,7 +41,7 @@ function Body({ observers, managers, interns, flags, reload, go }) {
           { key: "manager", label: "Manager", render: (r) => byId(managers, "userId", r.managerUserId)?.name || "-" },
           { key: "internCount", label: "Interns" },
           { key: "status", label: "Status", render: (r) => <PersonStatus person={r} /> },
-          { key: "act", label: "Deactivate or Reactivate", render: (r) => { const on = r.status === "ACTIVE"; return <Actions><Button size="sm" variant={on ? "danger" : "secondary"} aria-label={`${on ? "Deactivate" : "Reactivate"} ${r.name}`} onClick={() => setTarget(r)}>{on ? "Deactivate" : "Reactivate"}</Button><ResendInvite person={r} send={(uid) => resendInvite("observers", uid)} reload={reload} /></Actions>; } },
+          { key: "act", label: "Actions", render: (r) => { const on = r.status === "ACTIVE"; return <Actions><Button size="sm" variant={on ? "danger" : "secondary"} aria-label={`${on ? "Deactivate" : "Reactivate"} ${r.name}`} onClick={() => setTarget(r)}>{on ? "Deactivate" : "Reactivate"}</Button><EditName person={r} save={renameObserver} reload={reload} /><ResendInvite person={r} send={(uid) => resendInvite("observers", uid)} reload={reload} /></Actions>; } },
         ]} />
       </Box>
       <Box title="Who watches whom">

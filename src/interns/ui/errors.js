@@ -25,7 +25,17 @@ const BY_STATUS = {
   409: "This changed. Reload and try again.",
   503: "A service is not available. Try again soon.",
 };
+// 400 VALIDATION_FAILED with details.field (contract 11E). null for any other error.
+const FIELDS = { name: "Name", names: "Names", family: "Family", domain: "Domain", skills: "Skills", passMark: "Pass mark", competencyIds: "Competencies", capacity: "Capacity", startDate: "Start date" };
+export function fieldError(e) {
+  const { code, details, message } = e?.response?.data || {};
+  if (code !== "VALIDATION_FAILED" || !details?.field) return null;
+  const field = String(details.field).split(/[.[]/)[0]; // "skills[1].name" -> "skills"
+  return { field, text: `${FIELDS[field] || details.field}: ${message || "this value is not allowed."}` };
+}
 export function errorText(e) {
+  const invalid = fieldError(e);
+  if (invalid) return invalid.text;
   const { status, data } = e?.response || {};
   return BY_CODE[data?.code] || (status !== 500 && data?.message) || BY_STATUS[status] || "That did not work. Try again.";
 }

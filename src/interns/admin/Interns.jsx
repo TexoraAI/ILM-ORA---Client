@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/design-system";
-import { createIntern, listCertificates, listCompetencies, listInterns, listManagers, listTeams, promoteIntern, resendInvite, setInternActive, STATUS } from "../api/internApi";
+import { createIntern, listCertificates, listCompetencies, listInterns, listManagers, listTeams, promoteIntern, renameIntern, resendInvite, setInternActive, STATUS } from "../api/internApi";
 import { isEmail } from "../names";
 import { peopleHref } from "../routes";
 import { Actions, Box, Loaded, NameEmail, Table } from "../ui/data";
 import { FormDialog } from "../ui/dialog";
 import { Form, FormGrid, SelectField, TextField } from "../ui/form";
 import { useToast } from "../ui/toast";
-import { byId, EmailFailed, inviteMessage, ResendInvite, Seats } from "./common";
+import { byId, EditName, EmailFailed, inviteMessage, ResendInvite, Seats } from "./common";
 
 const EMPTY = { name: "", email: "", competencyId: "", teamId: "" };
 
@@ -63,7 +63,7 @@ function Body({ interns, competencies, teams, managers, issued, reload, go }) {
           { key: "open", label: "Open", render: (r) => (
             <Actions>
               <Button size="sm" variant="secondary" aria-label={`Open ${r.name}`} onClick={() => go(peopleHref("interns", r.userId))}>Open</Button>
-              <ResendInvite person={r} send={(uid) => resendInvite("interns", uid)} reload={reload} />
+              <EditName person={r} save={renameIntern} reload={reload} /><ResendInvite person={r} send={(uid) => resendInvite("interns", uid)} reload={reload} />
               {r.status === "DEACTIVATED" ? button("Reactivate", r, "on") : button("Deactivate", r, "off", "danger")}
               {issued.has(String(r.userId)) && r.status !== "DEACTIVATED" && !managers.some((m) => String(m.userId) === String(r.userId) || m.email === r.email) && button("Promote to Manager", r, "promote")}
             </Actions>

@@ -67,12 +67,12 @@ const Confirm = ({ title, label, text, run, onClose }) => (
   <FormDialog title={title} submitLabel={label} onClose={onClose} onSubmit={run}><p className="m-0 text-sm">{text}</p></FormDialog>
 );
 
-function Ask({ types, open }) {
+function Ask({ types, open, reload }) {
   const [sent, setSent] = useState(false);
   const [reason, setReason] = useState("");
   const { busy, error, setError, run } = useAction();
   const toast = useToast();
-  const send = (type) => (reason.trim().length < 5 ? setError("Write a short reason.") : run(async () => { await api.sendTestRequest({ type, reason: reason.trim() }); setSent(true); toast("Request sent to Admin"); }));
+  const send = (type) => (reason.trim().length < 5 ? setError("Write a short reason.") : run(async () => { await api.sendTestRequest({ type, reason: reason.trim() }); setSent(true); toast("Request sent to Admin"); reload?.(); }));
   if (open || sent) return <p role="status" className="font-semibold">Request sent. Waiting for Admin.</p>;
   return (
     <div className="space-y-2">
@@ -82,6 +82,20 @@ function Ask({ types, open }) {
     </div>
   );
 }
+
+// Why the other pages are still closed, and what to do next.
+const NEXT = {
+  ANSWER_INTEREST: "Answer the 5 questions.",
+  CHOOSE_COMPETENCY: "Choose a competency.",
+  TAKE_TEST: "Take the entry test and pass it.",
+  ASK_ADMIN: "No try is left. Ask Admin for another try.",
+  WAIT_RESULT_CHECK: "Wait while your result is checked.",
+  WAIT_COMPETENCY_APPROVAL: "Wait while Admin prepares your competency.",
+  WAIT_FOR_SEAT: "Wait for a seat in a team.",
+};
+const LockNote = ({ step }) => (NEXT[step] ? (
+  <p role="status" className="mt-0 mb-4 text-sm"><b>Your courses and tasks are locked</b> until you pass the entry test and join a team. Next step: {NEXT[step]}</p>
+) : null);
 
 // Waiting screens ask the server again every 30 seconds.
 function Refresh({ reload }) {
@@ -113,9 +127,11 @@ function Screen({ data, reload }) {
   const step = status.nextStep;
 
   if (paper) return <TestPaper paper={paper} onDone={done} />;
+  const failed = Boolean(test && !test.passed && !test.onHold && !test.activeAttemptId && test.lastScore != null && step !== "WAIT_RESULT_CHECK");
   const page = (content, waiting) => (
     <>
-      <Stepper at={STEP_OF[step] ?? 0} />
+      <Stepper at={failed ? 3 : STEP_OF[step] ?? 0} />
+      <LockNote step={step} />
       {content}
       {waiting && <Refresh reload={reload} />}
       {confirm && <Confirm {...confirm} onClose={() => setConfirm(null)} />}
@@ -156,10 +172,25 @@ function Screen({ data, reload }) {
       <><Result test={test} />{open && <div className="mt-3"><Button onClick={() => window.location.assign("/interns/intern")}>Open my portal</Button></div>}</>, !open);
   }
   if (!test) return note("Entry test", "Your test is not ready yet. This page checks again by itself.", null, true);
-  if (test.triesLeft <= 0 && !test.activeAttemptId) return note("Both tries used", "You cannot go further until you pass. Ask Admin.",
-    <><Result test={test} /><Ask open={data.openRequest} types={[["RETEST", "Ask for another try"], ["CHANGE_COMPETENCY", "Ask for a different competency"]]} /></>, true);
+  const noTries = test.triesLeft <= 0 && !test.activeAttemptId;
+  // canAskRetest is new (contract 11F). An older server allows the request only when no try is left.
+  const waitingAdmin = test.canAskRetest === false || data.openRequest;
+  const canAsk = !waitingAdmin && (test.canAskRetest === true || noTries);
+  const types = [["RETEST", "Ask Admin for another try"], ...(noTries ? [["CHANGE_COMPETENCY", "Ask for a different competency"]] : [])];
+  const ask = canAsk ? <Ask reload={reload} types={types} /> : waitingAdmin && <p role="status" className="font-semibold">Request sent. Waiting for Admin.</p>;
+  if (noTries && !failed) return note("Both tries used", "You cannot go further until you pass. Ask Admin.", <><Result test={test} />{ask}</>, true);
 
   const begin = () => run(async () => setPaper(await api.startTest()), (e) => { toast(errorText(e), "error"); reload(); });
+  const startButton = (label) => <Button disabled={busy || !test.canStart} onClick={() => setConfirm({ title: "Start the test now?", label: "Start test", text: "The 30 minutes start at once. You use one try.", run: async () => { begin(); } })}>{label}</Button>;
+  if (failed) return page(
+    <Box title={`Result: ${test.competencyName}`}>
+      <Result test={test} />
+      <p className="text-sm">You did not pass. Tries left: {Math.max(test.triesLeft, 0)}.{!test.canStart && test.nextTryAt && test.triesLeft > 0 ? ` The next try opens on ${new Date(test.nextTryAt).toLocaleString()}.` : ""}</p>
+      <div className="mb-3">{startButton("Retake test")}</div>
+      {ask}
+    </Box>,
+    !test.canStart
+  );
   return page(
     <Box title={`Entry test: ${test.competencyName}`}>
       <Result test={test} />

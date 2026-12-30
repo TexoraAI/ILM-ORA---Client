@@ -34,7 +34,7 @@ export default function History({ area }) {
           {(d) => (
             <>
               <p className="mt-0 text-sm opacity-70">{d.totalItems} entries, newest first. Nobody can edit this list.</p>
-              <Table rows={d.items} pageSize={100} emptyTitle="No entries found" columns={COLUMNS} />
+              <Table rows={d.items} srStart={d.page * 20} pageSize={100} emptyTitle="No entries found" columns={COLUMNS} />
               {d.totalPages > 1 && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                   <span>Page {d.page + 1} of {d.totalPages}</span>

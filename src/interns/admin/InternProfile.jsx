@@ -17,13 +17,13 @@ import ObserverSelect from "./ObserverSelect";
 
 const KINDS = { NOTE: "Note", FLAG: "Flag", REMINDER: "Reminder" };
 
-function Test({ result }) {
+function Test({ result, status }) {
   const x = result.interest;
   const rows = x ? [["Domain", x.domain === "NON_IT" ? "Non-IT" : x.domain], ["Enjoys", x.enjoys], ["Studied", x.studied], ["Tools", x.tools], ["Wants", x.job]] : [];
   return (
     <div className="space-y-3 text-sm">
       {x ? <dl className="m-0 grid gap-2 sm:grid-cols-2">{rows.map(([k, v]) => <div key={k}><dt className="opacity-70">{k}</dt><dd className="m-0">{v || "-"}</dd></div>)}</dl> : <p className="m-0 opacity-70">No interest answers to show.</p>}
-      <p className="m-0 font-semibold">Score: {result.score == null ? "not given" : `${result.score}%`}. Tries used: {result.triesUsed ?? "not given"}.</p>
+      <p className="m-0 font-semibold">Test status: {status}. {result.passMark == null ? "" : `Pass mark: ${result.passMark}%. `}Score: {result.score == null ? "not given" : `${result.score}%`}. Tries used: {result.triesUsed ?? "not given"}.</p>
       <AnswerSheet items={result.items} />
     </div>
   );
@@ -57,7 +57,7 @@ function Body({ intern, observers, managers, competencies, certificates, reload 
         </div>
       </Box>
       <Box title="Interest and entry test">
-        <Loaded k={`test-${intern.userId}-${intern.competencyId}`} load={() => getTestResult(intern.userId)}>{(result) => <Test result={result} />}</Loaded>
+        <Loaded k={`test-${intern.userId}-${intern.competencyId}`} load={() => getTestResult(intern.userId)}>{(result) => <Test result={result} status={STATUS[intern.status] || intern.status} />}</Loaded>
       </Box>
       <Box title="Notes, flags and reminders">
         <p className="mt-0 text-sm opacity-70">The intern sees reminders only.</p>

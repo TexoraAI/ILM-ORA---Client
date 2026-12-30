@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/design-system";
 import { approveCompetencyRequest, decideRequest, getIntern, getTestResult, listCompetencies, listManagers, listRequests, listTeams, refuseCompetencyRequest, when } from "../api/internApi";
 import { errorText, useAction } from "../hooks";
-import { DOMAINS, isEmail, similarCompetency } from "../names";
+import { competencyNameProblem, DOMAINS, isEmail, similarCompetency } from "../names";
 import { Box, Loaded, Table } from "../ui/data";
 import { FormDialog } from "../ui/dialog";
 import { Form, FormGrid, SelectField, TextField } from "../ui/form";
@@ -54,7 +54,7 @@ function CompetencyRequest({ request, competencies, managers, teams, reload }) {
         const fitting = isNew ? [] : teams.filter((t) => t.managerUserId === Number(managerValue) && t.domain === domain && t.internCount < t.capacity);
         const teamValue = fitting.some((t) => t.id === f.team) ? f.team : "new";
         const validate = () => {
-          if (!f.name.trim()) return "Name is needed.";
+          if (competencyNameProblem(f.name)) return `Competency name: ${competencyNameProblem(f.name)}`;
           const same = similarCompetency(f.name, competencies);
           if (same) return `Similar competency exists: ${same.name}. Change the name or refuse.`;
           if (isNew && (!f.managerName.trim() || !isEmail(f.managerEmail))) return "Enter the new manager's name and email.";
@@ -76,7 +76,7 @@ function CompetencyRequest({ request, competencies, managers, teams, reload }) {
             <Form submitLabel="Create competency and assign" validate={validate} onSubmit={approve} onError={onError}
               secondary={(busy) => <Button variant="danger" disabled={busy} onClick={() => setRefusing(true)}>Refuse</Button>}>
               <FormGrid>
-                <TextField label={`Competency name${domain ? ` (${DOMAINS[domain]})` : ""}`} value={f.name} onChange={set("name")} />
+                <TextField label={`Competency name${domain ? ` (${DOMAINS[domain]})` : ""}`} value={f.name} onChange={set("name")} error={competencyNameProblem(f.name)} />
                 <SelectField label="Intern Manager" value={managerValue} onChange={set("manager")}
                   options={[...active.map((m) => ({ value: String(m.userId), label: m.name })), { value: "new", label: "Create new manager" }]} />
                 {isNew && <TextField label="New manager name" value={f.managerName} onChange={set("managerName")} />}
@@ -116,7 +116,7 @@ function Decide({ request, reload }) {
   };
   return (
     <div className="mt-3 flex flex-col gap-2">
-      {request.type === "RETEST" && <div className="max-w-xs"><SelectField label="Extra tries if approved" value={tries} onChange={setTries} options={["1", "2", "3"].map((n) => ({ value: n, label: n }))} /></div>}
+      {request.type === "RETEST" && <div className="max-w-xs"><SelectField label="Extra tries (only if no try is left)" value={tries} onChange={setTries} options={["1", "2", "3"].map((n) => ({ value: n, label: n }))} /></div>}
       {error && <p role="alert" className="m-0 text-sm text-(--im-danger)">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={() => setConfirm(true)}>{close ? "Pass" : "Approve"}</Button>
@@ -157,6 +157,7 @@ function Body({ requests, competencies, managers, teams, reload }) {
             </div>
           )}
           {r.type === "DELETE_CONTENT" && <p className="mb-0 text-sm opacity-70">Delete means hide. Admin can restore it.</p>}
+          {r.type === "RETEST" && <p className="mt-0 text-sm">Approve opens the next try now.</p>}
           {r.type === "CLOSE_RESULT" && <CloseResult request={r} />}
           {r.type === "COMPETENCY"
             ? <CompetencyRequest request={r} {...{ competencies, managers, teams, reload }} />

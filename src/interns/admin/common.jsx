@@ -1,5 +1,8 @@
 "use client";
+import { useState } from "react";
 import { Badge, Button } from "@/design-system";
+import { FormDialog } from "../ui/dialog";
+import { TextField } from "../ui/form";
 import { getSeats } from "../api/internApi";
 import { errorText, useAction, useLoad } from "../hooks";
 import { useToast } from "../ui/toast";
@@ -16,6 +19,26 @@ export const PersonStatus = ({ person }) => (
 );
 // inviteEmailSent is new (contract 11D). Missing or null shows nothing.
 export const EmailFailed = ({ person }) => (person.inviteStatus === "INVITED" && person.inviteEmailSent === false ? <Badge tone="danger">Invite email failed</Badge> : null);
+
+// Edit the name of a person. The email cannot change. save(userId, name) does the call.
+export function EditName({ person, save, reload }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const toast = useToast();
+  return (
+    <>
+      <Button size="sm" variant="secondary" aria-label={`Edit ${person.name}`} onClick={() => { setName(person.name || ""); setOpen(true); }}>Edit</Button>
+      {open && (
+        <FormDialog title={`Edit ${person.name}`} submitLabel="Save" onClose={() => setOpen(false)}
+          validate={() => (name.trim().length < 2 ? "Enter a name." : "")}
+          onSubmit={async () => { await save(person.userId, name.trim()); toast("Saved"); reload(); }}>
+          <TextField label="Full name" value={name} onChange={setName} />
+          <p className="m-0 text-xs opacity-70">Email: {person.email}. It cannot change.</p>
+        </FormDialog>
+      )}
+    </>
+  );
+}
 
 // Shown only while the invite is not accepted. send(userId) does the call.
 export function ResendInvite({ person, send, reload }) {

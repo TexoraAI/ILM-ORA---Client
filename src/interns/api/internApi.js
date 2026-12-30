@@ -46,6 +46,14 @@ const getMe = () => get("/auth/interns/me");
 // The intern's own user id and name come from /auth/interns/me.
 export const getMyUserId = async () => (await getMe()).userId;
 export const getMyName = async () => (await getMe()).name;
+export const getProfile = () => getMe();
+// ASSUMPTION: auth-service takes { name }. It is read back, so a change that was ignored is not reported as saved.
+export async function saveMyName(name) {
+  await call("patch", "/auth/me/profile", { name });
+  if ((await getMe()).name !== name) throw { response: { data: { message: "The server did not save the name." } } };
+}
+// ASSUMPTION: the field names are currentPassword and newPassword.
+export const changePassword = (body) => post("/auth/change-password", body);
 
 // { deactivated, unlocked }. Anything unclear stays locked.
 export async function getAccount(area) {
@@ -112,7 +120,7 @@ const builders = {
         { id: "comp", title: "Competency requests", hideWhenEmpty: true,
           columns: cols(["competency", "Competency"], ["intern", "Intern"], ["open", "Open"]),
           rows: (d.competencyRequests || []).map((r) => ({ id: r.requestId, competency: r.competencyName, intern: r.internName, open: openLink(adminHref("requests")) })) },
-        { id: "setup", title: "Set-up steps",
+        { id: "setup", title: "Set-up steps", noSr: true,
           columns: cols(["step", "Step"], ["count", "Done"], ["open", "Open"]),
           rows: [
             step(1, "Competencies", d.setup?.readyCompetencies, comp),
@@ -121,7 +129,7 @@ const builders = {
             step(4, "Observers", d.setup?.activeObservers, peopleHref("observers")),
             step(5, "Interns", d.setup?.interns, peopleHref("interns")),
           ] },
-        { id: "actions", title: "Latest actions",
+        { id: "actions", title: "Latest actions", empty: "No actions yet",
           columns: cols(["when", "When"], ["who", "Who"], ["action", "Action"], ["intern", "Intern"], ["before", "Before"], ["after", "After"]),
           rows: (d.latestActions || []).slice(0, 8).map((e) => ({
             id: e.id, when: when(e.at), who: `${e.actorName || "-"} (${ROLE_NAMES[e.actorRole] || e.actorRole})`,
@@ -190,6 +198,7 @@ export const getDashboard = async (area) => builders[area](await get(DASHBOARD[a
 // ---------- Admin ----------
 export const getSeats = () => get("/auth/interns/seats");
 export const listCompetencies = () => all(`${A}/competencies`);
+export const getCompetency = (cid) => get(`${A}/competencies/${id(cid)}`);
 export const generateCompetencies = (body) => post(`${A}/competencies/generate`, body);
 export const createCompetency = (body) => post(`${A}/competencies`, body);
 export const updateCompetency = (cid, body) => call("patch", `${A}/competencies/${id(cid)}`, body);
@@ -217,9 +226,32 @@ export const listTeams = () => all(`${A}/teams`);
 export const createTeam = (body) => post(`${A}/teams`, body);
 export const setTeamCapacity = (tid, capacity) => call("patch", `${A}/teams/${id(tid)}`, { capacity });
 
+// Contract 11E. The backend may not have these yet, so say that clearly.
+async function newCall(promise, inUse) {
+  try { return await promise; } catch (e) {
+    const { status, data } = e?.response || {};
+    const message = data?.code === "IN_USE" ? inUse
+      : [404, 405, 500, 501].includes(status) && data?.code !== "NOT_FOUND" ? "The server could not do this. It may not be ready yet. Nothing was changed." : "";
+    if (!message) throw e;
+    throw { response: { status, data: { message } } };
+  }
+}
+export const updateManager = (uid, body) => newCall(call("patch", `${A}/managers/${id(uid)}`, body), "One of his teams uses a competency you removed. Keep it and save again.");
+// An old server may answer OK and ignore the new fields. If it sends the team back, check it.
+export async function updateTeam(tid, body) {
+  const saved = await newCall(call("patch", `${A}/teams/${id(tid)}`, body), "This change is not allowed because the team is in use.");
+  if (Object.keys(body).some((k) => saved?.[k] !== undefined && saved[k] !== body[k])) {
+    throw { response: { data: { message: "The server did not save all changes. It may not be ready yet." } } };
+  }
+  return saved;
+}
+export const deleteTeam = (tid) => newCall(call("delete", `${A}/teams/${id(tid)}`), "This team has interns or history, so it cannot be deleted.");
+
 export const listObservers = () => all(`${A}/observers`);
 export const createObserver = (body) => post(`${A}/observers`, body);
 export const setObserverActive = (uid, active) => post(`${A}/observers/${id(uid)}/${active ? "reactivate" : "deactivate"}`);
+export const renameObserver = (uid, name) => newCall(call("patch", `${A}/observers/${id(uid)}`, { name }), "");
+export const renameIntern = (uid, name) => newCall(call("patch", `${A}/interns/${id(uid)}`, { name }), "");
 export const listFlags = () => all(`${C}/flags`);
 
 export const listInterns = () => all(`${C}/interns`);
@@ -386,7 +418,7 @@ export async function getEntry() {
   const options = status.nextStep === "CHOOSE_COMPETENCY" ? await all(`${ME}/competency-options`) : [];
   const test = status.competencyId ? await optional(get(`${ME}/test`), [404, 409]) : null;
   // Is a "another try" or "other competency" request already waiting? A failure here only hides the note.
-  const openRequest = test && !test.passed && test.triesLeft <= 0
+  const openRequest = test && !test.passed && test.lastScore != null
     ? await all(`${C}/requests`).then((l) => l.some((r) => r.status === "OPEN" && (r.type === "RETEST" || r.type === "CHANGE_COMPETENCY")), () => false)
     : false;
   return { status, options, test, openRequest };
