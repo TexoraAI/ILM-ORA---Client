@@ -144,6 +144,33 @@ async function getThumbnailDisplayUrl(thumbnail) {
    thumbnail URL and renders an <img>. Used anywhere we previously did
    <img src={getThumbnailDisplayUrl(x)} /> synchronously — that broke
    because getThumbnailDisplayUrl now returns a Promise, not a string. */
+/* YouTube's Shorts image has side bars built into it. Zoom into the centre
+   strip so it fills the 16:9 box (top and bottom get cropped). */
+const SHORTS_ZOOM = { transform: "scale(2.4)", clipPath: "inset(29.17%)" };
+const isShortsUrl = (url) => /youtube\.com\/shorts\//.test(url || "");
+
+/* Sharp image for Shorts: try YouTube's large vertical frame first
+   (undocumented, so fall back to the zoomed hqdefault when it is missing). */
+function ShortsThumb({ url, alt = "", style, className, onError }) {
+  const id = (url || "").match(/shorts\/([\w-]{11})/)?.[1];
+  const [failedId, setFailedId] = useState(null);
+  const fallback = failedId === id;
+  return (
+    <img
+      key={fallback ? "hq" : "oar"}
+      src={`https://i.ytimg.com/vi/${id}/${fallback ? "hqdefault" : "oardefault"}.jpg`}
+      alt={alt}
+      className={className}
+      style={{ ...style, objectFit: "cover", ...(fallback ? SHORTS_ZOOM : {}) }}
+      onError={() => (fallback ? onError?.() : setFailedId(id))}
+      onLoad={(e) => {
+        // YouTube's "missing" placeholder is 120px wide
+        if (!fallback && e.currentTarget.naturalWidth <= 120) setFailedId(id);
+      }}
+    />
+  );
+}
+
 function AdminThumb({ thumbnail, alt = "", style, className }) {
   const [src, setSrc] = useState(null);
 
@@ -320,6 +347,8 @@ function StatsBar({
   loading,
   statusFilter,
   setStatusFilter,
+  cardView,
+  setCardView,
   totalViews = 0,
   totalLikes = 0,
 }) {
@@ -351,7 +380,7 @@ function StatsBar({
       value: stats.externalVideos,
       gradient: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
       icon: ExternalLink,
-      nonFilter: true,
+      view: "external",
     },
     {
       key: "",
@@ -359,7 +388,7 @@ function StatsBar({
       value: Number(totalViews).toLocaleString("en-IN"),
       gradient: "linear-gradient(135deg, #0ea5e9, #0369a1)",
       icon: Eye,
-      nonFilter: true,
+      view: "views",
     },
     {
       key: "",
@@ -367,104 +396,72 @@ function StatsBar({
       value: Number(totalLikes).toLocaleString("en-IN"),
       gradient: "linear-gradient(135deg, #f43f5e, #be123c)",
       icon: Heart,
-      nonFilter: true,
+      view: "likes",
     },
   ];
   return (
-    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+    <div className="wn-stats">
       {cards.map((c) => {
-        const isActive = !c.nonFilter && statusFilter === c.key && c.key !== "";
-        const dim = !c.nonFilter && statusFilter !== "" && !isActive;
+        const isActive = c.view
+          ? cardView === c.view
+          : !cardView && statusFilter === c.key;
         return (
           <button
             key={c.label}
             type="button"
-            disabled={c.nonFilter}
             aria-pressed={isActive}
-            onClick={() =>
-              !c.nonFilter &&
-              setStatusFilter(statusFilter === c.key ? "" : c.key)
-            }
+            onClick={() => {
+              setCardView(c.view && cardView !== c.view ? c.view : "");
+              setStatusFilter(c.view || isActive ? "" : c.key);
+            }}
             style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
               textAlign: "left",
-              padding: "16px 18px",
-              borderRadius: 16,
-              background: c.gradient,
-              border: "none",
-              cursor: c.nonFilter ? "default" : "pointer",
-              boxShadow: isActive
-                ? `0 0 0 3px ${t.pageBg}, 0 0 0 6px ${t.accent}, 0 12px 28px rgba(0,0,0,0.25)`
-                : "0 6px 18px rgba(0,0,0,0.12)",
-              transform: isActive ? "translateY(-2px) scale(1.03)" : "none",
-              opacity: dim ? 0.55 : 1,
-              transition: "all .18s ease",
+              padding: "12px",
+              minWidth: 0,
+              borderRadius: 14,
+              background: t.surface,
+              border: isActive ? `1px solid ${t.accent}` : t.surfaceBorder,
+              boxShadow: isActive ? `0 0 0 2px ${t.accentSoft}` : t.shadow,
+              cursor: "pointer",
               fontFamily: "Inter,sans-serif",
-              flex: "1 1 150px",
-              minWidth: 150,
-              position: "relative",
-              overflow: "hidden",
             }}
           >
-            <c.icon
-              size={64}
-              color="rgba(255,255,255,0.12)"
-              style={{ position: "absolute", right: -10, top: -10 }}
-            />
-            {isActive && (
-              <span
-                style={{
-                  position: "absolute",
-                  top: 10,
-                  right: 10,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 4,
-                  fontSize: 10,
-                  fontWeight: 800,
-                  padding: "3px 8px",
-                  borderRadius: 999,
-                  background: "#fff",
-                  color: "#111827",
-                }}
-              >
-                <Check size={10} /> Filtered
-              </span>
-            )}
-            <div
+            <span
               style={{
-                width: 32,
-                height: 32,
-                borderRadius: 9,
-                background: "rgba(255,255,255,0.22)",
+                width: 36,
+                height: 36,
+                flexShrink: 0,
+                borderRadius: 10,
+                background: t.accentSoft,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                marginBottom: 12,
               }}
             >
-              <c.icon size={16} color="#fff" />
-            </div>
-            <p
-              style={{
-                fontSize: 24,
-                fontWeight: 800,
-                color: "#fff",
-                margin: 0,
-                lineHeight: 1,
-              }}
-            >
-              {loading ? "—" : c.value}
-            </p>
-            <p
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: "rgba(255,255,255,0.92)",
-                margin: "5px 0 0",
-              }}
-            >
-              {c.label}
-            </p>
+              <c.icon size={18} color={t.accent} />
+            </span>
+            <span style={{ display: "block", minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 20, lineHeight: "24px", fontWeight: 700, color: t.textPrimary }}>
+                {loading ? 0 : c.value ?? 0}
+              </span>
+              <span style={{ display: "block", fontSize: 13, lineHeight: "18px", whiteSpace: "nowrap", color: t.textSecondary }}>
+                {c.label}
+              </span>
+              <span style={{ display: "block", fontSize: 11, lineHeight: "16px", whiteSpace: "nowrap", color: t.accent }}>
+                {c.view === "external"
+                  ? "Show external"
+                  : c.view === "views"
+                    ? "Most viewed"
+                    : c.view === "likes"
+                      ? "Most liked"
+                      : c.key
+                        ? `Filter ${c.key}`
+                        : "Show all"}
+              </span>
+            </span>
           </button>
         );
       })}
@@ -1204,6 +1201,8 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
   const [externalUrl, setExternalUrl] = useState(initial?.externalVideoUrl || "");
   const [thumbnailFile, setThumbnailFile] = useState(null);
   const [thumbnailPreview, setThumbnailPreview] = useState(null);
+  const [thumbnailRemoved, setThumbnailRemoved] = useState(false);
+  const ytThumbInputRef = useRef(null);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -1298,6 +1297,9 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
   useEffect(() => {
     setYtFailed(false);
   }, [ytId]);
+  // A stored YouTube image is not a custom thumbnail
+  const hasCustomThumb =
+    !!thumbnailPreview && !/ytimg\.com|img\.youtube\.com/.test(thumbnailPreview);
 
   const changeMode = (m) => {
     if (m === mode) return;
@@ -1327,6 +1329,8 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
 
   const handleThumbnailChange = (file) => {
     if (!file) {
+      setThumbnailRemoved(true);
+      clearErr("thumbnail");
       setThumbnailFile(null);
       setThumbnailPreview(null);
       return;
@@ -1340,6 +1344,7 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
       return;
     }
     clearErr("thumbnail");
+    setThumbnailRemoved(false);
     setThumbnailFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => setThumbnailPreview(ev.target.result);
@@ -1366,6 +1371,8 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
       fd.append("video", videoFile);
     }
     if (thumbnailFile) fd.append("thumbnail", thumbnailFile);
+    // Backend must handle this flag to delete the saved custom thumbnail
+    else if (isEdit && thumbnailRemoved) fd.append("removeThumbnail", "true");
     return fd;
   };
 
@@ -1485,7 +1492,7 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
         </button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+      <div className="wn-editor" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <Field
             label="Quote"
@@ -1511,7 +1518,7 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
               }}
             />
           </Field>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div className="wn-pair" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <Field
               label="Person Name"
               required
@@ -1567,7 +1574,7 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
               style={{ ...getInputStyle(t), ...inputErr("title") }}
             />
           </Field>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div className="wn-pair" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <Field label="Category" t={t}>
               <select
                 value={category}
@@ -1690,7 +1697,7 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
               )}
             </div>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div className="wn-pair" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <Field
               label="Duration"
               t={t}
@@ -1742,8 +1749,8 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
               t={t}
             />
           </Field>
-          {isYouTube ? (
-            <Field label="Thumbnail" t={t}>
+          {isYouTube && !hasCustomThumb ? (
+            <Field label="Thumbnail" t={t} error={errors.thumbnail}>
               <div
                 style={{
                   position: "relative",
@@ -1759,12 +1766,21 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
               >
                 {!ytFailed ? (
                   <>
-                    <img
-                      src={ytThumb}
-                      alt="YouTube thumbnail"
-                      onError={() => setYtFailed(true)}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
+                    {isShortsUrl(externalUrl) ? (
+                      <ShortsThumb
+                        url={externalUrl}
+                        alt="YouTube thumbnail"
+                        onError={() => setYtFailed(true)}
+                        style={{ width: "100%", height: "100%" }}
+                      />
+                    ) : (
+                      <img
+                        src={ytThumb}
+                        alt="YouTube thumbnail"
+                        onError={() => setYtFailed(true)}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    )}
                     <span
                       style={{
                         position: "absolute",
@@ -1798,9 +1814,37 @@ function StoryEditor({ t, initial, onCancel, onSaved }) {
                   </p>
                 )}
               </div>
+              <input
+                ref={ytThumbInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) handleThumbnailChange(file);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                disabled={!!saving}
+                onClick={() => ytThumbInputRef.current?.click()}
+                style={{
+                  ...getInputStyle(t),
+                  marginTop: 8,
+                  cursor: "pointer",
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                }}
+              >
+                <Upload size={13} /> Upload custom thumbnail
+              </button>
             </Field>
           ) : (
-            <Field label="Thumbnail" required t={t} error={errors.thumbnail}>
+            <Field label="Thumbnail" required={!isYouTube} t={t} error={errors.thumbnail}>
               <ThumbnailField
                 preview={thumbnailPreview}
                 onChange={handleThumbnailChange}
@@ -2176,6 +2220,8 @@ export default function AdminWatchNowManagement() {
   const [toast, setToast] = useState(null); // { msg, type } | null
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  // "" | "external" | "views" | "likes" (set by the last three stat cards)
+  const [cardView, setCardView] = useState("");
   const [loadError, setLoadError] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -2242,7 +2288,10 @@ export default function AdminWatchNowManagement() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return items.filter((v) => {
+    const list = items.filter((v) => {
+      if (cardView === "external" && !v.externalVideoUrl) return false;
+      if ((cardView === "views" || cardView === "likes") && !(Number(v[cardView]) > 0))
+        return false;
       const matchesSearch =
         !q ||
         v.quote?.toLowerCase().includes(q) ||
@@ -2264,7 +2313,11 @@ export default function AdminWatchNowManagement() {
         matchesCategory
       );
     });
-  }, [items, search, statusFilter, filters]);
+    // highest first for the Views / Likes cards
+    if (cardView === "views" || cardView === "likes")
+      list.sort((a, b) => Number(b[cardView]) - Number(a[cardView]));
+    return list;
+  }, [items, search, statusFilter, filters, cardView]);
 
   const categoriesInUse = useMemo(
     () => [...new Set(items.map((v) => v.category).filter(Boolean))].sort(),
@@ -2279,7 +2332,7 @@ export default function AdminWatchNowManagement() {
   const paged = filtered.slice(pageOffset, pageOffset + pageSize);
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter, filters, pageSize]);
+  }, [search, statusFilter, filters, pageSize, cardView]);
 
   const pageNumbers = useMemo(() => {
     const out = [];
@@ -2321,6 +2374,8 @@ export default function AdminWatchNowManagement() {
     const from = dragIndexRef.current;
     dragIndexRef.current = null;
     if (from == null || from === targetIdx) return;
+    // a views/likes ranking is not the saved order, so don't reorder from it
+    if (cardView === "views" || cardView === "likes") return;
     // idx comes from the *filtered* list -> convert to positions in the full list
     const fromId = filtered[from]?.id;
     const toId = filtered[targetIdx]?.id;
@@ -2343,12 +2398,12 @@ export default function AdminWatchNowManagement() {
     <div
       style={{
         minHeight: "100vh",
-        background: t.pageBg,
+        background: dark ? t.pageBg : "#ffffff",
         fontFamily: "Inter,sans-serif",
       }}
     >
       <div
-        style={{ maxWidth: 1360, margin: "0 auto", padding: "24px 22px 60px" }}
+        style={{ width: "100%", boxSizing: "border-box", padding: "0 0 40px" }}
       >
         {/* Header */}
         <div
@@ -2356,9 +2411,13 @@ export default function AdminWatchNowManagement() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            marginBottom: 18,
+            marginBottom: 20,
             flexWrap: "wrap",
             gap: 12,
+            padding: 24,
+            borderRadius: 16,
+            border: t.surfaceBorder,
+            background: dark ? t.accentSoft : "linear-gradient(90deg,#eef2ff,#f5f3ff)",
           }}
         >
           <div>
@@ -2374,8 +2433,8 @@ export default function AdminWatchNowManagement() {
             </p>
             <h1
               style={{
-                fontSize: 22,
-                fontWeight: 800,
+                fontSize: 24,
+                fontWeight: 700,
                 color: t.textPrimary,
                 margin: 0,
               }}
@@ -2383,7 +2442,7 @@ export default function AdminWatchNowManagement() {
               WatchNow Management
             </h1>
             <p
-              style={{ fontSize: 12.5, color: t.textMuted, margin: "3px 0 0" }}
+              style={{ fontSize: 14, color: t.textMuted, margin: "6px 0 0" }}
             >
               Manage video testimonial stories shown on the WatchNow page
             </p>
@@ -2396,12 +2455,12 @@ export default function AdminWatchNowManagement() {
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
-                padding: "10px 18px",
-                borderRadius: 10,
+                padding: "11px 20px",
+                borderRadius: 12,
                 border: "none",
                 background: "linear-gradient(135deg,#7c3aed,#6d28d9)",
                 color: "#fff",
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 700,
                 cursor: "pointer",
                 boxShadow: "0 4px 12px rgba(124,58,237,0.35)",
@@ -2420,6 +2479,8 @@ export default function AdminWatchNowManagement() {
             loading={statsLoading || loadError}
             statusFilter={statusFilter}
             setStatusFilter={setStatusFilter}
+            cardView={cardView}
+            setCardView={setCardView}
             totalViews={totals.views}
             totalLikes={totals.likes}
           />
@@ -2441,7 +2502,11 @@ export default function AdminWatchNowManagement() {
             alignItems: "center",
             gap: 8,
             flexWrap: "wrap",
-            marginBottom: 14,
+            marginBottom: 20,
+            padding: 16,
+            borderRadius: 16,
+            border: t.surfaceBorder,
+            background: t.surface,
           }}
         >
           <div
@@ -2461,7 +2526,7 @@ export default function AdminWatchNowManagement() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by quote, name, or role…"
-              style={{ ...getInputStyle(t), paddingLeft: 34, height: 38 }}
+              style={{ ...getInputStyle(t), paddingLeft: 36, height: 42, borderRadius: 999, fontSize: 14 }}
             />
           </div>
           <div ref={filterRef} style={{ position: "relative", flexShrink: 0 }}>
@@ -2672,7 +2737,7 @@ export default function AdminWatchNowManagement() {
           style={{
             background: t.surface,
             border: t.surfaceBorder,
-            borderRadius: 14,
+            borderRadius: 16,
             overflow: "hidden",
           }}
         >
@@ -2739,6 +2804,8 @@ export default function AdminWatchNowManagement() {
             </div>
           ) : (
             <>
+              <div className="wn-scroll">
+              <div className="wn-table">
               <div
                 style={{
                   display: "grid",
@@ -2802,16 +2869,29 @@ export default function AdminWatchNowManagement() {
                   >
                     {pageOffset + idx + 1}
                   </span>
-                  <AdminThumb
-                    thumbnail={item.thumbnail}
-                                        style={{
-                      width: 64,
-                      height: 36,
-                      borderRadius: 6,
-                      objectFit: "cover",
-                      background: t.innerBg,
-                    }}
-                  />
+                  {isShortsUrl(item.externalVideoUrl) &&
+                  /ytimg\.com|img\.youtube\.com/.test(item.thumbnail || "") ? (
+                    <ShortsThumb
+                      url={item.externalVideoUrl}
+                      style={{
+                        width: 64,
+                        height: 36,
+                        borderRadius: 6,
+                        background: t.innerBg,
+                      }}
+                    />
+                  ) : (
+                    <AdminThumb
+                      thumbnail={item.thumbnail}
+                      style={{
+                        width: 64,
+                        height: 36,
+                        borderRadius: 6,
+                        objectFit: "cover",
+                        background: t.innerBg,
+                      }}
+                    />
+                  )}
                   <span
                     style={{
                       fontSize: 12.5,
@@ -2955,6 +3035,8 @@ export default function AdminWatchNowManagement() {
                   </div>
                 </div>
               ))}
+              </div>
+              </div>
               <div
                 style={{
                   display: "flex",
@@ -3085,6 +3167,19 @@ export default function AdminWatchNowManagement() {
         />
       )}
 
+      <style>{`
+        .wn-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+        .wn-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .wn-table { min-width: 1040px; }
+        @media (max-width: 1100px) { .wn-editor { grid-template-columns: minmax(0, 1fr) !important; } }
+        @media (max-width: 600px) {
+          .wn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+          .wn-pair { grid-template-columns: minmax(0, 1fr) !important; }
+        }
+        @media (max-width: 360px) { .wn-stats { grid-template-columns: minmax(0, 1fr); } }
+        /* stops iPhone zooming in when a field is focused */
+        @media (max-width: 600px) { input, select, textarea { font-size: 16px !important; } }
+      `}</style>
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } @keyframes wnIndeterminate { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }`}</style>
     </div>
   );
